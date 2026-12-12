@@ -1,0 +1,82 @@
+import { effectsOf } from "./ratings";
+import { Ctx, dist, GameMap, isSea, neighbors, Tile, tileAt, Unit } from "./state";
+import { factionEffects } from "./yields";
+
+export function domainOf(ctx: Ctx, u: Unit): "land" | "sea" | "air" {
+  const rem = ctx.data.rules.remnant.units.find((r) => r.id === u.design.frame);
+  if (rem) return rem.domain as "land" | "sea" | "air";
+  return ctx.data.frames.find((f) => f.id === u.design.frame)?.domain ?? "land";
+}
+
+/** Can this unit stand on the tile at all? */
+export function passable(ctx: Ctx, u: Unit, t: Tile): boolean {
+  const d = domainOf(ctx, u);
+  if (d === "air") return true;
+  if (d === "sea") return isSea(t) || (t.settlement !== null && ctx.state.settlements.find((s) => s.id === t.settlement)?.owner === u.owner);
+  return !isSea(t);
+}
+
+/** Cost in thirds to step from a to b. */
+export function stepCost(ctx: Ctx, u: Unit, a: Tile, b: Tile): number {
+  const M = ctx.data.rules.movement, th = M.thirds;
+  const d = domainOf(ctx, u);
+  if (d !== "land") return th;
+  const road = a.improvements.includes("imp_road") && b.improvements.includes("imp_road");
+  const rail = a.improvements.includes("imp_rail") && b.improvements.includes("imp_rail") && a.owner === u.owner && b.owner === u.owner;
+  if (rail) return 0;
+  if (road) return M.road;
+  let c = b.rockiness === 2 ? M.rugged : M.flat;
+  if (b.cover === "grove") c = Math.max(c, M.grove);
+  if (b.cover === "lattice") {
+    const frameFree = ctx.data.frames.find((f) => f.id === u.design.frame)?.traits.includes("latticeFree");
+    let latticeCost = u.owner === "remnant" || frameFree ? 1 : M.lattice;
+    if (u.owner !== "remnant") {
+      const f = ctx.state.factions.find((x) => x.id === u.owner);
+      if (f) for (const e of effectsOf(factionEffects(ctx, f), "latticeMoveCost")) latticeCost = Math.min(latticeCost, e.cost);
+    }
+    c = Math.max(c, latticeCost);
+  }
+  if (a.river !== b.river && !b.improvements.includes("imp_road")) c += M.riverCrossing;
+  return c * th;
+}
+
+/** A* path for a unit. Returns tiles excluding the start, or null. maxNodes bounds work. */
+export function findPath(ctx: Ctx, u: Unit, tx: number, ty: number, maxNodes = 4000): Tile[] | null {
+  const map: GameMap = ctx.state.map;
+  const start = tileAt(map, u.x, u.y)!;
+  const goal = tileAt(map, tx, ty);
+  if (!goal) return null;
+  const key = (t: Tile) => t.y * map.width + t.x;
+  const g = new Map<number, number>([[key(start), 0]]);
+  const came = new Map<number, Tile>();
+  const open: { t: Tile; f: number }[] = [{ t: start, f: dist(map, u.x, u.y, tx, ty) }];
+  const closed = new Set<number>();
+  let nodes = 0;
+  while (open.length && nodes++ < maxNodes) {
+    let bi = 0;
+    for (let i = 1; i < open.length; i++) if (open[i]!.f < open[bi]!.f) bi = i;
+    const { t: cur } = open.splice(bi, 1)[0]!;
+    if (cur === goal) {
+      const path: Tile[] = [];
+      let c: Tile | undefined = cur;
+      while (c && c !== start) { path.push(c); c = came.get(key(c)); }
+      return path.reverse();
+    }
+    const ck = key(cur);
+    if (closed.has(ck)) continue;
+    closed.add(ck);
+    for (const nb of neighbors(map, cur.x, cur.y)) {
+      if (!passable(ctx, u, nb) && nb !== goal) continue;
+      const cost = (g.get(ck) ?? 0) + Math.max(1, stepCost(ctx, u, cur, nb));
+      const nk = key(nb);
+      if (cost < (g.get(nk) ?? Infinity)) {
+        g.set(nk, cost);
+        came.set(nk, cur);
+        open.push({ t: nb, f: cost + dist(map, nb.x, nb.y, tx, ty) * 3 });
+      }
+    }
+  }
+  return null;
+}
+
+export const unitsAt = (ctx: Ctx, x: number, y: number) => ctx.state.units.filter((u) => u.x === x && u.y === y);

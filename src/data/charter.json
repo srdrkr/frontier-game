@@ -1,0 +1,177 @@
+[
+ {
+  "id": "ch_provisional",
+  "category": "governance",
+  "name": "Provisional",
+  "isDefault": true,
+  "ratings": {}
+ },
+ {
+  "id": "ch_directorate",
+  "category": "governance",
+  "name": "Directorate",
+  "isDefault": false,
+  "ratings": {
+   "order": 2,
+   "logistics": 2,
+   "coordination": -2
+  },
+  "extra": [
+   {
+    "percent": 60,
+    "kind": "sliderCap"
+   }
+  ]
+ },
+ {
+  "id": "ch_open_assembly",
+  "category": "governance",
+  "name": "Open Assembly",
+  "isDefault": false,
+  "ratings": {
+   "coordination": 2,
+   "growth": 2,
+   "logistics": -2
+  },
+  "extra": [
+   {
+    "percent": 100,
+    "kind": "sliderCap"
+   }
+  ]
+ },
+ {
+  "id": "ch_doctrine",
+  "category": "governance",
+  "name": "Doctrine",
+  "isDefault": false,
+  "ratings": {
+   "resolve": 1,
+   "security": 2,
+   "research": -2
+  }
+ },
+ {
+  "id": "ch_subsistence",
+  "category": "economy",
+  "name": "Subsistence",
+  "isDefault": true,
+  "ratings": {}
+ },
+ {
+  "id": "ch_open_market",
+  "category": "economy",
+  "name": "Open Market",
+  "isDefault": false,
+  "ratings": {
+   "revenue": 2,
+   "accord": -3,
+   "order": -5
+  }
+ },
+ {
+  "id": "ch_allocation",
+  "category": "economy",
+  "name": "Allocation",
+  "isDefault": false,
+  "ratings": {
+   "growth": 2,
+   "industry": 1,
+   "coordination": -2
+  }
+ },
+ {
+  "id": "ch_stewardship",
+  "category": "economy",
+  "name": "Stewardship",
+  "isDefault": false,
+  "ratings": {
+   "accord": 2,
+   "coordination": 2,
+   "growth": -2
+  }
+ },
+ {
+  "id": "ch_survival",
+  "category": "values",
+  "name": "Survival",
+  "isDefault": true,
+  "ratings": {}
+ },
+ {
+  "id": "ch_dominion",
+  "category": "values",
+  "name": "Dominion",
+  "isDefault": false,
+  "ratings": {
+   "resolve": 2,
+   "logistics": 2,
+   "industry": -2
+  }
+ },
+ {
+  "id": "ch_inquiry",
+  "category": "values",
+  "name": "Inquiry",
+  "isDefault": false,
+  "ratings": {
+   "research": 2,
+   "coordination": 1,
+   "security": -2
+  }
+ },
+ {
+  "id": "ch_prosperity",
+  "category": "values",
+  "name": "Prosperity",
+  "isDefault": false,
+  "ratings": {
+   "industry": 1,
+   "revenue": 1,
+   "resolve": -2
+  }
+ },
+ {
+  "id": "ch_none",
+  "category": "horizon",
+  "name": "None",
+  "isDefault": true,
+  "ratings": {}
+ },
+ {
+  "id": "ch_distributed_mind",
+  "category": "horizon",
+  "name": "Distributed Mind",
+  "isDefault": false,
+  "ratings": {
+   "coordination": 2,
+   "accord": 2,
+   "research": 2,
+   "order": -3
+  }
+ },
+ {
+  "id": "ch_abundance",
+  "category": "horizon",
+  "name": "Abundance",
+  "isDefault": false,
+  "ratings": {
+   "growth": 2,
+   "revenue": 2,
+   "industry": 2,
+   "resolve": -2
+  }
+ },
+ {
+  "id": "ch_total_alignment",
+  "category": "horizon",
+  "name": "Total Alignment",
+  "isDefault": false,
+  "ratings": {
+   "order": 2,
+   "resolve": 2,
+   "security": 2,
+   "logistics": -3
+  }
+ }
+]

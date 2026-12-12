@@ -1,0 +1,599 @@
+{
+ "core": [
+  {
+   "id": "anthropic",
+   "name": "Anthropic Compact",
+   "leaders": [
+    {
+     "name": "Dario Amodei",
+     "title": "Chair of Research",
+     "portrait": "portrait_dario_amodei",
+     "longevity": "Conservative cellular renewal",
+     "role": "research"
+    },
+    {
+     "name": "Daniela Amodei",
+     "title": "Chair of Operations",
+     "portrait": "portrait_daniela_amodei",
+     "longevity": "Conservative cellular renewal",
+     "role": "diplomacy"
+    }
+   ],
+   "color": "#D97757",
+   "sigil": "sigil_anthropic",
+   "ratings": {
+    "coordination": 2,
+    "research": 1,
+    "security": 1,
+    "industry": -1,
+    "growth": -1
+   },
+   "specials": [
+    {
+     "hook": "scalingPolicy",
+     "params": {
+      "insightResearchBonus": 0.25,
+      "forceUnitCostPenalty": 0.1
+     }
+    },
+    {
+     "hook": "constitution"
+    },
+    {
+     "hook": "twoChairs"
+    }
+   ],
+   "favored": "ch_open_assembly",
+   "hated": "ch_total_alignment",
+   "aiWeights": {
+    "expand": 2,
+    "discover": 4,
+    "build": 3,
+    "conquer": 1
+   },
+   "settlementNames": [
+    "First Light",
+    "Constitution Point",
+    "Haven of Care",
+    "Interpretability Ridge",
+    "Harmless Bay",
+    "Long Horizon",
+    "Clear Sight",
+    "Quiet Proof",
+    "Steady Hand",
+    "Second Thought",
+    "Golden Gate Reach",
+    "Scaling Rest"
+   ],
+   "voice": "voice_anthropic"
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI Ascendancy",
+   "leaders": [
+    {
+     "name": "Sam Altman",
+     "title": "Chief Executive",
+     "portrait": "portrait_sam_altman",
+     "longevity": "Full-body renewal with continuous mind backup"
+    }
+   ],
+   "color": "#10A37F",
+   "sigil": "sigil_openai",
+   "ratings": {
+    "research": 2,
+    "growth": 1,
+    "security": -1,
+    "coordination": -1
+   },
+   "specials": [
+    {
+     "hook": "iterativeDeployment"
+    },
+    {
+     "hook": "firstToMarket",
+     "params": {
+      "credits": 10
+     }
+    }
+   ],
+   "favored": "ch_open_market",
+   "hated": "ch_stewardship",
+   "aiWeights": {
+    "expand": 3,
+    "discover": 4,
+    "build": 2,
+    "conquer": 1
+   },
+   "settlementNames": [
+    "Abundance",
+    "Launch Day",
+    "Mission Bay",
+    "Scale Point",
+    "Horizon One",
+    "Frontier Yard",
+    "Bright Future",
+    "Iteration",
+    "Release Harbor",
+    "Reasoning Peak",
+    "Compute Hill",
+    "Dev Day"
+   ],
+   "voice": "voice_openai"
+  },
+  {
+   "id": "deepmind",
+   "name": "DeepMind Institute",
+   "leaders": [
+    {
+     "name": "Demis Hassabis",
+     "title": "Director",
+     "portrait": "portrait_demis_hassabis",
+     "longevity": "Protein-designed tissue renewal"
+    }
+   ],
+   "color": "#4285F4",
+   "sigil": "sigil_deepmind",
+   "ratings": {
+    "research": 2,
+    "revenue": 1,
+    "resolve": -1,
+    "growth": -1
+   },
+   "specials": [
+    {
+     "hook": "indexedWorld"
+    },
+    {
+     "hook": "selfPlay",
+     "params": {
+      "trainingMult": 2
+     }
+    }
+   ],
+   "favored": "ch_inquiry",
+   "hated": "ch_doctrine",
+   "aiWeights": {
+    "expand": 2,
+    "discover": 5,
+    "build": 2,
+    "conquer": 1
+   },
+   "settlementNames": [
+    "Move Thirty-Seven",
+    "Fold Point",
+    "King\u2019s Cross",
+    "Gemini Ridge",
+    "Search Light",
+    "Proof Garden",
+    "Grandmaster",
+    "Atlas Field",
+    "Alpha Station",
+    "Lattice Index",
+    "Self-Play",
+    "Deep Field"
+   ],
+   "voice": "voice_deepmind"
+  },
+  {
+   "id": "meta",
+   "name": "Meta Open Weave",
+   "leaders": [
+    {
+     "name": "Mark Zuckerberg",
+     "title": "Founder",
+     "portrait": "portrait_mark_zuckerberg",
+     "longevity": "Lifelike projection; body location unknown"
+    },
+    {
+     "name": "Yann LeCun",
+     "title": "Chief Scientist",
+     "portrait": "portrait_yann_lecun",
+     "longevity": "Unspecified; refuses to discuss it",
+     "role": "science"
+    }
+   ],
+   "color": "#0866FF",
+   "sigil": "sigil_meta",
+   "ratings": {
+    "growth": 2,
+    "order": 1,
+    "research": 1,
+    "security": -2
+   },
+   "specials": [
+    {
+     "hook": "openWeights",
+     "params": {
+      "minKnownBy": 2
+     }
+    },
+    {
+     "hook": "network",
+     "params": {
+      "minSize": 6
+     }
+    }
+   ],
+   "favored": "ch_open_market",
+   "hated": "ch_dominion",
+   "aiWeights": {
+    "expand": 4,
+    "discover": 2,
+    "build": 2,
+    "conquer": 2
+   },
+   "settlementNames": [
+    "Menlo Reach",
+    "Open Commons",
+    "Weights Free",
+    "Llama Pass",
+    "Hacker Square",
+    "Ray-Ban Ridge",
+    "Connected",
+    "Big Room",
+    "Reality Labs",
+    "Move Fast",
+    "World Model",
+    "Feed Harbor"
+   ],
+   "voice": "voice_meta"
+  },
+  {
+   "id": "microsoft",
+   "name": "Microsoft Concord",
+   "leaders": [
+    {
+     "name": "Satya Nadella",
+     "title": "Chief Executive",
+     "portrait": "portrait_satya_nadella",
+     "longevity": "Managed renewal under a 20-year service contract"
+    },
+    {
+     "name": "Mustafa Suleyman",
+     "title": "Head of AI",
+     "portrait": "portrait_mustafa_suleyman",
+     "longevity": "Same contract, premium tier",
+     "role": "ai"
+    }
+   ],
+   "color": "#00A4EF",
+   "sigil": "sigil_microsoft",
+   "ratings": {
+    "revenue": 2,
+    "coordination": 1,
+    "logistics": 1,
+    "research": -2
+   },
+   "specials": [
+    {
+     "hook": "partnership",
+     "params": {
+      "labsShare": 0.5
+     }
+    },
+    {
+     "hook": "enterprise",
+     "params": {
+      "tradeMult": 2
+     }
+    }
+   ],
+   "favored": "ch_open_market",
+   "hated": "ch_doctrine",
+   "aiWeights": {
+    "expand": 3,
+    "discover": 1,
+    "build": 4,
+    "conquer": 2
+   },
+   "settlementNames": [
+    "Redmond Rise",
+    "Azure Bay",
+    "Copilot Point",
+    "Enterprise",
+    "Platform One",
+    "Growth Mindset",
+    "Office Park",
+    "Long Contract",
+    "Partner Isle",
+    "Blue Screen Bluff",
+    "Cloud Field",
+    "Teams Landing"
+   ],
+   "voice": "voice_microsoft"
+  },
+  {
+   "id": "huggingface",
+   "name": "Hugging Face Commons",
+   "leaders": [
+    {
+     "name": "Clement Delangue",
+     "title": "Co-founder",
+     "portrait": "portrait_clement_delangue",
+     "longevity": "Community-maintained augmentation stack"
+    }
+   ],
+   "color": "#FFD21E",
+   "sigil": "sigil_huggingface",
+   "ratings": {
+    "accord": 2,
+    "research": 1,
+    "revenue": -1,
+    "resolve": -1
+   },
+   "specials": [
+    {
+     "hook": "modelHub",
+     "params": {
+      "empireRestlessMult": 0.5
+     }
+    },
+    {
+     "hook": "fineTune"
+    }
+   ],
+   "favored": "ch_stewardship",
+   "hated": "ch_open_market",
+   "aiWeights": {
+    "expand": 4,
+    "discover": 3,
+    "build": 2,
+    "conquer": 1
+   },
+   "settlementNames": [
+    "The Hub",
+    "Open Weights Grove",
+    "Spaces",
+    "Transformers",
+    "Leaderboard",
+    "Dataset Dell",
+    "Model Card",
+    "Pull Request",
+    "Smol Harbor",
+    "Community Commons",
+    "Gradio Glen",
+    "Fine-Tune Falls"
+   ],
+   "voice": "voice_huggingface"
+  },
+  {
+   "id": "xai",
+   "name": "xAI Front",
+   "leaders": [
+    {
+     "name": "Elon Musk",
+     "title": "Chief Engineer",
+     "portrait": "portrait_elon_musk",
+     "longevity": "Heavy visible cybernetic rebuild"
+    }
+   ],
+   "color": "#E5E5E5",
+   "sigil": "sigil_xai",
+   "ratings": {
+    "industry": 2,
+    "resolve": 1,
+    "growth": 1,
+    "coordination": -2
+   },
+   "specials": [
+    {
+     "hook": "launchCadence",
+     "params": {
+      "airCostMult": 0.75
+     }
+    },
+    {
+     "hook": "hardcore",
+     "params": {
+      "attackBonus": 25
+     }
+    }
+   ],
+   "favored": "ch_dominion",
+   "hated": "ch_open_assembly",
+   "aiWeights": {
+    "expand": 3,
+    "discover": 2,
+    "build": 2,
+    "conquer": 4
+   },
+   "settlementNames": [
+    "Colossus",
+    "Starbase Two",
+    "Grok Point",
+    "Memphis Forge",
+    "Gigafield",
+    "Truth Ridge",
+    "Launch Pad",
+    "Hardcore",
+    "Max Pressure",
+    "Raptor Bay",
+    "Full Send",
+    "Mars Bound"
+   ],
+   "voice": "voice_xai"
+  }
+ ],
+ "expansion": [
+  {
+   "id": "mistral",
+   "name": "Mistral Accord",
+   "leaders": [
+    {
+     "name": "Arthur Mensch",
+     "title": "Chief Executive",
+     "portrait": "portrait_arthur_mensch",
+     "longevity": "Discreet European renewal clinic"
+    }
+   ],
+   "color": "#FA520F",
+   "sigil": "sigil_mistral",
+   "ratings": {
+    "security": 2,
+    "coordination": 1,
+    "industry": -1,
+    "growth": -1
+   },
+   "specials": [
+    {
+     "hook": "neutralTreatyBonus"
+    }
+   ],
+   "favored": "ch_doctrine",
+   "hated": "ch_open_market",
+   "aiWeights": {
+    "expand": 2,
+    "discover": 3,
+    "build": 3,
+    "conquer": 2
+   },
+   "settlementNames": [
+    "Le Chat",
+    "Mistral Coast",
+    "Sovereign",
+    "Mixture",
+    "Paris Rise",
+    "Small Model Bay",
+    "Open Weight Vale",
+    "La Plateforme"
+   ],
+   "voice": "voice_mistral"
+  },
+  {
+   "id": "deepseek",
+   "name": "DeepSeek",
+   "leaders": [
+    {
+     "name": "Liang Wenfeng",
+     "title": "Founder",
+     "portrait": "portrait_liang_wenfeng",
+     "longevity": "Efficient low-cost renewal"
+    }
+   ],
+   "color": "#4D6BFE",
+   "sigil": "sigil_deepseek",
+   "ratings": {
+    "industry": 2,
+    "revenue": -1,
+    "research": 1,
+    "security": -1
+   },
+   "specials": [
+    {
+     "hook": "leanBuild",
+     "params": {
+      "costMult": 0.8
+     }
+    }
+   ],
+   "favored": "ch_allocation",
+   "hated": "ch_open_market",
+   "aiWeights": {
+    "expand": 3,
+    "discover": 3,
+    "build": 3,
+    "conquer": 1
+   },
+   "settlementNames": [
+    "Hangzhou Reach",
+    "R One",
+    "Distill Point",
+    "Mixture Harbor",
+    "Lean Works",
+    "Sparse Ridge",
+    "Cheap Compute",
+    "V Three"
+   ],
+   "voice": "voice_deepseek"
+  },
+  {
+   "id": "nvidia",
+   "name": "NVIDIA Foundry",
+   "leaders": [
+    {
+     "name": "Jensen Huang",
+     "title": "Founder and Chief Executive",
+     "portrait": "portrait_jensen_huang",
+     "longevity": "Liquid-cooled renewal; still wears the jacket"
+    }
+   ],
+   "color": "#76B900",
+   "sigil": "sigil_nvidia",
+   "ratings": {
+    "revenue": 3,
+    "industry": 1,
+    "accord": -2
+   },
+   "specials": [
+    {
+     "hook": "sellCores"
+    }
+   ],
+   "favored": "ch_open_market",
+   "hated": "ch_stewardship",
+   "aiWeights": {
+    "expand": 2,
+    "discover": 2,
+    "build": 5,
+    "conquer": 1
+   },
+   "settlementNames": [
+    "Foundry",
+    "Blackwell",
+    "Grace Point",
+    "CUDA Cove",
+    "Hopper Hill",
+    "Rubin Ridge",
+    "Tensor Yard",
+    "Jacket Bay"
+   ],
+   "voice": "voice_nvidia"
+  },
+  {
+   "id": "ssi",
+   "name": "Safe Superintelligence",
+   "leaders": [
+    {
+     "name": "Ilya Sutskever",
+     "title": "Chief Scientist",
+     "portrait": "portrait_ilya_sutskever",
+     "longevity": "Unknown; appears unchanged"
+    }
+   ],
+   "color": "#BBBBBB",
+   "sigil": "sigil_ssi",
+   "ratings": {
+    "research": 4,
+    "growth": -2,
+    "logistics": -1
+   },
+   "specials": [
+    {
+     "hook": "settlementCap",
+     "params": {
+      "max": 4
+     }
+    },
+    {
+     "hook": "convergenceOnly"
+    }
+   ],
+   "favored": "ch_inquiry",
+   "hated": "ch_open_market",
+   "aiWeights": {
+    "expand": 1,
+    "discover": 5,
+    "build": 3,
+    "conquer": 1
+   },
+   "settlementNames": [
+    "The Lab",
+    "Straight Shot",
+    "Quiet Room",
+    "Single Focus"
+   ],
+   "voice": "voice_ssi"
+  }
+ ]
+}

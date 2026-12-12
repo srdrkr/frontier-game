@@ -1,0 +1,623 @@
+[
+ {
+  "id": "fac_seat",
+  "name": "Seat",
+  "rows": 5,
+  "upkeep": 0,
+  "effects": [
+   {
+    "hook": "seat",
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_relay_hub",
+  "name": "Relay Hub",
+  "rows": 10,
+  "upkeep": 2,
+  "effects": [
+   {
+    "hook": "relayHub",
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_commons",
+  "name": "Commons",
+  "rows": 4,
+  "upkeep": 1,
+  "effects": [
+   {
+    "amount": -2,
+    "scope": "here",
+    "kind": "restlessDelta"
+   }
+  ]
+ },
+ {
+  "id": "fac_pantry",
+  "name": "Pantry",
+  "rows": 4,
+  "upkeep": 0,
+  "effects": [
+   {
+    "hook": "pantry",
+    "kind": "ruleHook"
+   },
+   {
+    "yield": "nutrients",
+    "amount": 1,
+    "kind": "yieldPerSettlement"
+   },
+   {
+    "yield": "materials",
+    "amount": 1,
+    "kind": "yieldPerSettlement"
+   },
+   {
+    "yield": "power",
+    "amount": 1,
+    "kind": "yieldPerSettlement"
+   }
+  ]
+ },
+ {
+  "id": "fac_perimeter_wall",
+  "name": "Perimeter Wall",
+  "rows": 5,
+  "upkeep": 0,
+  "effects": [
+   {
+    "percent": 100,
+    "when": "vsLand",
+    "kind": "combatPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_exchange",
+  "name": "Exchange",
+  "rows": 8,
+  "upkeep": 1,
+  "effects": [
+   {
+    "target": "credits",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_data_node",
+  "name": "Data Node",
+  "rows": 8,
+  "upkeep": 1,
+  "effects": [
+   {
+    "target": "labs",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_remnant_study_lab",
+  "name": "Remnant Study Lab",
+  "rows": 6,
+  "upkeep": 1,
+  "effects": [
+   {
+    "hook": "flatLabs",
+    "params": {
+     "amount": 2
+    },
+    "kind": "ruleHook"
+   },
+   {
+    "percent": 50,
+    "side": "defense",
+    "kind": "signalCombatPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_proving_ground",
+  "name": "Proving Ground",
+  "rows": 6,
+  "upkeep": 1,
+  "effects": [
+   {
+    "hook": "noPrototypeCost",
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_habitat_expansion",
+  "name": "Habitat Expansion",
+  "rows": 8,
+  "upkeep": 2,
+  "effects": [
+   {
+    "hook": "sizeCapTier",
+    "params": {
+     "tier": 1
+    },
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_habitat_tower",
+  "name": "Habitat Tower",
+  "rows": 16,
+  "upkeep": 4,
+  "effects": [
+   {
+    "hook": "sizeCapTier",
+    "params": {
+     "tier": 2
+    },
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_immersion_theater",
+  "name": "Immersion Theater",
+  "rows": 6,
+  "upkeep": 3,
+  "effects": [
+   {
+    "target": "morale",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "amount": -2,
+    "scope": "here",
+    "kind": "restlessDelta"
+   }
+  ]
+ },
+ {
+  "id": "fac_garden_atrium",
+  "name": "Garden Atrium",
+  "rows": 12,
+  "upkeep": 4,
+  "effects": [
+   {
+    "amount": 2,
+    "scope": "here",
+    "kind": "inspiredDelta"
+   }
+  ]
+ },
+ {
+  "id": "fac_grove_works",
+  "name": "Grove Works",
+  "rows": 12,
+  "upkeep": 3,
+  "effects": [
+   {
+    "target": "credits",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "target": "morale",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "yield": "nutrients",
+    "amount": 1,
+    "where": "grove",
+    "kind": "yieldPerTile"
+   }
+  ]
+ },
+ {
+  "id": "fac_fusion_lab",
+  "name": "Fusion Lab",
+  "rows": 12,
+  "upkeep": 3,
+  "effects": [
+   {
+    "target": "credits",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "target": "labs",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_quantum_lab",
+  "name": "Quantum Lab",
+  "rows": 24,
+  "upkeep": 4,
+  "effects": [
+   {
+    "target": "credits",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "target": "labs",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_med_center",
+  "name": "Med Center",
+  "rows": 12,
+  "upkeep": 3,
+  "effects": [
+   {
+    "target": "labs",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "target": "morale",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_nano_clinic",
+  "name": "Nano Clinic",
+  "rows": 24,
+  "upkeep": 4,
+  "effects": [
+   {
+    "target": "labs",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "target": "morale",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_assembly_line",
+  "name": "Assembly Line",
+  "rows": 20,
+  "upkeep": 4,
+  "effects": [
+   {
+    "target": "materials",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_nano_fab",
+  "name": "Nano Fab",
+  "rows": 32,
+  "upkeep": 6,
+  "effects": [
+   {
+    "target": "materials",
+    "percent": 50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_field_converter",
+  "name": "Field Converter",
+  "rows": 20,
+  "upkeep": 5,
+  "effects": [
+   {
+    "target": "materials",
+    "percent": 25,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_gene_mill",
+  "name": "Gene Mill",
+  "rows": 10,
+  "upkeep": 2,
+  "effects": [
+   {
+    "target": "materials",
+    "percent": 25,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "amount": 1,
+    "scope": "here",
+    "kind": "restlessDelta"
+   }
+  ]
+ },
+ {
+  "id": "fac_correction_center",
+  "name": "Correction Center",
+  "rows": 10,
+  "upkeep": 2,
+  "effects": [
+   {
+    "hook": "noRestless",
+    "kind": "ruleHook"
+   },
+   {
+    "target": "labs",
+    "percent": -50,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_command_post",
+  "name": "Command Post",
+  "rows": 4,
+  "upkeep": 1,
+  "effects": [
+   {
+    "levels": 2,
+    "domain": "land",
+    "kind": "experienceDelta"
+   }
+  ]
+ },
+ {
+  "id": "fac_drydock",
+  "name": "Drydock",
+  "rows": 8,
+  "upkeep": 2,
+  "effects": [
+   {
+    "levels": 2,
+    "domain": "sea",
+    "kind": "experienceDelta"
+   },
+   {
+    "percent": 100,
+    "when": "vsSea",
+    "kind": "combatPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_aerospace_yard",
+  "name": "Aerospace Yard",
+  "rows": 8,
+  "upkeep": 2,
+  "effects": [
+   {
+    "levels": 2,
+    "domain": "air",
+    "kind": "experienceDelta"
+   },
+   {
+    "percent": 100,
+    "when": "vsAir",
+    "kind": "combatPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_augment_clinic",
+  "name": "Augment Clinic",
+  "rows": 10,
+  "upkeep": 2,
+  "effects": [
+   {
+    "levels": 2,
+    "domain": "all",
+    "kind": "experienceDelta"
+   }
+  ]
+ },
+ {
+  "id": "fac_remnant_preserve",
+  "name": "Remnant Preserve",
+  "rows": 10,
+  "upkeep": 2,
+  "effects": [
+   {
+    "amount": 6,
+    "scope": "here",
+    "kind": "stressTolerance"
+   },
+   {
+    "yield": "nutrients",
+    "amount": 1,
+    "where": "lattice",
+    "kind": "yieldPerTile"
+   }
+  ]
+ },
+ {
+  "id": "fac_accord_temple",
+  "name": "Accord Temple",
+  "rows": 20,
+  "upkeep": 3,
+  "effects": [
+   {
+    "amount": 12,
+    "scope": "here",
+    "kind": "stressTolerance"
+   },
+   {
+    "percent": 25,
+    "side": "both",
+    "kind": "signalCombatPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_gate",
+  "name": "Gate",
+  "rows": 10,
+  "upkeep": 2,
+  "effects": [
+   {
+    "hook": "gate",
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_countermeasures",
+  "name": "Countermeasures Office",
+  "rows": 10,
+  "upkeep": 2,
+  "effects": [
+   {
+    "hook": "intrusionTeamLevels",
+    "params": {
+     "levels": 2
+    },
+    "kind": "ruleHook"
+   },
+   {
+    "hook": "localIntrusionCost",
+    "params": {
+     "mult": 2
+    },
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_kelp_works",
+  "name": "Kelp Works",
+  "rows": 8,
+  "upkeep": 1,
+  "effects": [
+   {
+    "yield": "nutrients",
+    "amount": 1,
+    "where": "sea",
+    "kind": "yieldPerTile"
+   }
+  ]
+ },
+ {
+  "id": "fac_undersea_line",
+  "name": "Undersea Line",
+  "rows": 12,
+  "upkeep": 4,
+  "effects": [
+   {
+    "yield": "materials",
+    "amount": 1,
+    "where": "sea",
+    "kind": "yieldPerTile"
+   }
+  ]
+ },
+ {
+  "id": "fac_thermal_line",
+  "name": "Thermal Line",
+  "rows": 8,
+  "upkeep": 0,
+  "effects": [
+   {
+    "yield": "power",
+    "amount": 1,
+    "where": "sea",
+    "kind": "yieldPerTile"
+   }
+  ]
+ },
+ {
+  "id": "fac_seawall",
+  "name": "Seawall",
+  "rows": 8,
+  "upkeep": 0,
+  "effects": [
+   {
+    "hook": "seawall",
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_point_defense",
+  "name": "Point Defense",
+  "rows": 12,
+  "upkeep": 2,
+  "effects": [
+   {
+    "hook": "stopStrikes",
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "fac_shoreline_battery",
+  "name": "Shoreline Battery",
+  "rows": 6,
+  "upkeep": 0,
+  "effects": [
+   {
+    "percent": 100,
+    "when": "vsSea",
+    "kind": "combatPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_air_screen",
+  "name": "Air Screen",
+  "rows": 8,
+  "upkeep": 1,
+  "effects": [
+   {
+    "percent": 100,
+    "when": "vsAir",
+    "kind": "combatPercent"
+   }
+  ]
+ },
+ {
+  "id": "fac_keystone_array",
+  "name": "Keystone Array",
+  "rows": 60,
+  "upkeep": 5,
+  "effects": [
+   {
+    "hook": "keystoneArray",
+    "kind": "ruleHook"
+   }
+  ]
+ }
+]

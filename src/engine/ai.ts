@@ -1,0 +1,335 @@
+import type { CharterCategory, Rating } from "../../spec/schema";
+import { canFoundAt, found, improvementOptions, moveToward, terraformTurns, workTerraform } from "./actions";
+import { siteScore } from "./map";
+import { level } from "./ratings";
+import { charterChoiceAvailable, clampSliders, setCharter, sliderCap } from "./research";
+import { buildCost, isMilitary, rushBuy, rushCost } from "./settlement";
+import { BuildItem, Ctx, Design, dist, FactionState, isSea, log, neighbors, Settlement, tileAt, Unit, workRadius } from "./state";
+import { available, bestAvailable, makeDesign, parts } from "./units";
+import { tileYield } from "./yields";
+
+type Goal = "expand" | "discover" | "build" | "conquer";
+const goalWeight = (f: FactionState, g: Goal) => f.def.aiWeights[g] ?? 1;
+
+/** How much each rating point is worth to this faction's AI. */
+function ratingValue(f: FactionState, atWar: boolean): Record<Rating, number> {
+  const w = (g: Goal) => goalWeight(f, g);
+  return {
+    revenue: 1.2 + 0.3 * w("build"),
+    coordination: 0.8 + 0.25 * w("expand") + 0.2 * w("build"),
+    logistics: 0.4 + 0.3 * w("conquer"),
+    resolve: 0.2 + 0.35 * w("conquer"),
+    order: atWar ? 1.2 : 0.6,
+    growth: 0.6 + 0.35 * w("expand"),
+    accord: 0.5 + (f.def.ratings.accord ?? 0) * 0.4,
+    security: 0.4,
+    industry: 1.0 + 0.25 * w("build"),
+    research: 0.8 + 0.4 * w("discover"),
+  };
+}
+
+function choosePolicies(ctx: Ctx, f: FactionState) {
+  if (ctx.state.turn % 10 !== 1 && f.techsLearned > 0) return;
+  const val = ratingValue(f, f.atWar.length > 0);
+  for (const cat of ["governance", "economy", "values", "horizon"] as CharterCategory[]) {
+    const options = ctx.data.charter.filter((c) => c.category === cat && charterChoiceAvailable(ctx, f, c.id));
+    const score = (id: string) => {
+      const c = ctx.data.charter.find((x) => x.id === id)!;
+      let s = 0;
+      for (const [r, v] of Object.entries(c.ratings)) {
+        const cur = level(ctx.data, f, r as Rating);
+        // penalties hurt more when the rating is already low
+        const weight = val[r as Rating] * ((v ?? 0) < 0 && cur <= 0 ? 1.4 : 1);
+        s += (v ?? 0) * weight;
+      }
+      if (id === f.def.favored) s += 2.5;
+      if (id === f.charter[cat]) s += 0.8; // switching costs unrest
+      return s;
+    };
+    const best = options.sort((a, b) => score(b.id) - score(a.id))[0];
+    if (best && best.id !== f.charter[cat] && score(best.id) > score(f.charter[cat]) + 0.5) setCharter(ctx, f, cat, best.id);
+  }
+}
+
+function setSliders(ctx: Ctx, f: FactionState) {
+  const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
+  const unrest = mine.filter((s) => s.last.unrest || s.last.restless > s.last.inspired).length;
+  const cap = sliderCap(ctx, f);
+  let morale = unrest > mine.length / 3 ? 30 : unrest > 0 ? 20 : 10;
+  let credits = f.credits < 30 ? 50 : f.credits > 300 ? 20 : 35;
+  morale = Math.min(cap, morale);
+  credits = Math.min(cap, credits);
+  f.sliders = { credits, morale, labs: Math.min(cap, 100 - credits - morale) };
+  clampSliders(ctx, f);
+}
+
+function updateDesigns(ctx: Ctx, f: FactionState) {
+  const core = bestAvailable(ctx, f, ctx.data.cores, (c) => c.level)!;
+  const weapon = bestAvailable(ctx, f, ctx.data.payloads.filter((p) => p.kind === "combat" && typeof p.attack === "number" && p.attack < 50), (p) => p.attack as number)!;
+  const armor = bestAvailable(ctx, f, ctx.data.shielding.filter((s) => typeof s.defense === "number"), (s) => s.defense as number)!;
+  const fast = bestAvailable(ctx, f, ctx.data.frames.filter((x) => x.domain === "land"), (x) => x.moves)!;
+  const shapersMod = available(ctx, f, "mod_heavy_shapers") ? ["mod_heavy_shapers"] : [];
+  const add = (d: Design) => { if (!f.designs.some((x) => x.id === d.id)) f.designs.push(d); return d; };
+  return {
+    defender: add(makeDesign(ctx, "frame_walker", weakest(ctx, f), armor.id, core.id)),
+    attacker: add(makeDesign(ctx, fast.id, weapon.id, armor.cost > 3 ? midArmor(ctx, f) : armor.id, core.id)),
+    settler: f.designs.find((d) => d.payload === "pay_settler_module")!,
+    shapers: add(makeDesign(ctx, "frame_walker", "pay_shapers_kit", "sh_none", "core_fission", shapersMod)),
+  };
+}
+const weakest = (ctx: Ctx, f: FactionState) => {
+  const combat = ctx.data.payloads.filter((p) => p.kind === "combat" && typeof p.attack === "number" && available(ctx, f, p.id)).sort((a, b) => (a.attack as number) - (b.attack as number));
+  // defenders carry a mid-low weapon so they can still hit back
+  return combat[Math.min(1, combat.length - 1)]!.id;
+};
+const midArmor = (ctx: Ctx, f: FactionState) => {
+  const list = ctx.data.shielding.filter((s) => typeof s.defense === "number" && available(ctx, f, s.id)).sort((a, b) => (a.defense as number) - (b.defense as number));
+  return list[Math.floor(list.length / 2)]!.id;
+};
+
+const facilityValue: Record<string, (ctx: Ctx, f: FactionState, s: Settlement) => number> = {
+  fac_commons: (_c, _f, s) => (s.last.restless > 0 ? 6 : s.size >= 4 ? 2 : 0),
+  fac_pantry: (_c, _f, s) => (s.size >= 2 ? 3 : 1),
+  fac_data_node: (_c, f, s) => s.last.labs * 0.5 * (0.6 + goalWeight(f, "discover") * 0.15),
+  fac_exchange: (_c, _f, s) => s.last.credits * 0.5,
+  fac_perimeter_wall: (_c, f) => (f.atWar.length ? 5 : 0.5),
+  fac_habitat_expansion: (_c, _f, s) => (s.size >= 6 ? 8 : 0),
+  fac_habitat_tower: (_c, _f, s) => (s.size >= 13 ? 8 : 0),
+  fac_immersion_theater: (_c, _f, s) => (s.last.restless > 1 ? 5 : 0),
+  fac_med_center: (_c, _f, s) => s.last.labs * 0.4,
+  fac_fusion_lab: (_c, _f, s) => (s.last.labs + s.last.credits) * 0.45,
+  fac_quantum_lab: (_c, _f, s) => (s.last.labs + s.last.credits) * 0.45,
+  fac_assembly_line: (_c, _f, s) => s.last.materials * 0.5,
+  fac_nano_fab: (_c, _f, s) => s.last.materials * 0.5,
+  fac_remnant_preserve: (_c, _f, s) => (s.stress > 20 ? 4 : 0.5),
+  fac_remnant_study_lab: () => 1.5,
+  fac_command_post: (_c, f) => (f.atWar.length ? 2 : 0),
+  fac_garden_atrium: (_c, _f, s) => (s.size >= 8 ? 4 : 0),
+  fac_relay_hub: (ctx, f, s) => {
+    const seat = ctx.state.settlements.find((x) => x.id === f.seatId);
+    return seat && dist(ctx.state.map, seat.x, seat.y, s.x, s.y) > 10 && s.size >= 4 ? 4 : 0;
+  },
+};
+
+function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnType<typeof updateDesigns>): BuildItem {
+  const mine = ctx.state.settlements.filter((x) => x.owner === f.id);
+  const myUnits = ctx.state.units.filter((u) => u.owner === f.id);
+  const garrison = myUnits.filter((u) => u.x === s.x && u.y === s.y && isMilitary(ctx, u.design)).length;
+  if (garrison === 0 && !myUnits.some((u) => u.task?.kind === "garrison" && u.task && u.home === s.id)) return { kind: "unit", design: d.defender };
+  const settlersOut = myUnits.filter((u) => u.design.payload === "pay_settler_module").length + mine.filter((x) => x.build.kind === "unit" && x.build.design.payload === "pay_settler_module").length;
+  const targetCount = 4 + goalWeight(f, "expand") * 3 + Math.floor(ctx.state.turn / 40);
+  if (s.size >= 2 && mine.length + settlersOut < targetCount && settlersOut < 2 + Math.floor(mine.length / 3) && hasRoomToExpand(ctx, f, s)) return { kind: "unit", design: d.settler };
+  const shapers = myUnits.filter((u) => u.design.payload === "pay_shapers_kit").length;
+  if (shapers < Math.min(10, Math.ceil(mine.length * 0.7)) && (s.size >= 2 || shapers === 0)) return { kind: "unit", design: d.shapers };
+  if (f.atWar.length && garrison < 2) return { kind: "unit", design: d.defender };
+  // Landmarks
+  const lms = ctx.data.landmarks.filter((l) => typeof l.rows === "number" && available(ctx, f, l.id) && !ctx.state.landmarkOwners[l.id] && !mine.some((x) => x.build.kind === "landmark" && x.build.id === l.id));
+  const best = mine.slice().sort((a, b) => b.last.materials - a.last.materials)[0];
+  if (lms.length && best === s && s.last.materials >= 6) {
+    const lm = lms.sort((a, b) => lmScore(f, b) - lmScore(f, a))[0]!;
+    if (lmScore(f, lm) > 2 || lm.id.startsWith("lm_keystone")) return { kind: "landmark", id: lm.id };
+  }
+  // Military if aggressive and at war
+  if (f.atWar.length && ctx.state.rng.chance(0.15 + 0.08 * goalWeight(f, "conquer"))) return { kind: "unit", design: d.attacker };
+  // Facilities by value per cost
+  const opts = ctx.data.facilities.filter((x) => !s.facilities.includes(x.id) && available(ctx, f, x.id) && facilityValue[x.id]);
+  const scored = opts.map((x) => ({ x, v: facilityValue[x.id]!(ctx, f, s) / Math.max(1, buildCost(ctx, f, s, { kind: "facility", id: x.id }) / 40) - x.upkeep * 0.4 })).filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v);
+  if (scored.length && (f.credits > 0 || scored[0]!.x.upkeep === 0)) return { kind: "facility", id: scored[0]!.x.id };
+  // orbitals late
+  const orb = ctx.data.orbitals.find((o) => available(ctx, f, o.id) && (f.orbitals[o.id] ?? 0) < mine.length);
+  if (orb && s.last.materials >= 10) return { kind: "orbital", id: orb.id };
+  if (garrison < 2 && ctx.state.rng.chance(0.3)) return { kind: "unit", design: d.defender };
+  return { kind: "stockpile" };
+}
+const lmScore = (f: FactionState, l: { aiWeights?: Partial<Record<Goal, number>> }) =>
+  Object.entries(l.aiWeights ?? {}).reduce((s, [g, w]) => s + (w ?? 0) * goalWeight(f, g as Goal) * 0.3, 0);
+
+function hasRoomToExpand(ctx: Ctx, f: FactionState, s: Settlement): boolean {
+  return !!findSite(ctx, f, s.x, s.y, 12);
+}
+
+function findSite(ctx: Ctx, f: FactionState, x: number, y: number, radius: number): { x: number; y: number } | null {
+  const { map } = ctx.state;
+  let best: { x: number; y: number } | null = null, bestScore = -Infinity;
+  for (let dy = -radius; dy <= radius; dy++)
+    for (let dx = -radius; dx <= radius; dx++) {
+      const t = tileAt(map, x + dx, y + dy);
+      if (!t || !canFoundAt(ctx, f, t) || t.cover === "lattice") continue;
+      const near = ctx.state.settlements.some((s) => dist(map, s.x, s.y, t.x, t.y) < 3);
+      if (near) continue;
+      const claimed = ctx.state.units.some((u) => u.owner === f.id && u.task?.kind === "goto" && u.task.then === "found" && dist(map, u.task.x, u.task.y, t.x, t.y) < 3);
+      if (claimed) continue;
+      const sc = siteScore(map, t) - dist(map, x, y, t.x, t.y) * 1.2 + (ctx.state.settlements.some((s) => s.owner === f.id && dist(map, s.x, s.y, t.x, t.y) <= 4) ? 3 : 0);
+      if (sc > bestScore) { bestScore = sc; best = { x: t.x, y: t.y }; }
+    }
+  return best;
+}
+
+function runSettler(ctx: Ctx, f: FactionState, u: Unit) {
+  const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
+  if (!mine.length) {
+    // first landing: found where we stand if possible
+    if (found(ctx, f, u)) return;
+  }
+  if (u.task?.kind !== "goto" || u.task.then !== "found") {
+    const site = findSite(ctx, f, u.x, u.y, 12);
+    if (!site) { u.task = null; return; }
+    u.task = { kind: "goto", x: site.x, y: site.y, then: "found" };
+  }
+  const r = moveToward(ctx, u, u.task.x, u.task.y);
+  if (r === "arrived") {
+    if (!found(ctx, f, u)) u.task = null;
+  } else if (r === "blocked") u.task = null;
+}
+
+function runShapers(ctx: Ctx, f: FactionState, u: Unit) {
+  if (u.task?.kind === "terraform") return workTerraform(ctx, u);
+  const pickJob = () => {
+    const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
+    let best: { x: number; y: number; imp: string; score: number } | null = null;
+    for (const s of mine) {
+      for (const t of workRadius(ctx.state.map, s.x, s.y)) {
+        if (t.owner !== f.id || t.settlement !== null) continue;
+        if (ctx.state.units.some((o) => o !== u && o.owner === f.id && ((o.task?.kind === "goto" && o.task.x === t.x && o.task.y === t.y) || (o.task?.kind === "terraform" && o.x === t.x && o.y === t.y)))) continue;
+        const opts = improvementOptions(ctx, f, t);
+        for (const imp of opts) {
+          const gain = improvementGain(ctx, f, t, imp, s);
+          if (gain <= 0) continue;
+          const sc = gain * (t.workedBy === s.id ? 1.5 : 1) - dist(ctx.state.map, u.x, u.y, t.x, t.y) * 0.3;
+          if (!best || sc > best.score) best = { x: t.x, y: t.y, imp, score: sc };
+        }
+      }
+    }
+    return best;
+  };
+  if (u.task?.kind !== "goto") {
+    const job = pickJob();
+    if (!job) return;
+    u.task = { kind: "goto", x: job.x, y: job.y, then: "terraform", improvement: job.imp };
+  }
+  const r = moveToward(ctx, u, u.task.x, u.task.y);
+  if (r === "arrived") {
+    const imp = u.task.improvement;
+    const t = tileAt(ctx.state.map, u.x, u.y)!;
+    if (imp && improvementOptions(ctx, f, t).includes(imp)) u.task = { kind: "terraform", improvement: imp, turnsLeft: terraformTurns(ctx, f, u, imp) };
+    else u.task = null;
+  } else if (r === "blocked") u.task = null;
+}
+
+function improvementGain(ctx: Ctx, f: FactionState, t: ReturnType<typeof tileAt> & {}, imp: string, s: Settlement): number {
+  const before = tileYield(ctx, f, t, s);
+  const saved = { imps: [...t.improvements], cover: t.cover, rock: t.rockiness };
+  const def = ctx.data.improvements.find((x) => x.id === imp)!;
+  if (imp === "imp_clear_lattice") return 3;
+  if (["imp_road", "imp_rail", "imp_sensor", "imp_bunker", "imp_airstrip", "imp_plant_lattice", "imp_raise_land", "imp_lower_land", "imp_spring", "imp_grove", "imp_reflector", "imp_condenser"].includes(imp)) return imp === "imp_condenser" && t.rainfall < 2 ? 1.5 : 0;
+  t.improvements = t.improvements.filter((x) => !def.excludes.includes(x)).concat(imp);
+  if (imp === "imp_level") t.rockiness = Math.max(0, t.rockiness - 1);
+  const after = tileYield(ctx, f, t, s);
+  t.improvements = saved.imps; t.cover = saved.cover; t.rockiness = saved.rock;
+  const v = (y: typeof before) => y.nutrients * 1.3 + y.materials * 1.4 + y.power * 1.0;
+  return (v(after) - v(before)) / Math.max(1, def.turns / 4) - def.stressWeight * 2;
+}
+
+function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
+  const map = ctx.state.map;
+  const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
+  const p = parts(ctx, u.design);
+  if (p.frame.domain !== "land") return;
+  const here = mine.find((s) => s.x === u.x && s.y === u.y);
+  const garrisonHere = here ? ctx.state.units.filter((v) => v.owner === f.id && v.x === u.x && v.y === u.y && isMilitary(ctx, v.design)).length : 0;
+  // hunt Remnant units near our settlements
+  const threats = ctx.state.units.filter((v) => (v.owner === "remnant" || f.atWar.includes(v.owner)) && mine.some((s) => dist(map, s.x, s.y, v.x, v.y) <= 4));
+  const isAttacker = (p.payload.attack as number) > (p.shielding.defense as number) || u.design.frame !== "frame_walker";
+  if (threats.length && (isAttacker || (here && garrisonHere > 1) || !here)) {
+    const t = threats.sort((a, b) => dist(map, a.x, a.y, u.x, u.y) - dist(map, b.x, b.y, u.x, u.y))[0]!;
+    if (dist(map, t.x, t.y, u.x, u.y) <= 6) { moveToward(ctx, u, t.x, t.y); return; }
+  }
+  // war: attackers march on the nearest enemy settlement
+  if (isAttacker && f.atWar.length) {
+    const targets = ctx.state.settlements.filter((s) => f.atWar.includes(s.owner));
+    const t = targets.sort((a, b) => dist(map, a.x, a.y, u.x, u.y) - dist(map, b.x, b.y, u.x, u.y))[0];
+    if (t && dist(map, t.x, t.y, u.x, u.y) <= 25) { moveToward(ctx, u, t.x, t.y); return; }
+  }
+  if (here && garrisonHere <= 2) { u.task = { kind: "garrison" }; return; }
+  // otherwise go garrison the least defended settlement
+  const needy = mine
+    .map((s) => ({ s, g: ctx.state.units.filter((v) => v.owner === f.id && v.x === s.x && v.y === s.y && isMilitary(ctx, v.design)).length }))
+    .sort((a, b) => a.g - b.g || dist(map, a.s.x, a.s.y, u.x, u.y) - dist(map, b.s.x, b.s.y, u.x, u.y))[0];
+  if (needy && needy.g < 2) moveToward(ctx, u, needy.s.x, needy.s.y);
+}
+
+function runScout(ctx: Ctx, f: FactionState, u: Unit) {
+  const map = ctx.state.map;
+  if (u.task?.kind !== "goto") {
+    const features = map.tiles.filter((t) => (t.feature === "cache" || t.feature === "arbiterWreck" || (t.feature === "obelisk" && !u.obeliskUsed)) && dist(map, t.x, t.y, u.x, u.y) <= 15 && !isSea(t));
+    const t = features.sort((a, b) => dist(map, a.x, a.y, u.x, u.y) - dist(map, b.x, b.y, u.x, u.y))[0];
+    if (!t) return runMilitary(ctx, f, u);
+    u.task = { kind: "goto", x: t.x, y: t.y };
+  }
+  const r = moveToward(ctx, u, u.task.x, u.task.y);
+  if (r !== "moving" && r !== "fought") u.task = null;
+}
+
+function diplomacy(ctx: Ctx, f: FactionState) {
+  const { map, rng } = ctx.state;
+  // Make peace after long wars sometimes.
+  for (const enemy of [...f.atWar]) {
+    if (rng.chance(0.03 + 0.02 * (5 - goalWeight(f, "conquer")))) {
+      f.atWar = f.atWar.filter((x) => x !== enemy);
+      const e = ctx.state.factions.find((x) => x.id === enemy)!;
+      e.atWar = e.atWar.filter((x) => x !== f.id);
+      log(ctx, "peace", `${f.def.name} and ${e.def.name} signed a truce`, f.id);
+    }
+  }
+  if (ctx.state.turn < 60 || f.atWar.length) return;
+  const strength = (x: FactionState) => ctx.state.units.filter((u) => u.owner === x.id && isMilitary(ctx, u.design)).length + ctx.state.settlements.filter((s) => s.owner === x.id).reduce((a, s) => a + s.size, 0) * 0.3;
+  const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
+  for (const cid of f.contacts) {
+    const c = ctx.state.factions.find((x) => x.id === cid)!;
+    if (!c.alive) continue;
+    const close = ctx.state.settlements.some((s) => s.owner === c.id && mine.some((m) => dist(map, m.x, m.y, s.x, s.y) <= 12));
+    const hated = Object.values(c.charter).includes(f.def.hated);
+    const odds = (goalWeight(f, "conquer") - 2) * 0.01 + (hated ? 0.01 : 0);
+    if (close && strength(f) > strength(c) * 1.4 && rng.chance(Math.max(0, odds))) {
+      f.atWar.push(c.id);
+      c.atWar.push(f.id);
+      log(ctx, "war", `${f.def.name} declared war on ${c.def.name}`, f.id);
+      return;
+    }
+  }
+}
+
+export function aiTurn(ctx: Ctx, f: FactionState) {
+  choosePolicies(ctx, f);
+  setSliders(ctx, f);
+  diplomacy(ctx, f);
+  const designs = updateDesigns(ctx, f);
+  for (const s of ctx.state.settlements.filter((x) => x.owner === f.id)) {
+    if (s.build.kind === "stockpile" || (s.build.kind === "landmark" && ctx.state.landmarkOwners[s.build.id])) {
+      const next = chooseBuild(ctx, f, s, designs);
+      // retool: keep progress within a category, lose half across
+      if (next.kind !== s.build.kind && s.materialBox > ctx.data.rules.settlement.retool.exemptMaterials && s.build.kind !== "stockpile")
+        s.materialBox = Math.round(ctx.data.rules.settlement.retool.exemptMaterials + (s.materialBox - ctx.data.rules.settlement.retool.exemptMaterials) * (1 - ctx.data.rules.settlement.retool.crossCategoryLoss));
+      s.build = next;
+    }
+  }
+  // Spend surplus Credits finishing the cheapest builds (never Landmarks unless rich).
+  const reserve = 60 + 15 * ctx.state.settlements.filter((x) => x.owner === f.id).length;
+  const rushable = ctx.state.settlements
+    .filter((x) => x.owner === f.id && x.build.kind !== "stockpile" && x.materialBox > 0 && (x.build.kind !== "landmark" || f.credits > reserve * 3))
+    .sort((a, b) => rushCost(ctx, f, a) - rushCost(ctx, f, b));
+  for (const s of rushable) {
+    if (f.credits - rushCost(ctx, f, s) < reserve) break;
+    rushBuy(ctx, f, s);
+  }
+  for (const u of ctx.state.units.filter((x) => x.owner === f.id)) {
+    if (!ctx.state.units.includes(u)) continue;
+    const kind = ctx.data.payloads.find((p) => p.id === u.design.payload)?.kind;
+    if (kind === "settler") runSettler(ctx, f, u);
+    else if (kind === "shapers") runShapers(ctx, f, u);
+    else if (u.design.id === f.designs[2]?.id && ctx.state.turn < 80) runScout(ctx, f, u);
+    else if (kind === "combat") runMilitary(ctx, f, u);
+  }
+}
+
+export { neighbors };

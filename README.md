@@ -14,3 +14,7 @@ npm run sim     # headless AI game
 ```
 
 Clean-room rule: no files from any other game go in this repo.
+
+## Status
+
+Phase 2 (headless engine) is in progress on `phase-2-engine`. See `docs/engine-status.md` for what's implemented and what's stubbed.

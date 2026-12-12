@@ -1,0 +1,635 @@
+[
+ {
+  "id": "lm_human_atlas",
+  "name": "Human Atlas",
+  "rows": 20,
+  "effects": [
+   {
+    "amount": 1,
+    "scope": "faction",
+    "kind": "inspiredDelta"
+   }
+  ],
+  "aiWeights": {
+   "build": 2,
+   "discover": 1
+  }
+ },
+ {
+  "id": "lm_unified_command",
+  "name": "Unified Command",
+  "rows": 20,
+  "effects": [
+   {
+    "facility": "fac_command_post",
+    "kind": "grantFacilityEverywhere"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 3
+  }
+ },
+ {
+  "id": "lm_climate_model",
+  "name": "Climate Model",
+  "rows": 20,
+  "effects": [
+   {
+    "percent": 50,
+    "kind": "terraformSpeedPercent"
+   }
+  ],
+  "aiWeights": {
+   "build": 2,
+   "expand": 1
+  }
+ },
+ {
+  "id": "lm_grand_exchange",
+  "name": "Grand Exchange",
+  "rows": 20,
+  "effects": [
+   {
+    "yield": "power",
+    "amount": 1,
+    "where": "all",
+    "kind": "yieldPerTile"
+   },
+   {
+    "hook": "landmarkLocal",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "build": 2
+  }
+ },
+ {
+  "id": "lm_listening_choir",
+  "name": "Listening Choir",
+  "rows": 20,
+  "effects": [
+   {
+    "hook": "contactAll",
+    "kind": "ruleHook"
+   },
+   {
+    "hook": "seeAllStats",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "discover": 1,
+   "expand": 1
+  }
+ },
+ {
+  "id": "lm_civic_shield",
+  "name": "Civic Shield",
+  "rows": 30,
+  "effects": [
+   {
+    "facility": "fac_perimeter_wall",
+    "kind": "grantFacilityEverywhere"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 2,
+   "build": 1
+  }
+ },
+ {
+  "id": "lm_shared_reality",
+  "name": "Shared Reality",
+  "rows": 30,
+  "effects": [
+   {
+    "hook": "dataNodesCalm",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "build": 2
+  }
+ },
+ {
+  "id": "lm_transit_net",
+  "name": "Transit Net",
+  "rows": 30,
+  "effects": [
+   {
+    "hook": "newSettlementSize",
+    "params": {
+     "size": 3
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "expand": 3
+  }
+ },
+ {
+  "id": "lm_lattice_walkers",
+  "name": "Lattice Walkers",
+  "rows": 30,
+  "effects": [
+   {
+    "cost": 1,
+    "kind": "latticeMoveCost"
+   }
+  ],
+  "aiWeights": {
+   "expand": 2
+  }
+ },
+ {
+  "id": "lm_neural_ward",
+  "name": "Neural Ward",
+  "rows": 30,
+  "effects": [
+   {
+    "percent": 50,
+    "side": "defense",
+    "kind": "signalCombatPercent"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 1
+  }
+ },
+ {
+  "id": "lm_harbor_command",
+  "name": "Harbor Command",
+  "rows": 30,
+  "effects": [
+   {
+    "domain": "sea",
+    "amount": 2,
+    "kind": "movementBonus"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 2,
+   "expand": 1
+  }
+ },
+ {
+  "id": "lm_open_corpus",
+  "name": "Open Corpus",
+  "rows": 30,
+  "effects": [
+   {
+    "minKnownBy": 3,
+    "kind": "techFromContacts"
+   }
+  ],
+  "aiWeights": {
+   "discover": 3
+  }
+ },
+ {
+  "id": "lm_supercollider",
+  "name": "Supercollider",
+  "rows": 30,
+  "effects": [
+   {
+    "target": "labs",
+    "percent": 100,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ],
+  "aiWeights": {
+   "discover": 3
+  }
+ },
+ {
+  "id": "lm_quiet_discipline",
+  "name": "Quiet Discipline",
+  "rows": 30,
+  "effects": [
+   {
+    "amount": 2,
+    "kind": "sizeCapDelta"
+   },
+   {
+    "hook": "ratingDelta",
+    "params": {
+     "rating": "order",
+     "amount": 1
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "build": 2
+  }
+ },
+ {
+  "id": "lm_continuance_clinic",
+  "name": "Continuance Clinic",
+  "rows": 30,
+  "effects": [
+   {
+    "amount": -1,
+    "scope": "faction",
+    "kind": "restlessDelta"
+   }
+  ],
+  "aiWeights": {
+   "build": 2
+  }
+ },
+ {
+  "id": "lm_watchtower",
+  "name": "Watchtower Protocol",
+  "rows": 30,
+  "effects": [
+   {
+    "hook": "immuneToIntrusion",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "build": 1,
+   "conquer": 1
+  }
+ },
+ {
+  "id": "lm_remnant_codex",
+  "name": "Remnant Codex",
+  "rows": 40,
+  "effects": [
+   {
+    "amount": 6,
+    "scope": "faction",
+    "kind": "stressTolerance"
+   },
+   {
+    "yield": "power",
+    "amount": 1,
+    "where": "lattice",
+    "kind": "yieldPerTile"
+   }
+  ],
+  "aiWeights": {
+   "build": 1,
+   "discover": 1
+  }
+ },
+ {
+  "id": "lm_cyborg_foundry",
+  "name": "Cyborg Foundry",
+  "rows": 40,
+  "effects": [
+   {
+    "facility": "fac_augment_clinic",
+    "kind": "grantFacilityEverywhere"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 3
+  }
+ },
+ {
+  "id": "lm_grand_theory",
+  "name": "Grand Theory",
+  "rows": 40,
+  "effects": [
+   {
+    "target": "labs",
+    "percent": 100,
+    "scope": "here",
+    "kind": "yieldPercent"
+   }
+  ],
+  "aiWeights": {
+   "discover": 3
+  }
+ },
+ {
+  "id": "lm_dream_engine",
+  "name": "Dream Engine",
+  "rows": 40,
+  "effects": [
+   {
+    "percent": 50,
+    "side": "attack",
+    "kind": "signalCombatPercent"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 2
+  }
+ },
+ {
+  "id": "lm_babel_key",
+  "name": "Babel Key",
+  "rows": 40,
+  "effects": [
+   {
+    "count": 2,
+    "kind": "freeTechs"
+   }
+  ],
+  "aiWeights": {
+   "discover": 3
+  }
+ },
+ {
+  "id": "lm_backbone",
+  "name": "Backbone",
+  "rows": 40,
+  "effects": [
+   {
+    "hook": "backbone",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "discover": 2
+  }
+ },
+ {
+  "id": "lm_fabricator",
+  "name": "Fabricator",
+  "rows": 40,
+  "effects": [
+   {
+    "hook": "fabricator",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 2,
+   "build": 1
+  }
+ },
+ {
+  "id": "lm_living_refinery",
+  "name": "Living Refinery",
+  "rows": 40,
+  "effects": [
+   {
+    "hook": "ratingDelta",
+    "params": {
+     "rating": "logistics",
+     "amount": 2
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 1,
+   "build": 1
+  }
+ },
+ {
+  "id": "lm_mass_cloning",
+  "name": "Mass Cloning",
+  "rows": 50,
+  "effects": [
+   {
+    "kind": "populationBoom"
+   }
+  ],
+  "aiWeights": {
+   "build": 2,
+   "expand": 2
+  }
+ },
+ {
+  "id": "lm_self_running_city",
+  "name": "Self-Running City",
+  "rows": 50,
+  "effects": [
+   {
+    "hook": "halveUpkeep",
+    "kind": "ruleHook"
+   },
+   {
+    "hook": "extraOrderUnit",
+    "params": {
+     "count": 1
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "build": 3
+  }
+ },
+ {
+  "id": "lm_ageless_society",
+  "name": "Ageless Society",
+  "rows": 50,
+  "effects": [
+   {
+    "amount": 1,
+    "scope": "faction",
+    "kind": "inspiredDelta"
+   }
+  ],
+  "aiWeights": {
+   "build": 2
+  }
+ },
+ {
+  "id": "lm_space_elevator",
+  "name": "Space Elevator",
+  "rows": 50,
+  "effects": [
+   {
+    "target": "credits",
+    "percent": 100,
+    "scope": "here",
+    "kind": "yieldPercent"
+   },
+   {
+    "hook": "orbitalHalfCost",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "build": 3
+  }
+ },
+ {
+  "id": "lm_singularity_forge",
+  "name": "Singularity Forge",
+  "rows": 60,
+  "effects": [
+   {
+    "facility": "fac_field_converter",
+    "kind": "grantFacilityEverywhere"
+   }
+  ],
+  "aiWeights": {
+   "build": 3
+  }
+ },
+ {
+  "id": "lm_matter_relay",
+  "name": "Matter Relay",
+  "rows": 60,
+  "effects": [
+   {
+    "yield": "materials",
+    "amount": 2,
+    "kind": "yieldPerSettlement"
+   }
+  ],
+  "aiWeights": {
+   "build": 3
+  }
+ },
+ {
+  "id": "lm_hive_mind",
+  "name": "Hive Mind",
+  "rows": 60,
+  "effects": [
+   {
+    "hook": "noUnrest",
+    "kind": "ruleHook"
+   },
+   {
+    "hook": "ratingDelta",
+    "params": {
+     "rating": "security",
+     "amount": 2
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 2,
+   "build": 1
+  }
+ },
+ {
+  "id": "lm_cloud_academy",
+  "name": "Cloud Academy",
+  "rows": 30,
+  "effects": [
+   {
+    "domain": "air",
+    "amount": 2,
+    "kind": "movementBonus"
+   },
+   {
+    "levels": 2,
+    "domain": "air",
+    "kind": "experienceDelta"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 2
+  }
+ },
+ {
+  "id": "lm_shadow_net",
+  "name": "Shadow Net",
+  "rows": 40,
+  "effects": [
+   {
+    "levels": 2,
+    "kind": "intrusionLevels"
+   },
+   {
+    "hook": "intrusionSuccess",
+    "params": {
+     "percent": 100
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "conquer": 1
+  }
+ },
+ {
+  "id": "lm_power_grid",
+  "name": "Power Grid",
+  "rows": 30,
+  "effects": [
+   {
+    "facility": "fac_exchange",
+    "kind": "grantFacilityEverywhere"
+   }
+  ],
+  "aiWeights": {
+   "build": 3
+  }
+ },
+ {
+  "id": "lm_lattice_harmonics",
+  "name": "Lattice Harmonics",
+  "rows": 50,
+  "effects": [
+   {
+    "yield": "nutrients",
+    "amount": 1,
+    "where": "lattice",
+    "kind": "yieldPerTile"
+   },
+   {
+    "yield": "materials",
+    "amount": 1,
+    "where": "lattice",
+    "kind": "yieldPerTile"
+   },
+   {
+    "yield": "power",
+    "amount": 1,
+    "where": "lattice",
+    "kind": "yieldPerTile"
+   }
+  ],
+  "aiWeights": {
+   "build": 2
+  }
+ },
+ {
+  "id": "lm_keystone_prelude",
+  "name": "Keystone Prelude",
+  "rows": 60,
+  "effects": [
+   {
+    "hook": "keystonePrelude",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "discover": 4
+  }
+ },
+ {
+  "id": "lm_keystone",
+  "name": "Keystone",
+  "rows": 200,
+  "effects": [
+   {
+    "hook": "convergenceVictory",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "discover": 5
+  }
+ },
+ {
+  "id": "lm_compute_corner",
+  "name": "Compute Corner",
+  "rows": "special",
+  "effects": [
+   {
+    "hook": "marketVictory",
+    "kind": "ruleHook"
+   }
+  ],
+  "aiWeights": {
+   "build": 4
+  }
+ }
+]

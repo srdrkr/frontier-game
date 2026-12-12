@@ -1,0 +1,395 @@
+[
+ {
+  "id": "imp_road",
+  "name": "Road",
+  "domain": "land",
+  "turns": 1,
+  "effects": [
+   {
+    "hook": "road",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_rail",
+  "name": "Rail",
+  "domain": "land",
+  "turns": 3,
+  "effects": [
+   {
+    "hook": "rail",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_farm",
+  "name": "Farm",
+  "domain": "land",
+  "turns": 4,
+  "effects": [
+   {
+    "hook": "tileYield",
+    "params": {
+     "nutrients": 1
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_mine",
+   "imp_deep_tap",
+   "imp_reflector"
+  ],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_enricher",
+  "name": "Enricher",
+  "domain": "land",
+  "turns": 8,
+  "effects": [
+   {
+    "hook": "tileYield",
+    "params": {
+     "nutrients": 1
+    },
+    "kind": "ruleHook"
+   },
+   {
+    "hook": "needs",
+    "params": {
+     "imp": "imp_farm"
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_mine",
+   "imp_deep_tap"
+  ],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_mine",
+  "name": "Mine",
+  "domain": "land",
+  "turns": 8,
+  "effects": [
+   {
+    "hook": "mine",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_farm",
+   "imp_enricher",
+   "imp_collector",
+   "imp_condenser",
+   "imp_deep_tap",
+   "imp_reflector"
+  ],
+  "stressWeight": 0.3333333333333333
+ },
+ {
+  "id": "imp_collector",
+  "name": "Collector",
+  "domain": "land",
+  "turns": 4,
+  "effects": [
+   {
+    "hook": "collector",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_mine",
+   "imp_deep_tap",
+   "imp_condenser",
+   "imp_reflector"
+  ],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_tide_array",
+  "name": "Tide array",
+  "domain": "sea",
+  "turns": 4,
+  "effects": [
+   {
+    "hook": "tileYield",
+    "params": {
+     "power": 3
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_sea_platform"
+  ],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_kelp_bed",
+  "name": "Kelp bed",
+  "domain": "sea",
+  "turns": 4,
+  "effects": [
+   {
+    "hook": "tileYield",
+    "params": {
+     "nutrients": 2
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_sea_platform",
+  "name": "Sea platform",
+  "domain": "sea",
+  "turns": 8,
+  "effects": [
+   {
+    "hook": "tileYield",
+    "params": {
+     "materials": 1
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_tide_array"
+  ],
+  "stressWeight": 0.3333333333333333
+ },
+ {
+  "id": "imp_grove",
+  "name": "Grove",
+  "domain": "land",
+  "turns": 4,
+  "effects": [
+   {
+    "hook": "grove",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_farm",
+   "imp_mine",
+   "imp_collector",
+   "imp_condenser",
+   "imp_reflector",
+   "imp_deep_tap"
+  ],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_condenser",
+  "name": "Condenser",
+  "domain": "land",
+  "turns": 12,
+  "effects": [
+   {
+    "hook": "condenser",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_mine",
+   "imp_collector",
+   "imp_deep_tap",
+   "imp_reflector"
+  ],
+  "stressWeight": 0.5
+ },
+ {
+  "id": "imp_reflector",
+  "name": "Reflector",
+  "domain": "land",
+  "turns": 12,
+  "effects": [
+   {
+    "hook": "reflector",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_farm",
+   "imp_mine",
+   "imp_collector",
+   "imp_condenser",
+   "imp_deep_tap"
+  ],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_deep_tap",
+  "name": "Deep tap",
+  "domain": "land",
+  "turns": 24,
+  "effects": [
+   {
+    "hook": "tileYieldFixed",
+    "params": {
+     "nutrients": 0,
+     "materials": 6,
+     "power": 6
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [
+   "imp_farm",
+   "imp_mine",
+   "imp_collector",
+   "imp_condenser",
+   "imp_reflector",
+   "imp_enricher",
+   "imp_grove"
+  ],
+  "stressWeight": 1
+ },
+ {
+  "id": "imp_spring",
+  "name": "Spring",
+  "domain": "land",
+  "turns": 18,
+  "effects": [
+   {
+    "hook": "river",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_raise_land",
+  "name": "Raise land",
+  "domain": "both",
+  "turns": 12,
+  "effects": [
+   {
+    "hook": "elevation",
+    "params": {
+     "delta": 1
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 1
+ },
+ {
+  "id": "imp_lower_land",
+  "name": "Lower land",
+  "domain": "both",
+  "turns": 12,
+  "effects": [
+   {
+    "hook": "elevation",
+    "params": {
+     "delta": -1
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 1
+ },
+ {
+  "id": "imp_level",
+  "name": "Level terrain",
+  "domain": "land",
+  "turns": 8,
+  "effects": [
+   {
+    "hook": "rockiness",
+    "params": {
+     "delta": -1
+    },
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_clear_lattice",
+  "name": "Clear lattice",
+  "domain": "both",
+  "turns": 6,
+  "effects": [
+   {
+    "hook": "clearLattice",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_plant_lattice",
+  "name": "Plant lattice",
+  "domain": "both",
+  "turns": 6,
+  "effects": [
+   {
+    "hook": "plantLattice",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_bunker",
+  "name": "Bunker",
+  "domain": "land",
+  "turns": 5,
+  "effects": [
+   {
+    "hook": "bunker",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_airstrip",
+  "name": "Airstrip",
+  "domain": "land",
+  "turns": 10,
+  "effects": [
+   {
+    "hook": "airstrip",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ },
+ {
+  "id": "imp_sensor",
+  "name": "Sensor",
+  "domain": "land",
+  "turns": 4,
+  "effects": [
+   {
+    "hook": "sensor",
+    "kind": "ruleHook"
+   }
+  ],
+  "excludes": [],
+  "stressWeight": 0
+ }
+]
