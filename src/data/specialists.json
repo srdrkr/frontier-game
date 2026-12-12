@@ -1,0 +1,46 @@
+[
+ {
+  "id": "spec_operator",
+  "name": "Operator",
+  "credits": 3,
+  "morale": 0,
+  "labs": 0
+ },
+ {
+  "id": "spec_counselor",
+  "name": "Counselor",
+  "credits": 0,
+  "morale": 2,
+  "labs": 0
+ },
+ {
+  "id": "spec_researcher",
+  "name": "Researcher",
+  "credits": 0,
+  "morale": 0,
+  "labs": 3
+ },
+ {
+  "id": "spec_engineer",
+  "name": "Engineer",
+  "credits": 3,
+  "morale": 0,
+  "labs": 2,
+  "replaces": "spec_operator"
+ },
+ {
+  "id": "spec_mediator",
+  "name": "Mediator",
+  "credits": 2,
+  "morale": 2,
+  "labs": 0
+ },
+ {
+  "id": "spec_theorist",
+  "name": "Theorist",
+  "credits": 0,
+  "morale": 1,
+  "labs": 3,
+  "replaces": "spec_researcher"
+ }
+]

@@ -1,0 +1,808 @@
+{
+ "frames": [
+  {
+   "id": "frame_walker",
+   "name": "Walker",
+   "domain": "land",
+   "moves": 1,
+   "costFactor": 1,
+   "traits": [
+    "infantry"
+   ]
+  },
+  {
+   "id": "frame_crawler",
+   "name": "Crawler",
+   "domain": "land",
+   "moves": 2,
+   "costFactor": 2,
+   "traits": [
+    "mobile"
+   ]
+  },
+  {
+   "id": "frame_hover",
+   "name": "Hover",
+   "domain": "land",
+   "moves": 3,
+   "costFactor": 3,
+   "traits": [
+    "mobile",
+    "latticeFree"
+   ]
+  },
+  {
+   "id": "frame_skiff",
+   "name": "Skiff",
+   "domain": "sea",
+   "moves": 4,
+   "costFactor": 4,
+   "traits": [],
+   "capacity": 2
+  },
+  {
+   "id": "frame_hull",
+   "name": "Hull",
+   "domain": "sea",
+   "moves": 6,
+   "costFactor": 6,
+   "traits": [],
+   "capacity": 4
+  },
+  {
+   "id": "frame_jet",
+   "name": "Jet",
+   "domain": "air",
+   "moves": 8,
+   "costFactor": 8,
+   "traits": [
+    "airSuperiorityCapable"
+   ],
+   "fuelTurns": 2
+  },
+  {
+   "id": "frame_rotor",
+   "name": "Rotor",
+   "domain": "air",
+   "moves": 8,
+   "costFactor": 8,
+   "traits": [
+    "multiAttack"
+   ],
+   "fuelTurns": 1
+  },
+  {
+   "id": "frame_grav",
+   "name": "Grav",
+   "domain": "air",
+   "moves": 8,
+   "costFactor": 8,
+   "traits": []
+  },
+  {
+   "id": "frame_strike_drone",
+   "name": "Strike drone",
+   "domain": "air",
+   "moves": 12,
+   "costFactor": 12,
+   "traits": [
+    "oneUse"
+   ],
+   "fuelTurns": 1
+  }
+ ],
+ "payloads": [
+  {
+   "id": "pay_sidearm",
+   "name": "Sidearm",
+   "attack": 1,
+   "cost": 1,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_pulse_rifle",
+   "name": "Pulse rifle",
+   "attack": 2,
+   "cost": 2,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_kinetic_driver",
+   "name": "Kinetic driver",
+   "attack": 4,
+   "cost": 4,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_arc_cannon",
+   "name": "Arc cannon",
+   "attack": 5,
+   "cost": 5,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_guided_rack",
+   "name": "Guided rack",
+   "attack": 6,
+   "cost": 6,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_coil_cannon",
+   "name": "Coil cannon",
+   "attack": 8,
+   "cost": 8,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_lance",
+   "name": "Lance",
+   "attack": 10,
+   "cost": 10,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_ion_bolt",
+   "name": "Ion bolt",
+   "attack": 12,
+   "cost": 12,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_shard_launcher",
+   "name": "Shard launcher",
+   "attack": 13,
+   "cost": 13,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_phase_lance",
+   "name": "Phase lance",
+   "attack": 16,
+   "cost": 16,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_grav_driver",
+   "name": "Grav driver",
+   "attack": 20,
+   "cost": 20,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_null_lance",
+   "name": "Null lance",
+   "attack": 24,
+   "cost": 24,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_harmonic_emitter",
+   "name": "Harmonic emitter",
+   "attack": 6,
+   "cost": 8,
+   "kind": "combat",
+   "vsRemnantMultiplier": 1.25
+  },
+  {
+   "id": "pay_signal_pulse",
+   "name": "Signal pulse",
+   "attack": "signal",
+   "cost": 10,
+   "kind": "combat"
+  },
+  {
+   "id": "pay_settler_module",
+   "name": "Settler module",
+   "attack": null,
+   "cost": 10,
+   "kind": "settler"
+  },
+  {
+   "id": "pay_shapers_kit",
+   "name": "Shapers kit",
+   "attack": null,
+   "cost": 6,
+   "kind": "shapers"
+  },
+  {
+   "id": "pay_transport_bay",
+   "name": "Transport bay",
+   "attack": null,
+   "cost": 4,
+   "kind": "transport"
+  },
+  {
+   "id": "pay_convoy_hold",
+   "name": "Convoy hold",
+   "attack": null,
+   "cost": 8,
+   "kind": "convoy"
+  },
+  {
+   "id": "pay_intrusion_kit",
+   "name": "Intrusion kit",
+   "attack": null,
+   "cost": 4,
+   "kind": "intrusion"
+  },
+  {
+   "id": "pay_orbital_strike",
+   "name": "Orbital strike",
+   "attack": 12,
+   "cost": 12,
+   "kind": "warhead"
+  },
+  {
+   "id": "pay_lattice_warhead",
+   "name": "Lattice warhead",
+   "attack": 99,
+   "cost": 32,
+   "kind": "warhead",
+   "atrocity": true
+  }
+ ],
+ "shielding": [
+  {
+   "id": "sh_none",
+   "name": "None",
+   "defense": 1,
+   "cost": 1
+  },
+  {
+   "id": "sh_plate",
+   "name": "Plate",
+   "defense": 2,
+   "cost": 2
+  },
+  {
+   "id": "sh_composite",
+   "name": "Composite",
+   "defense": 3,
+   "cost": 3
+  },
+  {
+   "id": "sh_weave",
+   "name": "Weave",
+   "defense": 4,
+   "cost": 4
+  },
+  {
+   "id": "sh_field_wall",
+   "name": "Field wall",
+   "defense": 5,
+   "cost": 5
+  },
+  {
+   "id": "sh_phase_sheath",
+   "name": "Phase sheath",
+   "defense": 6,
+   "cost": 6
+  },
+  {
+   "id": "sh_dense_plate",
+   "name": "Dense plate",
+   "defense": 8,
+   "cost": 8
+  },
+  {
+   "id": "sh_inverse_plate",
+   "name": "Inverse plate",
+   "defense": 10,
+   "cost": 10
+  },
+  {
+   "id": "sh_stasis_shell",
+   "name": "Stasis shell",
+   "defense": 12,
+   "cost": 12
+  },
+  {
+   "id": "sh_harmonic_shell",
+   "name": "Harmonic shell",
+   "defense": 3,
+   "cost": 5,
+   "vsRemnantMultiplier": 1.25
+  },
+  {
+   "id": "sh_signal_shield",
+   "name": "Signal shield",
+   "defense": "signal",
+   "cost": 6
+  }
+ ],
+ "cores": [
+  {
+   "id": "core_fission",
+   "name": "Fission",
+   "level": 1,
+   "health": 10,
+   "costDivisor": 1.0
+  },
+  {
+   "id": "core_fusion",
+   "name": "Fusion",
+   "level": 2,
+   "health": 20,
+   "costDivisor": 1.25
+  },
+  {
+   "id": "core_quantum",
+   "name": "Quantum",
+   "level": 3,
+   "health": 30,
+   "costDivisor": 1.5
+  },
+  {
+   "id": "core_singular",
+   "name": "Singular",
+   "level": 4,
+   "health": 40,
+   "costDivisor": 1.75
+  }
+ ],
+ "modules": [
+  {
+   "id": "mod_long_sensors",
+   "name": "Long sensors",
+   "cost": 0,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "sightRange",
+     "params": {
+      "range": 2
+     },
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_cloak",
+   "name": "Cloak",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "cloaked",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_amphibious",
+   "name": "Amphibious",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "hook": "amphibious",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_drop_rig",
+   "name": "Drop rig",
+   "cost": 2,
+   "allowed": {
+    "domains": [
+     "land"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "airDrop",
+     "params": {
+      "range": 8
+     },
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_heavy_shapers",
+   "name": "Heavy shapers",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea"
+    ],
+    "combat": false,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "percent": 100,
+     "kind": "terraformSpeedPercent"
+    }
+   ]
+  },
+  {
+   "id": "mod_hardened",
+   "name": "Hardened",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "percent": 25,
+     "side": "attack",
+     "kind": "signalCombatPercent"
+    }
+   ]
+  },
+  {
+   "id": "mod_ward",
+   "name": "Ward",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "percent": 50,
+     "side": "defense",
+     "kind": "signalCombatPercent"
+    }
+   ]
+  },
+  {
+   "id": "mod_interceptor",
+   "name": "Interceptor",
+   "cost": "ratio",
+   "allowed": {
+    "domains": [
+     "air"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "percent": 100,
+     "when": "vsAir",
+     "kind": "combatPercent"
+    },
+    {
+     "hook": "airSuperiority",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_anti_air",
+   "name": "Anti-air",
+   "cost": "ratio",
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "percent": 100,
+     "when": "vsAir",
+     "kind": "combatPercent"
+    }
+   ]
+  },
+  {
+   "id": "mod_blink_drive",
+   "name": "Blink drive",
+   "cost": 2,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "blink",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_repair_bay",
+   "name": "Repair bay",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "repairStack",
+     "params": {
+      "percent": 10
+     },
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_medic",
+   "name": "Medic",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "fullHealInSettlement",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_jammer",
+   "name": "Jammer",
+   "cost": "ratio",
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "hook": "vsMobileDefense",
+     "params": {
+      "percent": 50
+     },
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_fanatic",
+   "name": "Fanatic",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "percent": 25,
+     "when": "attacking",
+     "kind": "combatPercent"
+    }
+   ]
+  },
+  {
+   "id": "mod_polymorphic",
+   "name": "Polymorphic code",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": false,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "intrusionSuccess",
+     "params": {
+      "percent": 50
+     },
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_clean_core",
+   "name": "Clean core",
+   "cost": 2,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "noUpkeep",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_artillery",
+   "name": "Artillery",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "hook": "artillery",
+     "params": {
+      "range": 2
+     },
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_carrier_deck",
+   "name": "Carrier deck",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "sea"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "carrier",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_deep_pressure_hull",
+   "name": "Deep pressure hull",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "sea"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "deepSea",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_non_lethal",
+   "name": "Non-lethal",
+   "cost": 0,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": false
+   },
+   "effects": [
+    {
+     "hook": "nonLethal",
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_overcharge",
+   "name": "Overcharge",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "land",
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "domain": "land",
+     "amount": 1,
+     "kind": "movementBonus"
+    },
+    {
+     "hook": "selfDamage",
+     "params": {
+      "percent": 10
+     },
+     "kind": "ruleHook"
+    }
+   ]
+  },
+  {
+   "id": "mod_docking_clamps",
+   "name": "Docking clamps",
+   "cost": 1,
+   "allowed": {
+    "domains": [
+     "sea",
+     "air"
+    ],
+    "combat": true,
+    "noncombat": true
+   },
+   "effects": [
+    {
+     "hook": "freeLoad",
+     "kind": "ruleHook"
+    }
+   ]
+  }
+ ]
+}

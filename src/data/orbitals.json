@@ -1,0 +1,55 @@
+[
+ {
+  "id": "orb_sky_farm",
+  "name": "Sky Farm",
+  "rows": 12,
+  "effects": [
+   {
+    "hook": "orbitalYield",
+    "params": {
+     "yield": "nutrients"
+    },
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "orb_solar_mirror",
+  "name": "Solar Mirror",
+  "rows": 12,
+  "effects": [
+   {
+    "hook": "orbitalYield",
+    "params": {
+     "yield": "power"
+    },
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "orb_asteroid_rig",
+  "name": "Asteroid Rig",
+  "rows": 12,
+  "effects": [
+   {
+    "hook": "orbitalYield",
+    "params": {
+     "yield": "materials"
+    },
+    "kind": "ruleHook"
+   }
+  ]
+ },
+ {
+  "id": "orb_defense_platform",
+  "name": "Defense Platform",
+  "rows": 12,
+  "effects": [
+   {
+    "hook": "stopStrikes",
+    "kind": "ruleHook"
+   }
+  ]
+ }
+]

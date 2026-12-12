@@ -83,7 +83,7 @@ export interface CharterChoice {
   category: CharterCategory;
   name: string;
   isDefault: boolean;
-  requires: Id | null;               // tech id
+  requires?: Id | null;               // tech id
   ratings: RatingVector;             // e.g. { order: 2, logistics: 2, coordination: -2 }
   extra?: Effect[];                  // e.g. sliderCap
 }
@@ -107,7 +107,7 @@ export interface Improvement {
   name: string;
   domain: "land" | "sea" | "both";
   turns: number;
-  requires: Id | null;
+  requires?: Id | null;
   effects: Effect[];
   excludes: Id[];          // improvements that cannot share the tile
   stressWeight: number;
@@ -120,7 +120,8 @@ export interface Tech {
   name: string;
   prereqs: Id[];           // 0..2
   flavor: { reach: number; insight: number; make: number; force: number }; // 0..4 each
-  unlocks: Id[];           // anything with an id; validated non-empty
+  unlocks: Id[];           // authoritative: the loader fills every item's `requires` from this
+  tier?: number;           // computed: 1 + highest prereq tier
   safety?: boolean;        // Anthropic Scaling Policy pairing
   text?: Record<Id, string>; // faction id -> discovery passage
 }
@@ -137,20 +138,20 @@ export interface ResearchRules {
 
 export interface Frame {
   id: Id; name: string; domain: Domain; moves: number; costFactor: number;
-  capacity?: number; fuelTurns?: number; requires: Id | null; traits: Id[];
+  capacity?: number; fuelTurns?: number; requires?: Id | null; traits: Id[];
 }
 export interface Payload {
   id: Id; name: string; attack: number | "signal" | null; cost: number;
   kind: "combat" | "settler" | "shapers" | "transport" | "convoy" | "intrusion" | "warhead";
-  vsRemnantMultiplier?: number; atrocity?: boolean; requires: Id | null;
+  vsRemnantMultiplier?: number; atrocity?: boolean; requires?: Id | null;
 }
 export interface Shielding {
   id: Id; name: string; defense: number | "signal"; cost: number;
-  vsRemnantMultiplier?: number; requires: Id | null;
+  vsRemnantMultiplier?: number; requires?: Id | null;
 }
-export interface Core { id: Id; name: string; level: number; health: number; costDivisor: number; requires: Id | null; }
+export interface Core { id: Id; name: string; level: number; health: number; costDivisor: number; requires?: Id | null; }
 export interface Module {
-  id: Id; name: string; cost: number | "ratio"; requires: Id | null;
+  id: Id; name: string; cost: number | "ratio"; requires?: Id | null;
   allowed: { domains: Domain[]; combat: boolean; noncombat: boolean };
   effects: Effect[];
 }
@@ -196,7 +197,7 @@ export interface CitizenRules {
   surge: { inspiredFraction: number; minSize: number; revenueBonus: number };
   specialistMinSize: number;
 }
-export interface Specialist { id: Id; name: string; credits: number; morale: number; labs: number; requires: Id | null; replaces?: Id; }
+export interface Specialist { id: Id; name: string; credits: number; morale: number; labs: number; requires?: Id | null; replaces?: Id; }
 
 export interface PowerRules {
   wasteFactor: number;               // 3 / 100
@@ -210,9 +211,9 @@ export interface PowerRules {
 
 // ---------- Facilities, orbitals, Landmarks ----------
 
-export interface Facility { id: Id; name: string; rows: number; upkeep: number; requires: Id | null; obsoletedBy?: Id; effects: Effect[]; }
-export interface Orbital  { id: Id; name: string; rows: number; requires: Id | null; effects: Effect[]; }
-export interface Landmark { id: Id; name: string; rows: number | "special"; requires: Id | null; effects: Effect[]; aiWeights?: Partial<Record<AiGoal, number>>; }
+export interface Facility { id: Id; name: string; rows: number; upkeep: number; requires?: Id | null; obsoletedBy?: Id; effects: Effect[]; }
+export interface Orbital  { id: Id; name: string; rows: number; requires?: Id | null; effects: Effect[]; }
+export interface Landmark { id: Id; name: string; rows: number | "special"; requires?: Id | null; effects: Effect[]; aiWeights?: Partial<Record<AiGoal, number>>; }
 export interface LandmarkRaceRules { refundSameTurn: number; refundLater: number; }
 
 // ---------- Remnant ----------
@@ -242,7 +243,7 @@ export interface DiplomacyRules {
 }
 export interface IntrusionAction { id: Id; name: string; baseCost: number | "perSize" | "value"; perSize?: number; effect: Effect[] | Id; }
 export interface IntrusionRules { baseSuccess: number; perSecurityLevel: number; returnChance: number; exposeChance: number; actions: IntrusionAction[]; }
-export interface Proposal { id: Id; name: string; requires: Id | null; effect: Id; majorityOfAll?: boolean; }
+export interface Proposal { id: Id; name: string; requires?: Id | null; effect: Id; majorityOfAll?: boolean; }
 export interface AssemblyRules { foundingTech: Id; minContacts: number; minTurnsBetween: number; chairVoteBonus: number; proposals: Proposal[]; }
 
 // ---------- Factions ----------

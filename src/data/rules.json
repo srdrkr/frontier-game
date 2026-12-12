@@ -1,0 +1,466 @@
+{
+ "game": {
+  "startYear": 2526,
+  "turnLimit": 500,
+  "factionsPerGame": 7,
+  "startingKit": {
+   "settler": 2,
+   "shapers": 2,
+   "scout": 1,
+   "defender": 1
+  },
+  "startingCredits": 10,
+  "minSeatDistance": 12
+ },
+ "mapSizes": [
+  {
+   "id": "tiny",
+   "width": 64,
+   "height": 32,
+   "comfortSettlements": 4,
+   "techCostK": 0.8
+  },
+  {
+   "id": "small",
+   "width": 80,
+   "height": 40,
+   "comfortSettlements": 5,
+   "techCostK": 0.9
+  },
+  {
+   "id": "standard",
+   "width": 100,
+   "height": 50,
+   "comfortSettlements": 6,
+   "techCostK": 1.0
+  },
+  {
+   "id": "large",
+   "width": 128,
+   "height": 64,
+   "comfortSettlements": 8,
+   "techCostK": 1.15
+  },
+  {
+   "id": "huge",
+   "width": 160,
+   "height": 80,
+   "comfortSettlements": 10,
+   "techCostK": 1.3
+  }
+ ],
+ "terrain": {
+  "rainfall": {
+   "arid": 0,
+   "moderate": 1,
+   "wet": 2
+  },
+  "rockiness": {
+   "flat": {
+    "nutrients": 0,
+    "materials": 0
+   },
+   "rolling": {
+    "nutrients": 0,
+    "materials": 1
+   },
+   "rugged": {
+    "nutrients": -1,
+    "materials": 1
+   }
+  },
+  "collectorByElevation": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "sea": {
+   "shelf": {
+    "nutrients": 1,
+    "materials": 0,
+    "power": 0
+   },
+   "deep": {
+    "nutrients": 1,
+    "materials": 0,
+    "power": 0
+   }
+  },
+  "resourceBonus": 2,
+  "riverPower": 1,
+  "yieldCapBeforeTech": 2
+ },
+ "movement": {
+  "thirds": 3,
+  "flat": 1,
+  "rolling": 1,
+  "rugged": 2,
+  "grove": 2,
+  "lattice": 3,
+  "riverCrossing": 1,
+  "road": 1,
+  "rail": 0
+ },
+ "settlement": {
+  "minSpacing": 2,
+  "growthBoxPerSize": 10,
+  "growthMinFraction": 0.3,
+  "sizeCaps": {
+   "first": 7,
+   "firstFacility": "fac_habitat_expansion",
+   "second": 14,
+   "secondFacility": "fac_habitat_tower"
+  },
+  "retool": {
+   "crossCategoryLoss": 0.5,
+   "exemptMaterials": 10
+  },
+  "rushBuy": {
+   "linear": 2,
+   "quadraticDivisor": 20,
+   "landmarkMult": 2,
+   "emptyBoxMult": 2,
+   "unitMult": 0.5
+  },
+  "unitUpkeepMaterials": 1,
+  "capture": {
+   "facilityLossChance": 0.334,
+   "techSteal": 1
+  },
+  "rowMaterials": 10
+ },
+ "citizens": {
+  "empireRestlessStep": 6,
+  "moralePerStep": 2,
+  "surge": {
+   "inspiredFraction": 0.5,
+   "minSize": 3,
+   "revenueBonus": 1
+  },
+  "specialistMinSize": 5,
+  "nutrientsPerCitizen": 2
+ },
+ "power": {
+  "wasteFactor": 0.03,
+  "wasteRatingOffset": 4,
+  "wasteDistanceCap": 16,
+  "sliderStep": 10,
+  "defaultSliderCap": 80,
+  "tradeDivisor": 8,
+  "tradeMaxPerPair": 2
+ },
+ "research": {
+  "costLinear": 12,
+  "costQuadratic": 0.8,
+  "contactDiscountPerFaction": 0.1,
+  "contactDiscountMax": 0.4,
+  "blindBonus": 0.1
+ },
+ "unitCost": {
+  "moduleCostStep": 0.25,
+  "prototypeMultiplier": 1.5,
+  "minRows": 2,
+  "upgradeCreditsPerRow": 4
+ },
+ "experience": {
+  "levels": [
+   "Raw",
+   "Trained",
+   "Seasoned",
+   "Veteran",
+   "Hardened",
+   "Elite",
+   "Legendary"
+  ],
+  "strengthPerLevel": 0.125,
+  "startLevel": 1,
+  "promoteOdds": [
+   0.5,
+   0.4,
+   0.3,
+   0.25,
+   0.2,
+   0.125,
+   0
+  ]
+ },
+ "combat": {
+  "modifiers": {
+   "settlementBase": 25,
+   "rugged": 50,
+   "rolling": 25,
+   "river": 25,
+   "bunker": 50,
+   "sensor": 25,
+   "infantryVsSettlement": 25,
+   "mobileOpenGround": 25,
+   "artilleryPerElevation": 25,
+   "afterDrop": -50,
+   "noncombatDefending": -50,
+   "shipInPort": 100
+  },
+  "signalRatio": {
+   "land": [
+    3,
+    2
+   ],
+   "sea": [
+    1,
+    1
+   ],
+   "air": [
+    1,
+    1
+   ]
+  },
+  "accordSignalPercentPerPoint": 10,
+  "latticeRemnantDefense": 50,
+  "artilleryCaps": {
+   "fortified": 0.5,
+   "open": 0.99,
+   "sea": 1.0
+  },
+  "retreatEnabled": true
+ },
+ "remnant": {
+  "baseTolerance": 8,
+  "groveTolerancePer3": 2,
+  "materialsStressWeight": 1,
+  "bloomChancePerStress": 0.01,
+  "warnAt": 75,
+  "spawnPerLatticeTiles": 400,
+  "latticeSpreadChance": 0.01,
+  "keystoneActivityMult": 3,
+  "coOptChanceByAccord": [
+   0.25,
+   0.4,
+   0.6
+  ],
+  "bountyPerHealth": 1,
+  "units": [
+   {
+    "id": "rem_drift_swarm",
+    "name": "Drift swarm",
+    "domain": "land",
+    "moves": 1,
+    "latticeMoves": 3,
+    "health": [
+     10,
+     30
+    ],
+    "traits": [
+     "besiege"
+    ]
+   },
+   {
+    "id": "rem_spire",
+    "name": "Spire",
+    "domain": "land",
+    "moves": 0,
+    "health": [
+     30,
+     30
+    ],
+    "traits": [
+     "artillery",
+     "immobile"
+    ]
+   },
+   {
+    "id": "rem_deep_swarm",
+    "name": "Deep swarm",
+    "domain": "sea",
+    "moves": 6,
+    "health": [
+     30,
+     30
+    ],
+    "traits": [
+     "carry2"
+    ]
+   },
+   {
+    "id": "rem_lattice_wisp",
+    "name": "Lattice wisp",
+    "domain": "air",
+    "moves": 8,
+    "health": [
+     20,
+     20
+    ],
+    "traits": []
+   }
+  ]
+ },
+ "diplomacy": {
+  "moodSteps": [
+   "Warm",
+   "Friendly",
+   "Cordial",
+   "Neutral",
+   "Uneasy",
+   "Cool",
+   "Hostile",
+   "Bitter",
+   "Seething"
+  ],
+  "standingSteps": [
+   "Exemplary",
+   "Trusted",
+   "Reliable",
+   "Fair",
+   "Unreliable",
+   "Untrustworthy",
+   "Treacherous",
+   "Pariah"
+  ],
+  "strengthSteps": [
+   "Overwhelming",
+   "Strong",
+   "Formidable",
+   "Adequate",
+   "Weak",
+   "Feeble",
+   "Negligible"
+  ],
+  "truceTurns": 10,
+  "treacheryStandingDrop": 2,
+  "atrocity": {
+   "standingDrop": 3,
+   "moodDrop": 2,
+   "sanctionTurns": 10
+  }
+ },
+ "intrusion": {
+  "baseSuccess": 0.6,
+  "perSecurityLevel": 0.1,
+  "returnChance": 0.25,
+  "exposeChance": 0.5,
+  "actions": [
+   {
+    "id": "int_datalink",
+    "name": "Establish datalink",
+    "baseCost": 0,
+    "effect": "datalink"
+   },
+   {
+    "id": "int_steal_tech",
+    "name": "Steal tech",
+    "baseCost": 0,
+    "effect": "stealTech"
+   },
+   {
+    "id": "int_drain",
+    "name": "Drain credits",
+    "baseCost": 0,
+    "effect": "drainCredits"
+   },
+   {
+    "id": "int_sabotage",
+    "name": "Sabotage",
+    "baseCost": 0,
+    "effect": "sabotage"
+   },
+   {
+    "id": "int_incite",
+    "name": "Incite unrest",
+    "baseCost": "perSize",
+    "perSize": 25,
+    "effect": "incite"
+   },
+   {
+    "id": "int_virus",
+    "name": "Plant virus",
+    "baseCost": 0,
+    "effect": "virus"
+   },
+   {
+    "id": "int_buy_settlement",
+    "name": "Buy settlement",
+    "baseCost": "value",
+    "effect": "buySettlement"
+   },
+   {
+    "id": "int_buy_unit",
+    "name": "Buy unit",
+    "baseCost": "value",
+    "effect": "buyUnit"
+   }
+  ]
+ },
+ "assembly": {
+  "foundingTech": "i_assembly",
+  "minContacts": 3,
+  "minTurnsBetween": 20,
+  "chairVoteBonus": 0.1,
+  "proposals": [
+   {
+    "id": "prop_elect_chair",
+    "name": "Elect Chair",
+    "effect": "electChair"
+   },
+   {
+    "id": "prop_supreme_chair",
+    "name": "Elect Supreme Chair",
+    "effect": "mandateVictory",
+    "majorityOfAll": true
+   },
+   {
+    "id": "prop_share_core",
+    "name": "Share the Arbiter core",
+    "effect": "shareCore"
+   },
+   {
+    "id": "prop_free_trade",
+    "name": "Free Trade Compact",
+    "effect": "freeTrade"
+   },
+   {
+    "id": "prop_repeal_trade",
+    "name": "Repeal Free Trade",
+    "effect": "repealTrade"
+   },
+   {
+    "id": "prop_solar_shade",
+    "name": "Solar Shade",
+    "effect": "solarShade"
+   },
+   {
+    "id": "prop_thaw_poles",
+    "name": "Thaw the Poles",
+    "effect": "thawPoles"
+   },
+   {
+    "id": "prop_lift_ban",
+    "name": "Lift atrocity ban",
+    "effect": "liftBan"
+   },
+   {
+    "id": "prop_restore_ban",
+    "name": "Restore atrocity ban",
+    "effect": "restoreBan"
+   }
+  ]
+ },
+ "victory": {
+  "marketTurns": 20,
+  "marketPriceFormula": "sumOfBuyPrices",
+  "sharedVictoryDefault": true,
+  "score": {
+   "perCitizen": 1,
+   "perInspired": 2,
+   "perTech": 1,
+   "perLandmark": 5,
+   "victoryBonus": 50
+  }
+ },
+ "landmarkRace": {
+  "refundSameTurn": 1.0,
+  "refundLater": 0.5
+ },
+ "charterSwitch": {
+  "restless": 2,
+  "turns": 2
+ }
+}
