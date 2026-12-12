@@ -151,8 +151,8 @@
   "tradeMaxPerPair": 2
  },
  "research": {
-  "costLinear": 12,
-  "costQuadratic": 0.8,
+  "costLinear": 8,
+  "costQuadratic": 0.5,
   "contactDiscountPerFaction": 0.1,
   "contactDiscountMax": 0.4,
   "blindBonus": 0.1
@@ -224,13 +224,13 @@
   "retreatEnabled": true
  },
  "remnant": {
-  "baseTolerance": 8,
+  "baseTolerance": 6,
   "groveTolerancePer3": 2,
   "materialsStressWeight": 1,
   "bloomChancePerStress": 0.01,
   "warnAt": 75,
-  "spawnPerLatticeTiles": 400,
-  "latticeSpreadChance": 0.01,
+  "spawnPerLatticeTiles": 1200,
+  "latticeSpreadChance": 0.003,
   "keystoneActivityMult": 3,
   "coOptChanceByAccord": [
    0.25,
@@ -291,7 +291,8 @@
     ],
     "traits": []
    }
-  ]
+  ],
+  "improvementStressWeight": 0.25
  },
  "diplomacy": {
   "moodSteps": [
