@@ -1,0 +1,1657 @@
+[
+ {
+  "id": "r_navigation",
+  "name": "Deep Navigation",
+  "prereqs": [],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "frame_skiff",
+   "imp_tide_array",
+   "fac_pantry"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "r_sensing",
+  "name": "Planetary Sensing",
+  "prereqs": [],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_data_node"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "i_ethics",
+  "name": "Constitutional Ethics",
+  "prereqs": [],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "ch_open_assembly",
+   "ch_doctrine",
+   "lm_human_atlas",
+   "mod_non_lethal"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "i_ecology",
+  "name": "Tessera Ecology",
+  "prereqs": [],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_commons",
+   "lm_climate_model"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "m_fabrication",
+  "name": "Field Fabrication",
+  "prereqs": [],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "pay_pulse_rifle",
+   "sh_plate",
+   "imp_sea_platform"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "m_markets",
+  "name": "Settlement Markets",
+  "prereqs": [],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_grand_exchange"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "f_drills",
+  "name": "Security Drills",
+  "prereqs": [],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "ch_directorate",
+   "fac_perimeter_wall",
+   "lm_unified_command"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "f_mobility",
+  "name": "Mobile Doctrine",
+  "prereqs": [],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "frame_crawler",
+   "fac_command_post"
+  ],
+  "tier": 1
+ },
+ {
+  "id": "r_lattice_physics",
+  "name": "Lattice Physics",
+  "prereqs": [
+   "r_sensing",
+   "m_fabrication"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "pay_kinetic_driver"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "r_planning",
+  "name": "Settlement Planning",
+  "prereqs": [
+   "r_navigation",
+   "i_ecology"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 1,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "ch_allocation",
+   "fac_seawall"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "r_data",
+  "name": "Distributed Data",
+  "prereqs": [
+   "r_sensing",
+   "i_ethics"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 1,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "spec_researcher"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "i_signal",
+  "name": "Signal Theory",
+  "prereqs": [
+   "i_ecology",
+   "r_sensing"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "pay_signal_pulse",
+   "fac_remnant_study_lab",
+   "lm_listening_choir",
+   "imp_plant_lattice"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "i_climate",
+  "name": "Climate Engineering",
+  "prereqs": [
+   "i_ecology",
+   "m_fabrication"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "imp_condenser",
+   "imp_reflector",
+   "imp_deep_tap",
+   "imp_spring",
+   "ch_stewardship"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "i_psych",
+  "name": "Social Cognition",
+  "prereqs": [
+   "i_ethics",
+   "m_markets"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_immersion_theater"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "m_composites",
+  "name": "Composite Materials",
+  "prereqs": [
+   "m_fabrication",
+   "f_drills"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 1
+  },
+  "unlocks": [
+   "pay_arc_cannon",
+   "sh_composite"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "m_trade",
+  "name": "Trade Protocols",
+  "prereqs": [
+   "m_markets",
+   "r_navigation"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "ch_open_market",
+   "fac_exchange"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "f_fortify",
+  "name": "Fortification",
+  "prereqs": [
+   "f_drills",
+   "m_fabrication"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 1,
+   "force": 4
+  },
+  "unlocks": [
+   "imp_bunker",
+   "fac_shoreline_battery"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "f_infiltration",
+  "name": "Infiltration",
+  "prereqs": [
+   "f_drills",
+   "i_ethics"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 1,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "pay_intrusion_kit",
+   "mod_long_sensors"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "f_naval",
+  "name": "Naval Doctrine",
+  "prereqs": [
+   "f_mobility",
+   "r_navigation"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "fac_drydock",
+   "imp_airstrip",
+   "pay_transport_bay"
+  ],
+  "tier": 2
+ },
+ {
+  "id": "r_kinetics",
+  "name": "Applied Kinetics",
+  "prereqs": [
+   "r_lattice_physics",
+   "m_composites"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "mod_artillery"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "r_networks",
+  "name": "Planetary Networks",
+  "prereqs": [
+   "r_data",
+   "m_trade"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "ch_inquiry",
+   "lm_shared_reality",
+   "lm_open_corpus"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "r_oceans",
+  "name": "Ocean Farming",
+  "prereqs": [
+   "r_planning",
+   "i_climate"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 1,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_kelp_works",
+   "rule_sea_settlement"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "i_genetics",
+  "name": "Adaptive Genetics",
+  "prereqs": [
+   "i_climate",
+   "i_psych"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "imp_enricher",
+   "fac_med_center",
+   "fac_gene_mill",
+   "rule_yield_cap_nutrients"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "i_assembly",
+  "name": "Assembly Protocols",
+  "prereqs": [
+   "i_psych",
+   "r_data"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "rule_assembly",
+   "prop_elect_chair"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "i_xenobio",
+  "name": "Remnant Biology",
+  "prereqs": [
+   "i_signal",
+   "i_climate"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_remnant_preserve",
+   "lm_lattice_walkers"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "m_alloys",
+  "name": "Woven Alloys",
+  "prereqs": [
+   "m_composites",
+   "r_lattice_physics"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "sh_weave",
+   "fac_proving_ground",
+   "ch_prosperity"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "m_logistics",
+  "name": "Automated Logistics",
+  "prereqs": [
+   "m_trade",
+   "r_planning"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "imp_rail",
+   "lm_transit_net",
+   "pay_convoy_hold"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "m_habitats",
+  "name": "Habitat Engineering",
+  "prereqs": [
+   "m_composites",
+   "i_climate"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 1,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_habitat_expansion"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "f_missiles",
+  "name": "Guided Munitions",
+  "prereqs": [
+   "f_fortify",
+   "m_composites"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 1,
+   "force": 4
+  },
+  "unlocks": [
+   "pay_guided_rack",
+   "lm_civic_shield"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "f_command",
+  "name": "Command Theory",
+  "prereqs": [
+   "f_naval",
+   "f_infiltration"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "frame_hull",
+   "rule_second_module",
+   "lm_harbor_command",
+   "ch_dominion"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "f_coercion",
+  "name": "Coercion Doctrine",
+  "prereqs": [
+   "f_infiltration",
+   "i_psych"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 1,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "fac_correction_center",
+   "prop_lift_ban",
+   "prop_restore_ban",
+   "mod_fanatic"
+  ],
+  "tier": 3
+ },
+ {
+  "id": "r_coil",
+  "name": "Coil Physics",
+  "prereqs": [
+   "r_kinetics",
+   "m_alloys"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "pay_coil_cannon"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "r_highenergy",
+  "name": "High Energy Physics",
+  "prereqs": [
+   "r_kinetics",
+   "r_networks"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_supercollider"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "i_neural",
+  "name": "Neural Interfaces",
+  "prereqs": [
+   "i_genetics",
+   "i_xenobio"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "spec_mediator",
+   "lm_continuance_clinic",
+   "mod_medic"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "i_harmonics",
+  "name": "Harmonic Resonance",
+  "prereqs": [
+   "i_xenobio",
+   "r_kinetics"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "pay_harmonic_emitter",
+   "sh_harmonic_shell",
+   "lm_neural_ward",
+   "mod_ward"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "i_governance",
+  "name": "Distributed Governance",
+  "prereqs": [
+   "i_assembly",
+   "r_networks"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_relay_hub",
+   "fac_grove_works"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "m_fusion",
+  "name": "Fusion Power",
+  "prereqs": [
+   "m_alloys",
+   "r_kinetics"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "core_fusion",
+   "fac_fusion_lab",
+   "spec_engineer"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "m_terraform",
+  "name": "Tectonic Engineering",
+  "prereqs": [
+   "m_habitats",
+   "m_alloys"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "imp_raise_land",
+   "imp_lower_land",
+   "fac_thermal_line"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "m_robotics",
+  "name": "Industrial Robotics",
+  "prereqs": [
+   "m_logistics",
+   "m_alloys"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "rule_yield_cap_materials",
+   "mod_heavy_shapers"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "f_air",
+  "name": "Air Doctrine",
+  "prereqs": [
+   "f_command",
+   "m_alloys"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 1,
+   "force": 4
+  },
+  "unlocks": [
+   "frame_jet",
+   "fac_aerospace_yard",
+   "fac_air_screen",
+   "mod_interceptor",
+   "mod_anti_air",
+   "mod_carrier_deck"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "f_shields",
+  "name": "Field Shielding",
+  "prereqs": [
+   "f_missiles",
+   "r_kinetics"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "sh_field_wall",
+   "mod_jammer"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "f_counter",
+  "name": "Counterintelligence",
+  "prereqs": [
+   "f_coercion",
+   "r_networks"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "fac_countermeasures",
+   "lm_watchtower",
+   "mod_polymorphic"
+  ],
+  "tier": 4
+ },
+ {
+  "id": "r_phase",
+  "name": "Phase Mechanics",
+  "prereqs": [
+   "r_highenergy",
+   "m_fusion"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "sh_phase_sheath",
+   "mod_cloak"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "r_orbital",
+  "name": "Orbital Mechanics",
+  "prereqs": [
+   "r_coil",
+   "f_air"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 1
+  },
+  "unlocks": [
+   "prop_share_core",
+   "mod_drop_rig"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "i_augment",
+  "name": "Human Augmentation",
+  "prereqs": [
+   "i_neural",
+   "m_robotics"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_augment_clinic",
+   "mod_repair_bay"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "i_codex",
+  "name": "Remnant Language",
+  "prereqs": [
+   "i_harmonics",
+   "i_governance"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_remnant_codex"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "i_discipline",
+  "name": "Contemplative Practice",
+  "prereqs": [
+   "i_governance",
+   "i_neural"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_quiet_discipline",
+   "spec_theorist"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "m_hover",
+  "name": "Hover Systems",
+  "prereqs": [
+   "m_fusion",
+   "m_robotics"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "frame_hover",
+   "mod_overcharge"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "m_lance",
+  "name": "Directed Energy",
+  "prereqs": [
+   "m_fusion",
+   "r_highenergy"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "pay_lance"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "m_power",
+  "name": "Grid Economics",
+  "prereqs": [
+   "m_robotics",
+   "m_terraform"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_power_grid",
+   "fac_undersea_line",
+   "fac_assembly_line",
+   "rule_yield_cap_power"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "f_rotor",
+  "name": "Rotor Doctrine",
+  "prereqs": [
+   "f_air",
+   "m_fusion"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 1,
+   "force": 4
+  },
+  "unlocks": [
+   "frame_rotor",
+   "lm_cloud_academy"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "f_cyberwar",
+  "name": "Cyber Warfare",
+  "prereqs": [
+   "f_counter",
+   "i_neural"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 1,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "lm_shadow_net",
+   "mod_docking_clamps"
+  ],
+  "tier": 5
+ },
+ {
+  "id": "r_ion",
+  "name": "Ion Dynamics",
+  "prereqs": [
+   "r_phase",
+   "r_orbital"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "pay_ion_bolt"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "r_unified",
+  "name": "Unified Theory",
+  "prereqs": [
+   "r_phase",
+   "i_codex"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 1,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_grand_theory"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "r_backbone",
+  "name": "Network Backbone",
+  "prereqs": [
+   "r_orbital",
+   "f_cyberwar"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 1
+  },
+  "unlocks": [
+   "lm_backbone",
+   "mod_deep_pressure_hull"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "i_mind",
+  "name": "Distributed Cognition",
+  "prereqs": [
+   "i_codex",
+   "i_augment"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "ch_distributed_mind",
+   "sh_signal_shield"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "i_wellbeing",
+  "name": "Wellbeing Science",
+  "prereqs": [
+   "i_discipline",
+   "i_augment"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_garden_atrium",
+   "lm_cyborg_foundry"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "i_dream",
+  "name": "Dream Engineering",
+  "prereqs": [
+   "i_codex",
+   "f_cyberwar"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 1
+  },
+  "unlocks": [
+   "lm_dream_engine",
+   "fac_accord_temple"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "m_abundance",
+  "name": "Post-Scarcity Economics",
+  "prereqs": [
+   "m_power",
+   "m_hover"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "ch_abundance",
+   "prop_free_trade",
+   "prop_repeal_trade"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "m_dense",
+  "name": "Dense Matter",
+  "prereqs": [
+   "m_lance",
+   "r_phase"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "sh_dense_plate"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "m_nanofab",
+  "name": "Nanofabrication",
+  "prereqs": [
+   "m_hover",
+   "i_augment"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 1,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_habitat_tower",
+   "lm_fabricator"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "f_alignment",
+  "name": "Alignment Enforcement",
+  "prereqs": [
+   "f_cyberwar",
+   "i_discipline"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 1,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "ch_total_alignment",
+   "mod_clean_core"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "f_shard",
+  "name": "Shard Weapons",
+  "prereqs": [
+   "f_rotor",
+   "r_phase"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "pay_shard_launcher"
+  ],
+  "tier": 6
+ },
+ {
+  "id": "r_quantum",
+  "name": "Quantum Engineering",
+  "prereqs": [
+   "r_ion",
+   "r_unified"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "core_quantum",
+   "fac_quantum_lab",
+   "fac_field_converter"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "r_climatecontrol",
+  "name": "Orbital Climate Control",
+  "prereqs": [
+   "r_backbone",
+   "m_dense"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "prop_solar_shade",
+   "pay_phase_lance"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "i_nanomed",
+  "name": "Nanomedicine",
+  "prereqs": [
+   "i_wellbeing",
+   "m_nanofab"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_nano_clinic"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "i_translation",
+  "name": "Universal Translation",
+  "prereqs": [
+   "i_mind",
+   "r_unified"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_babel_key"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "i_poles",
+  "name": "Polar Engineering",
+  "prereqs": [
+   "i_mind",
+   "m_abundance"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "prop_thaw_poles"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "m_refinery",
+  "name": "Living Refineries",
+  "prereqs": [
+   "m_nanofab",
+   "m_dense"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_living_refinery"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "m_orbitals",
+  "name": "Orbital Industry",
+  "prereqs": [
+   "m_abundance",
+   "r_backbone"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "orb_sky_farm",
+   "orb_solar_mirror",
+   "orb_asteroid_rig"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "f_strike",
+  "name": "Strike Doctrine",
+  "prereqs": [
+   "f_shard",
+   "r_ion"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "frame_strike_drone",
+   "pay_orbital_strike",
+   "pay_lattice_warhead"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "f_pointdef",
+  "name": "Point Defense",
+  "prereqs": [
+   "f_alignment",
+   "r_backbone"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "fac_point_defense",
+   "orb_defense_platform"
+  ],
+  "tier": 7
+ },
+ {
+  "id": "r_grav",
+  "name": "Gravitics",
+  "prereqs": [
+   "r_quantum",
+   "r_climatecontrol"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "frame_grav",
+   "pay_grav_driver",
+   "sh_inverse_plate"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "r_gates",
+  "name": "Spatial Folding",
+  "prereqs": [
+   "r_quantum",
+   "i_translation"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 1,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_gate",
+   "mod_blink_drive"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "r_selfrun",
+  "name": "Self-Running Systems",
+  "prereqs": [
+   "r_quantum",
+   "m_refinery"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_self_running_city"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "i_cloning",
+  "name": "Cloning",
+  "prereqs": [
+   "i_nanomed",
+   "i_poles"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_mass_cloning"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "i_ageless",
+  "name": "Ageless Society",
+  "prereqs": [
+   "i_nanomed",
+   "i_translation"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_ageless_society"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "i_latticeharm",
+  "name": "Lattice Harmonics",
+  "prereqs": [
+   "i_translation",
+   "i_poles"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_lattice_harmonics"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "i_chair",
+  "name": "Planetary Mandate",
+  "prereqs": [
+   "i_translation",
+   "f_pointdef"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 1
+  },
+  "unlocks": [
+   "prop_supreme_chair"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "m_spaceelev",
+  "name": "Space Elevator",
+  "prereqs": [
+   "m_orbitals",
+   "m_refinery"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_space_elevator",
+   "fac_nano_fab"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "m_market",
+  "name": "Compute Markets",
+  "prereqs": [
+   "m_orbitals",
+   "r_quantum"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 0,
+   "make": 4,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_compute_corner"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "f_hive",
+  "name": "Hive Command",
+  "prereqs": [
+   "f_strike",
+   "i_nanomed"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 1,
+   "make": 0,
+   "force": 4
+  },
+  "unlocks": [
+   "lm_hive_mind"
+  ],
+  "tier": 8
+ },
+ {
+  "id": "r_singular",
+  "name": "Singularity Physics",
+  "prereqs": [
+   "r_grav",
+   "r_selfrun"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "core_singular",
+   "pay_null_lance",
+   "lm_singularity_forge"
+  ],
+  "tier": 9
+ },
+ {
+  "id": "r_matter",
+  "name": "Matter Relay",
+  "prereqs": [
+   "r_gates",
+   "m_spaceelev"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 0,
+   "make": 1,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_matter_relay"
+  ],
+  "tier": 9
+ },
+ {
+  "id": "i_stasis",
+  "name": "Stasis Fields",
+  "prereqs": [
+   "i_ageless",
+   "r_grav"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "sh_stasis_shell"
+  ],
+  "tier": 9
+ },
+ {
+  "id": "i_threshold",
+  "name": "Alignment Threshold",
+  "prereqs": [
+   "i_latticeharm",
+   "i_chair"
+  ],
+  "flavor": {
+   "reach": 0,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_keystone_prelude"
+  ],
+  "tier": 9
+ },
+ {
+  "id": "i_keystone",
+  "name": "Keystone Theory",
+  "prereqs": [
+   "i_threshold",
+   "r_singular"
+  ],
+  "flavor": {
+   "reach": 1,
+   "insight": 4,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "lm_keystone"
+  ],
+  "tier": 10
+ },
+ {
+  "id": "r_array",
+  "name": "Keystone Array",
+  "prereqs": [
+   "r_singular",
+   "i_threshold"
+  ],
+  "flavor": {
+   "reach": 4,
+   "insight": 1,
+   "make": 0,
+   "force": 0
+  },
+  "unlocks": [
+   "fac_keystone_array"
+  ],
+  "tier": 10
+ }
+]

@@ -1,0 +1,109 @@
+[
+  { "rating": "revenue", "min": -3, "max": 5, "rows": [
+    { "level": -3, "label": "Collapsing revenue", "effects": [{ "kind": "yieldPerSettlement", "yield": "power", "amount": -2 }] },
+    { "level": -2, "label": "Shrinking revenue", "effects": [{ "kind": "yieldPerSettlement", "yield": "power", "amount": -1 }] },
+    { "level": -1, "label": "Thin revenue", "effects": [{ "kind": "ruleHook", "hook": "seatPowerDelta", "params": { "amount": -1 } }] },
+    { "level": 0, "label": "Baseline revenue", "effects": [] },
+    { "level": 1, "label": "Healthy revenue", "effects": [{ "kind": "yieldPerSettlement", "yield": "power", "amount": 1 }] },
+    { "level": 2, "label": "Strong revenue", "effects": [{ "kind": "yieldPerTile", "yield": "power", "amount": 1, "where": "producing" }] },
+    { "level": 3, "label": "Booming revenue", "effects": [{ "kind": "yieldPerTile", "yield": "power", "amount": 1, "where": "producing" }, { "kind": "tradeSteps", "amount": 1 }] },
+    { "level": 4, "label": "Dominant revenue", "effects": [{ "kind": "yieldPerTile", "yield": "power", "amount": 1, "where": "producing" }, { "kind": "yieldPerSettlement", "yield": "power", "amount": 2 }, { "kind": "tradeSteps", "amount": 2 }] },
+    { "level": 5, "label": "Planetary revenue", "effects": [{ "kind": "yieldPerTile", "yield": "power", "amount": 1, "where": "producing" }, { "kind": "yieldPerSettlement", "yield": "power", "amount": 4 }, { "kind": "tradeSteps", "amount": 3 }] }
+  ]},
+  { "rating": "coordination", "min": -4, "max": 4, "rows": [
+    { "level": -4, "label": "Paralysis", "effects": [{ "kind": "paralysis" }] },
+    { "level": -3, "label": "Chaotic", "effects": [] },
+    { "level": -2, "label": "Disorganized", "effects": [] },
+    { "level": -1, "label": "Loose", "effects": [] },
+    { "level": 0, "label": "Workable", "effects": [] },
+    { "level": 1, "label": "Organized", "effects": [] },
+    { "level": 2, "label": "Efficient", "effects": [] },
+    { "level": 3, "label": "Precise", "effects": [] },
+    { "level": 4, "label": "Frictionless", "effects": [{ "kind": "ruleHook", "hook": "noEmpireRestlessNearSeat", "params": { "radius": 8 } }] }
+  ]},
+  { "rating": "logistics", "min": -4, "max": 3, "rows": [
+    { "level": -4, "label": "Broken supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 0 }, { "kind": "unitUpkeep", "amount": 2 }, { "kind": "noStartingMaterials" }] },
+    { "level": -3, "label": "Starved supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 0 }, { "kind": "unitUpkeep", "amount": 1 }, { "kind": "noStartingMaterials" }] },
+    { "level": -2, "label": "Thin supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 1 }, { "kind": "unitUpkeep", "amount": 1 }, { "kind": "noStartingMaterials" }] },
+    { "level": -1, "label": "Tight supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 1 }, { "kind": "unitUpkeep", "amount": 1 }] },
+    { "level": 0, "label": "Standard supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 2 }, { "kind": "unitUpkeep", "amount": 1 }] },
+    { "level": 1, "label": "Good supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 3 }, { "kind": "unitUpkeep", "amount": 1 }] },
+    { "level": 2, "label": "Deep supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 4 }, { "kind": "unitUpkeep", "amount": 1 }] },
+    { "level": 3, "label": "Total supply", "effects": [{ "kind": "freeUnitsPerSettlement", "amount": 4, "orUpToSize": true }, { "kind": "unitUpkeep", "amount": 1 }] }
+  ]},
+  { "rating": "resolve", "min": -4, "max": 4, "rows": [
+    { "level": -4, "label": "Broken", "effects": [{ "kind": "experienceDelta", "levels": -3 }, { "kind": "halvePositiveMoraleModifiers" }] },
+    { "level": -3, "label": "Demoralized", "effects": [{ "kind": "experienceDelta", "levels": -2 }, { "kind": "halvePositiveMoraleModifiers" }] },
+    { "level": -2, "label": "Wavering", "effects": [{ "kind": "experienceDelta", "levels": -1 }, { "kind": "halvePositiveMoraleModifiers" }] },
+    { "level": -1, "label": "Uncertain", "effects": [{ "kind": "experienceDelta", "levels": -1 }] },
+    { "level": 0, "label": "Steady", "effects": [] },
+    { "level": 1, "label": "Confident", "effects": [{ "kind": "experienceDelta", "levels": 1 }] },
+    { "level": 2, "label": "Determined", "effects": [{ "kind": "experienceDelta", "levels": 1 }, { "kind": "experienceDelta", "levels": 1, "defenseOnly": true }] },
+    { "level": 3, "label": "Unshakable", "effects": [{ "kind": "experienceDelta", "levels": 2 }, { "kind": "experienceDelta", "levels": 1, "defenseOnly": true }] },
+    { "level": 4, "label": "Fearless", "effects": [{ "kind": "experienceDelta", "levels": 3 }] }
+  ]},
+  { "rating": "order", "min": -5, "max": 3, "rows": [
+    { "level": -5, "label": "Open revolt", "effects": [{ "kind": "abroadRestless", "perUnit": 2, "freeUnits": 0 }, { "kind": "orderUnits", "count": 0 }] },
+    { "level": -4, "label": "Defiant", "effects": [{ "kind": "abroadRestless", "perUnit": 1, "freeUnits": 0 }, { "kind": "orderUnits", "count": 0 }] },
+    { "level": -3, "label": "Restive", "effects": [{ "kind": "abroadRestless", "perUnit": 1, "freeUnits": 1 }, { "kind": "orderUnits", "count": 0 }] },
+    { "level": -2, "label": "Unpoliced", "effects": [{ "kind": "orderUnits", "count": 0 }] },
+    { "level": -1, "label": "Light policing", "effects": [{ "kind": "orderUnits", "count": 1 }] },
+    { "level": 0, "label": "Normal policing", "effects": [{ "kind": "orderUnits", "count": 1 }] },
+    { "level": 1, "label": "Firm policing", "effects": [{ "kind": "orderUnits", "count": 2 }] },
+    { "level": 2, "label": "Strict policing", "effects": [{ "kind": "orderUnits", "count": 3 }] },
+    { "level": 3, "label": "Total policing", "effects": [{ "kind": "orderUnits", "count": 3, "doubled": true }] }
+  ]},
+  { "rating": "growth", "min": -3, "max": 6, "rows": [
+    { "level": -3, "label": "Near zero growth", "effects": [{ "kind": "growthPercent", "percent": -75 }] },
+    { "level": -2, "label": "Slow growth", "effects": [{ "kind": "growthPercent", "percent": -20 }] },
+    { "level": -1, "label": "Sluggish growth", "effects": [{ "kind": "growthPercent", "percent": -10 }] },
+    { "level": 0, "label": "Normal growth", "effects": [] },
+    { "level": 1, "label": "+10% growth", "effects": [{ "kind": "growthPercent", "percent": 10 }] },
+    { "level": 2, "label": "+20% growth", "effects": [{ "kind": "growthPercent", "percent": 20 }] },
+    { "level": 3, "label": "+30% growth", "effects": [{ "kind": "growthPercent", "percent": 30 }] },
+    { "level": 4, "label": "+40% growth", "effects": [{ "kind": "growthPercent", "percent": 40 }] },
+    { "level": 5, "label": "+50% growth", "effects": [{ "kind": "growthPercent", "percent": 50 }] },
+    { "level": 6, "label": "Population boom", "effects": [{ "kind": "growthPercent", "percent": 50 }, { "kind": "populationBoom" }] }
+  ]},
+  { "rating": "accord", "min": -3, "max": 3, "rows": [
+    { "level": -3, "label": "Wanton disruption", "effects": [{ "kind": "stressMultiplier", "factor": 2 }, { "kind": "yieldPerTile", "yield": "power", "amount": -3, "where": "lattice" }] },
+    { "level": -2, "label": "Heavy disruption", "effects": [{ "kind": "stressMultiplier", "factor": 1.5 }, { "kind": "yieldPerTile", "yield": "power", "amount": -2, "where": "lattice" }] },
+    { "level": -1, "label": "Careless", "effects": [{ "kind": "stressMultiplier", "factor": 1.25 }, { "kind": "yieldPerTile", "yield": "power", "amount": -1, "where": "lattice" }] },
+    { "level": 0, "label": "Neutral", "effects": [] },
+    { "level": 1, "label": "Attuned", "effects": [{ "kind": "coOptChance", "percent": 25 }, { "kind": "yieldPerTile", "yield": "power", "amount": 1, "where": "lattice" }] },
+    { "level": 2, "label": "In accord", "effects": [{ "kind": "coOptChance", "percent": 40 }, { "kind": "stressMultiplier", "factor": 0.75 }, { "kind": "yieldPerTile", "yield": "power", "amount": 2, "where": "lattice" }] },
+    { "level": 3, "label": "Deep accord", "effects": [{ "kind": "coOptChance", "percent": 60 }, { "kind": "stressMultiplier", "factor": 0.5 }, { "kind": "yieldPerTile", "yield": "power", "amount": 3, "where": "lattice" }] }
+  ]},
+  { "rating": "security", "min": -2, "max": 3, "rows": [
+    { "level": -2, "label": "Exposed", "effects": [{ "kind": "intrusionCostPercent", "percent": -50 }] },
+    { "level": -1, "label": "Porous", "effects": [{ "kind": "intrusionCostPercent", "percent": -25 }] },
+    { "level": 0, "label": "Standard security", "effects": [] },
+    { "level": 1, "label": "Guarded", "effects": [{ "kind": "intrusionLevels", "levels": 1 }, { "kind": "intrusionCostPercent", "percent": 50 }] },
+    { "level": 2, "label": "Hardened", "effects": [{ "kind": "intrusionLevels", "levels": 2 }, { "kind": "intrusionCostPercent", "percent": 100 }] },
+    { "level": 3, "label": "Sealed", "effects": [{ "kind": "intrusionLevels", "levels": 3 }, { "kind": "intrusionCostPercent", "percent": 100 }, { "kind": "immuneToBuyout" }] }
+  ]},
+  { "rating": "industry", "min": -3, "max": 5, "rows": [
+    { "level": -3, "label": "Builds +30%", "effects": [{ "kind": "buildCostPercent", "percent": 30 }] },
+    { "level": -2, "label": "Builds +20%", "effects": [{ "kind": "buildCostPercent", "percent": 20 }] },
+    { "level": -1, "label": "Builds +10%", "effects": [{ "kind": "buildCostPercent", "percent": 10 }] },
+    { "level": 0, "label": "Normal builds", "effects": [] },
+    { "level": 1, "label": "Builds -10%", "effects": [{ "kind": "buildCostPercent", "percent": -10 }] },
+    { "level": 2, "label": "Builds -20%", "effects": [{ "kind": "buildCostPercent", "percent": -20 }] },
+    { "level": 3, "label": "Builds -30%", "effects": [{ "kind": "buildCostPercent", "percent": -30 }] },
+    { "level": 4, "label": "Builds -40%", "effects": [{ "kind": "buildCostPercent", "percent": -40 }] },
+    { "level": 5, "label": "Builds -50%", "effects": [{ "kind": "buildCostPercent", "percent": -50 }] }
+  ]},
+  { "rating": "research", "min": -5, "max": 5, "rows": [
+    { "level": -5, "label": "Labs -50%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": -50, "scope": "faction" }] },
+    { "level": -4, "label": "Labs -40%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": -40, "scope": "faction" }] },
+    { "level": -3, "label": "Labs -30%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": -30, "scope": "faction" }] },
+    { "level": -2, "label": "Labs -20%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": -20, "scope": "faction" }] },
+    { "level": -1, "label": "Labs -10%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": -10, "scope": "faction" }] },
+    { "level": 0, "label": "Normal labs", "effects": [] },
+    { "level": 1, "label": "Labs +10%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": 10, "scope": "faction" }] },
+    { "level": 2, "label": "Labs +20%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": 20, "scope": "faction" }] },
+    { "level": 3, "label": "Labs +30%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": 30, "scope": "faction" }] },
+    { "level": 4, "label": "Labs +40%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": 40, "scope": "faction" }] },
+    { "level": 5, "label": "Labs +50%", "effects": [{ "kind": "yieldPercent", "target": "labs", "percent": 50, "scope": "faction" }] }
+  ]}
+]
