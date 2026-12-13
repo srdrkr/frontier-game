@@ -60,8 +60,32 @@ export function settlementEffects(ctx: Ctx, f: FactionState, s: Settlement): Eff
   return out;
 }
 
+interface YieldCache {
+  t: number; l: number; g: string; e: string; v: string; h: string; rv: number; ac: number;
+  cap: { nutrients: boolean; materials: boolean; power: boolean };
+  lattice: Yields;
+  effects: Extract<Effect, { kind: "yieldPerTile" }>[];
+}
+const yieldCaches = new WeakMap<FactionState, YieldCache>();
+
+/** Per-faction values that only change when techs, Landmarks or the charter change. */
+function yieldCache(ctx: Ctx, f: FactionState): YieldCache {
+  const hit = yieldCaches.get(f);
+  const ch = f.charter;
+  if (hit && hit.t === f.techsLearned && hit.l === f.landmarks.length && hit.g === ch.governance && hit.e === ch.economy && hit.v === ch.values && hit.h === ch.horizon && hit.rv === f.ratings.revenue && hit.ac === f.ratings.accord) return hit;
+  const c: YieldCache = {
+    t: f.techsLearned, l: f.landmarks.length, g: ch.governance, e: ch.economy, v: ch.values, h: ch.horizon, rv: f.ratings.revenue, ac: f.ratings.accord,
+    cap: { nutrients: capLifted(ctx, f, "nutrients"), materials: capLifted(ctx, f, "materials"), power: capLifted(ctx, f, "power") },
+    lattice: latticeYield(ctx, f),
+    effects: effectsOf([...ratingEffects(ctx.data, f, "revenue"), ...ratingEffects(ctx.data, f, "accord"), ...factionEffects(ctx, f)], "yieldPerTile"),
+  };
+  yieldCaches.set(f, c);
+  return c;
+}
+
 export function tileYield(ctx: Ctx, f: FactionState, t: Tile, s: Settlement | null, localEffects: Effect[] = []): Yields {
   const T = ctx.data.rules.terrain;
+  const yc = yieldCache(ctx, f);
   const center = !!s && s.x === t.x && s.y === t.y;
   let n = 0, m = 0, p = 0;
   if (isSea(t)) {
@@ -75,7 +99,7 @@ export function tileYield(ctx: Ctx, f: FactionState, t: Tile, s: Settlement | nu
   } else if (t.cover === "grove") {
     n = 1; m = 2; p = 1;
   } else if (t.cover === "lattice") {
-    const ly = latticeYield(ctx, f);
+    const ly = yc.lattice;
     n = ly.nutrients; m = ly.materials; p = ly.power;
   } else {
     const rock = t.rockiness === 0 ? T.rockiness.flat : t.rockiness === 1 ? T.rockiness.rolling : T.rockiness.rugged;
@@ -103,16 +127,16 @@ export function tileYield(ctx: Ctx, f: FactionState, t: Tile, s: Settlement | nu
   // Early yield caps, except settlement centers and resource tiles.
   if (!center && t.resource === "none") {
     const cap = T.yieldCapBeforeTech;
-    if (!capLifted(ctx, f, "nutrients")) n = Math.min(n, cap);
-    if (!capLifted(ctx, f, "materials")) m = Math.min(m, cap);
-    if (!capLifted(ctx, f, "power")) p = Math.min(p, cap);
+    if (!yc.cap.nutrients) n = Math.min(n, cap);
+    if (!yc.cap.materials) m = Math.min(m, cap);
+    if (!yc.cap.power) p = Math.min(p, cap);
   }
   if (center) { n = Math.max(1, n); m = Math.max(1, m); p = Math.max(1, p); }
 
   // Per-tile effects from ratings, Landmarks and local facilities.
-  const effects = [...ratingEffects(ctx.data, f, "revenue"), ...ratingEffects(ctx.data, f, "accord"), ...factionEffects(ctx, f), ...localEffects];
   const yields = { nutrients: n, materials: m, power: p };
-  for (const e of effectsOf(effects, "yieldPerTile")) {
+  const effects: Extract<Effect, { kind: "yieldPerTile" }>[] = localEffects.length ? [...yc.effects, ...effectsOf(localEffects, "yieldPerTile")] : yc.effects;
+  for (const e of effects) {
     const where = e.where ?? "all";
     const applies =
       where === "all" ||

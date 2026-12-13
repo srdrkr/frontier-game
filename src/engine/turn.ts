@@ -1,6 +1,6 @@
 import { resetMoves } from "./actions";
 import { aiTurn } from "./ai";
-import { refreshRatings } from "./ratings";
+import { level, refreshRatings } from "./ratings";
 import { remnantTurn } from "./remnant";
 import { addLabs, spreadTech } from "./research";
 import { processSettlement } from "./settlement";
@@ -61,7 +61,8 @@ function checkElimination(ctx: Ctx) {
 export function score(ctx: Ctx, f: FactionState): number {
   const S = ctx.data.rules.victory.score;
   const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
-  return mine.reduce((a, s) => a + s.size * S.perCitizen + s.last.inspired * S.perInspired, 0) + f.techs.length * S.perTech + f.landmarks.length * S.perLandmark;
+  const accord = Math.max(0, level(ctx.data, f, "accord"));
+  return mine.reduce((a, s) => a + s.size * S.perCitizen + s.last.inspired * S.perInspired, 0) + f.techs.length * S.perTech + f.landmarks.length * S.perLandmark + Math.round(accord * mine.length * (S.perAccordSettlement ?? 0));
 }
 
 function checkVictory(ctx: Ctx) {

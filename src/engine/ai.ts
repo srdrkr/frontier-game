@@ -1,53 +1,66 @@
 import type { CharterCategory, Rating } from "../../spec/schema";
 import { canFoundAt, found, improvementOptions, moveToward, terraformTurns, workTerraform } from "./actions";
 import { siteScore } from "./map";
-import { level } from "./ratings";
+import { level, refreshRatings } from "./ratings";
 import { charterChoiceAvailable, clampSliders, setCharter, sliderCap } from "./research";
-import { buildCost, isMilitary, rushBuy, rushCost } from "./settlement";
+import { buildCost, evaluate, isMilitary, rushBuy, rushCost } from "./settlement";
 import { BuildItem, Ctx, Design, dist, FactionState, isSea, log, neighbors, Settlement, tileAt, Unit, workRadius } from "./state";
 import { available, bestAvailable, makeDesign, parts } from "./units";
-import { tileYield } from "./yields";
+import { factionEffects, settlementEffects, tileYield } from "./yields";
 
 type Goal = "expand" | "discover" | "build" | "conquer";
 const goalWeight = (f: FactionState, g: Goal) => f.def.aiWeights[g] ?? 1;
 
-/** How much each rating point is worth to this faction's AI. */
-function ratingValue(f: FactionState, atWar: boolean): Record<Rating, number> {
-  const w = (g: Goal) => goalWeight(f, g);
-  return {
-    revenue: 1.2 + 0.3 * w("build"),
-    coordination: 0.8 + 0.25 * w("expand") + 0.2 * w("build"),
-    logistics: 0.4 + 0.3 * w("conquer"),
-    resolve: 0.2 + 0.35 * w("conquer"),
-    order: atWar ? 1.2 : 0.6,
-    growth: 0.6 + 0.35 * w("expand"),
-    accord: 0.5 + (f.def.ratings.accord ?? 0) * 0.4,
-    security: 0.4,
-    industry: 1.0 + 0.25 * w("build"),
-    research: 0.8 + 0.4 * w("discover"),
-  };
+/**
+ * Values a whole charter by projecting one turn of every settlement under it (economy, mood, waste),
+ * plus weights for ratings a one-turn projection can't see (Growth, Resolve, Logistics, Security, Accord).
+ */
+function charterValue(ctx: Ctx, f: FactionState, mine: Settlement[]): number {
+  refreshRatings(ctx, f);
+  const disc = 1 + goalWeight(f, "discover") * 0.1, bld = 1 + goalWeight(f, "build") * 0.08;
+  let v = 0;
+  const fx = factionEffects(ctx, f);
+  for (const s of mine) {
+    const local = settlementEffects(ctx, f, s);
+    const all = [...local, ...fx];
+    let ev = evaluate(ctx, f, s, local, fx, all, 0);
+    for (let k = 1; ev.unrest && k < s.size; k++) ev = evaluate(ctx, f, s, local, fx, all, k);
+    v += ev.credits * bld + ev.labs * disc * 1.6 + ev.yields.materials * 1.6 * bld + Math.min(4, ev.yields.nutrients - 2 * s.size) * 1.2;
+    v += ev.inspired * 0.6 - (ev.unrest ? 12 : 0) - s.specialists.length * 0.8;
+  }
+  const n = Math.max(1, mine.length);
+  const lv = (r: Rating) => level(ctx.data, f, r);
+  const units = ctx.state.units.filter((u) => u.owner === f.id && isMilitary(ctx, u.design)).length;
+  v += lv("growth") * n * (0.5 + 0.25 * goalWeight(f, "expand"));
+  v += lv("resolve") * (0.1 * units + (f.atWar.length ? n : 0));
+  v += Math.min(lv("logistics"), 3) * Math.min(units / n, 3) * n * 0.3;
+  v += lv("security") * n * 0.25;
+  v += lv("accord") * n * (0.4 + mine.reduce((a, s) => a + s.stress, 0) / n / 60);
+  v += lv("industry") * n * 0.9 * bld;
+  if (lv("order") <= -3 && f.atWar.length) v -= 3 * n;
+  // A one-turn projection undervalues lost research, so steer clear of deep waste.
+  v -= Math.max(0, -2 - lv("coordination")) * 3 * n;
+  for (const id of Object.values(f.charter)) if (id === f.def.favored) v += 2.5 + 0.6 * n;
+  return v;
 }
 
 function choosePolicies(ctx: Ctx, f: FactionState) {
-  if (ctx.state.turn % 10 !== 1 && f.techsLearned > 0) return;
-  const val = ratingValue(f, f.atWar.length > 0);
+  if (ctx.state.turn % 10 !== 1) return;
+  const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
+  if (!mine.length) return;
   for (const cat of ["governance", "economy", "values", "horizon"] as CharterCategory[]) {
     const options = ctx.data.charter.filter((c) => c.category === cat && charterChoiceAvailable(ctx, f, c.id));
-    const score = (id: string) => {
-      const c = ctx.data.charter.find((x) => x.id === id)!;
-      let s = 0;
-      for (const [r, v] of Object.entries(c.ratings)) {
-        const cur = level(ctx.data, f, r as Rating);
-        // penalties hurt more when the rating is already low
-        const weight = val[r as Rating] * ((v ?? 0) < 0 && cur <= 0 ? 1.4 : 1);
-        s += (v ?? 0) * weight;
-      }
-      if (id === f.def.favored) s += 2.5;
-      if (id === f.charter[cat]) s += 0.8; // switching costs unrest
-      return s;
-    };
-    const best = options.sort((a, b) => score(b.id) - score(a.id))[0];
-    if (best && best.id !== f.charter[cat] && score(best.id) > score(f.charter[cat]) + 0.5) setCharter(ctx, f, cat, best.id);
+    if (options.length < 2) continue;
+    const current = f.charter[cat];
+    let best = current, bestV = -Infinity;
+    for (const c of options) {
+      f.charter[cat] = c.id;
+      const val = charterValue(ctx, f, mine) * (c.id === current ? 1.04 : 1); // switching costs unrest
+      if (val > bestV) { bestV = val; best = c.id; }
+    }
+    f.charter[cat] = current;
+    refreshRatings(ctx, f);
+    if (best !== current) setCharter(ctx, f, cat, best);
   }
 }
 
@@ -185,12 +198,19 @@ function runSettler(ctx: Ctx, f: FactionState, u: Unit) {
 function runShapers(ctx: Ctx, f: FactionState, u: Unit) {
   if (u.task?.kind === "terraform") return workTerraform(ctx, u);
   const pickJob = () => {
-    const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
+    const mine = ctx.state.settlements.filter((s) => s.owner === f.id && dist(ctx.state.map, s.x, s.y, u.x, u.y) <= 10);
     let best: { x: number; y: number; imp: string; score: number } | null = null;
+    const W = ctx.state.map.width;
+    const reserved = new Set<number>();
+    for (const o of ctx.state.units) {
+      if (o === u || o.owner !== f.id) continue;
+      if (o.task?.kind === "goto" && o.task.then === "terraform") reserved.add(o.task.y * W + o.task.x);
+      if (o.task?.kind === "terraform") reserved.add(o.y * W + o.x);
+    }
     for (const s of mine) {
       for (const t of workRadius(ctx.state.map, s.x, s.y)) {
         if (t.owner !== f.id || t.settlement !== null) continue;
-        if (ctx.state.units.some((o) => o !== u && o.owner === f.id && ((o.task?.kind === "goto" && o.task.x === t.x && o.task.y === t.y) || (o.task?.kind === "terraform" && o.x === t.x && o.y === t.y)))) continue;
+        if (reserved.has(t.y * W + t.x)) continue;
         const opts = improvementOptions(ctx, f, t);
         for (const imp of opts) {
           const gain = improvementGain(ctx, f, t, imp, s);
@@ -289,7 +309,7 @@ function diplomacy(ctx: Ctx, f: FactionState) {
     if (!c.alive) continue;
     const close = ctx.state.settlements.some((s) => s.owner === c.id && mine.some((m) => dist(map, m.x, m.y, s.x, s.y) <= 12));
     const hated = Object.values(c.charter).includes(f.def.hated);
-    const odds = (goalWeight(f, "conquer") - 2) * 0.01 + (hated ? 0.01 : 0);
+    const odds = (goalWeight(f, "conquer") - 2) * 0.004 + (hated ? 0.004 : 0);
     if (close && strength(f) > strength(c) * 1.4 && rng.chance(Math.max(0, odds))) {
       f.atWar.push(c.id);
       c.atWar.push(f.id);
@@ -327,7 +347,7 @@ export function aiTurn(ctx: Ctx, f: FactionState) {
     const kind = ctx.data.payloads.find((p) => p.id === u.design.payload)?.kind;
     if (kind === "settler") runSettler(ctx, f, u);
     else if (kind === "shapers") runShapers(ctx, f, u);
-    else if (u.design.id === f.designs[2]?.id && ctx.state.turn < 80) runScout(ctx, f, u);
+    else if (u.role === "scout" && ctx.state.turn < 80) runScout(ctx, f, u);
     else if (kind === "combat") runMilitary(ctx, f, u);
   }
 }

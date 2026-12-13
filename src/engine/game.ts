@@ -56,7 +56,10 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
     const kit = data.rules.game.startingKit as Record<string, number>;
     for (const [kind, n] of Object.entries(kit)) {
       const design = d[kind as keyof typeof d];
-      for (let k = 0; k < n; k++) createUnit(ctx, f.id, design, s.x, s.y, null);
+      for (let k = 0; k < n; k++) {
+        const u = createUnit(ctx, f.id, design, s.x, s.y, null);
+        if (kind === "scout") u.role = "scout";
+      }
     }
     if (def.startingKit?.credits) f.credits += def.startingKit.credits;
   });

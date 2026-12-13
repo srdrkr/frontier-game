@@ -49,13 +49,12 @@ export function findPath(ctx: Ctx, u: Unit, tx: number, ty: number, maxNodes = 4
   const key = (t: Tile) => t.y * map.width + t.x;
   const g = new Map<number, number>([[key(start), 0]]);
   const came = new Map<number, Tile>();
-  const open: { t: Tile; f: number }[] = [{ t: start, f: dist(map, u.x, u.y, tx, ty) }];
+  const open = new MinHeap<Tile>();
+  open.push(start, dist(map, u.x, u.y, tx, ty));
   const closed = new Set<number>();
   let nodes = 0;
-  while (open.length && nodes++ < maxNodes) {
-    let bi = 0;
-    for (let i = 1; i < open.length; i++) if (open[i]!.f < open[bi]!.f) bi = i;
-    const { t: cur } = open.splice(bi, 1)[0]!;
+  while (open.size && nodes++ < maxNodes) {
+    const cur = open.pop()!;
     if (cur === goal) {
       const path: Tile[] = [];
       let c: Tile | undefined = cur;
@@ -72,7 +71,7 @@ export function findPath(ctx: Ctx, u: Unit, tx: number, ty: number, maxNodes = 4
       if (cost < (g.get(nk) ?? Infinity)) {
         g.set(nk, cost);
         came.set(nk, cur);
-        open.push({ t: nb, f: cost + dist(map, nb.x, nb.y, tx, ty) * 3 });
+        open.push(nb, cost + dist(map, nb.x, nb.y, tx, ty) * 3);
       }
     }
   }
@@ -80,3 +79,40 @@ export function findPath(ctx: Ctx, u: Unit, tx: number, ty: number, maxNodes = 4
 }
 
 export const unitsAt = (ctx: Ctx, x: number, y: number) => ctx.state.units.filter((u) => u.x === x && u.y === y);
+
+class MinHeap<T> {
+  private items: T[] = [];
+  private keys: number[] = [];
+  get size() { return this.items.length; }
+  push(item: T, key: number) {
+    const a = this.items, k = this.keys;
+    a.push(item); k.push(key);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (k[p]! <= k[i]!) break;
+      [a[p], a[i]] = [a[i]!, a[p]!]; [k[p], k[i]] = [k[i]!, k[p]!];
+      i = p;
+    }
+  }
+  pop(): T | undefined {
+    const a = this.items, k = this.keys;
+    if (!a.length) return undefined;
+    const top = a[0];
+    const lastA = a.pop()!, lastK = k.pop()!;
+    if (a.length) {
+      a[0] = lastA; k[0] = lastK;
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1, r = l + 1;
+        let m = i;
+        if (l < a.length && k[l]! < k[m]!) m = l;
+        if (r < a.length && k[r]! < k[m]!) m = r;
+        if (m === i) break;
+        [a[m], a[i]] = [a[i]!, a[m]!]; [k[m], k[i]] = [k[i]!, k[m]!];
+        i = m;
+      }
+    }
+    return top;
+  }
+}

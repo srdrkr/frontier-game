@@ -58,6 +58,8 @@ export interface Unit {
   task: UnitTask | null;
   obeliskUsed: boolean;
   coOptTurns: number;
+  /** AI hint: explores early instead of guarding. */
+  role?: "scout";
 }
 
 export type UnitTask =

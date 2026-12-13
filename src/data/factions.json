@@ -23,7 +23,6 @@
    "sigil": "sigil_anthropic",
    "ratings": {
     "coordination": 2,
-    "research": 1,
     "security": 1,
     "industry": -1,
     "growth": -1
@@ -83,6 +82,7 @@
    "ratings": {
     "research": 2,
     "growth": 1,
+    "industry": 1,
     "security": -1,
     "coordination": -1
    },
@@ -93,7 +93,7 @@
     {
      "hook": "firstToMarket",
      "params": {
-      "credits": 10
+      "credits": 25
      }
     }
    ],
@@ -262,7 +262,6 @@
    "ratings": {
     "revenue": 2,
     "coordination": 1,
-    "logistics": 1,
     "research": -2
    },
    "specials": [
@@ -319,8 +318,9 @@
    "ratings": {
     "accord": 2,
     "research": 1,
-    "revenue": -1,
-    "resolve": -1
+    "growth": 1,
+    "resolve": -1,
+    "revenue": -1
    },
    "specials": [
     {
@@ -372,9 +372,8 @@
    "sigil": "sigil_xai",
    "ratings": {
     "industry": 2,
-    "resolve": 1,
-    "growth": 1,
-    "coordination": -2
+    "research": 1,
+    "coordination": -1
    },
    "specials": [
     {

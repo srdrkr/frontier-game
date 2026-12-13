@@ -167,7 +167,7 @@ const diffContent = (ctx: Ctx, f: FactionState) => {
 };
 
 /** Works tiles and computes mood and Power for a given number of Counselor specialists. No lasting side effects beyond tile assignment. */
-function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect[], fx: Effect[], all: Effect[], counselors: number) {
+export function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect[], fx: Effect[], all: Effect[], counselors: number) {
   const D = ctx.data, R = D.rules;
   s.specialists = Array.from({ length: counselors }, () => counselorId(ctx, f));
   const { yields } = assignWorkers(ctx, f, s, local);

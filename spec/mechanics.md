@@ -279,7 +279,7 @@ Four categories. Each category has a default (no effect) and three choices. Ever
 | --- | --- | --- | --- |
 | Governance | Provisional (default) | none | start |
 | Governance | Directorate | Order +2, Logistics +2, Coordination -2; slider cap 60% | Force, tier 1 |
-| Governance | Open Assembly | Coordination +2, Growth +2, Logistics -2; slider cap 100% | Insight, tier 1 |
+| Governance | Open Assembly | Coordination +2, Growth +2, Logistics -2, Order -1; slider cap 100% | Insight, tier 1 |
 | Governance | Doctrine | Resolve +1, Security +2, Research -2 | Insight, tier 1 |
 | Economy | Subsistence (default) | none | start |
 | Economy | Open Market | Revenue +2, Accord -3, Order -5 | Make, tier 2 |
@@ -373,11 +373,11 @@ Non-combat payloads:
 
 | Payload | Cost | Effect |
 | --- | --- | --- |
-| Settler module | 10 | Founds a settlement (costs 1 pop if settlement size > 1) |
-| Shapers kit | 6 | Terraforms |
-| Transport bay | 4 | Carries units (sea and air frames) |
-| Convoy hold | 8 | Carries Materials or Credits |
-| Intrusion kit | 4 | Espionage actions |
+| Settler module | 3 | Founds a settlement (costs 1 pop if settlement size > 1) |
+| Shapers kit | 2 | Terraforms |
+| Transport bay | 2 | Carries units (sea and air frames) |
+| Convoy hold | 3 | Carries Materials or Credits |
+| Intrusion kit | 2 | Espionage actions |
 | Orbital strike | 12 | Strike drone warhead |
 | Lattice warhead | 32 | Strike drone; destroys a settlement and every unit within 1 tile. Atrocity. Banned until the Assembly lifts the ban |
 
@@ -742,7 +742,7 @@ One per world. A faction that loses a race keeps 100% of the Materials if it swi
 | Shared | A Pact partner's victory is also yours if you agree at game start (option on by default) |
 | Time | At the turn limit, highest score wins |
 
-Score (start): 1 per citizen, 2 per Inspired, 1 per tech, 5 per Landmark, +50 for any victory, plus difficulty multiplier.
+Score (start): 1 per citizen, 2 per Inspired, 1 per tech, 5 per Landmark, 0.5 per settlement for each positive Accord level, +50 for any victory, plus difficulty multiplier.
 
 Anthropic note: Scaling Policy pushes them toward Convergence but makes the Force tier units they need to defend the Keystone more expensive. That tension is intended.
 

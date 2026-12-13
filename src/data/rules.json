@@ -453,7 +453,8 @@
    "perInspired": 2,
    "perTech": 1,
    "perLandmark": 5,
-   "victoryBonus": 50
+   "victoryBonus": 50,
+   "perAccordSettlement": 0.5
   }
  },
  "landmarkRace": {
