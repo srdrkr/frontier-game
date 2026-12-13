@@ -455,7 +455,8 @@
    "perLandmark": 5,
    "victoryBonus": 50,
    "perAccordSettlement": 0.5
-  }
+  },
+  "marketPriceScale": 1.0
  },
  "landmarkRace": {
   "refundSameTurn": 1.0,

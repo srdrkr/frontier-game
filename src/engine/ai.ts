@@ -1,6 +1,8 @@
 import type { CharterCategory, Rating } from "../../spec/schema";
 import { canFoundAt, found, improvementOptions, moveToward, terraformTurns, workTerraform } from "./actions";
+import { runIntrusionAI } from "./intrusion";
 import { siteScore } from "./map";
+import { canStartComputeCorner, computeCornerPrice, startComputeCorner } from "./victory";
 import { level, refreshRatings } from "./ratings";
 import { charterChoiceAvailable, clampSliders, setCharter, sliderCap } from "./research";
 import { buildCost, evaluate, isMilitary, rushBuy, rushCost } from "./settlement";
@@ -64,12 +66,19 @@ function choosePolicies(ctx: Ctx, f: FactionState) {
   }
 }
 
+/** Saving up for the Compute Corner (Market victory). */
+function wantsMarket(ctx: Ctx, f: FactionState): boolean {
+  if (ctx.state.market || f.seatId === null || !f.techs.includes("m_market") || goalWeight(f, "build") < 2) return false;
+  const price = computeCornerPrice(ctx, f);
+  return price <= f.credits + Math.max(0, f.lastIncome ?? 0) * (10 + 6 * goalWeight(f, "build"));
+}
+
 function setSliders(ctx: Ctx, f: FactionState) {
   const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
   const unrest = mine.filter((s) => s.last.unrest || s.last.restless > s.last.inspired).length;
   const cap = sliderCap(ctx, f);
   let morale = unrest > mine.length / 3 ? 30 : unrest > 0 ? 20 : 10;
-  let credits = f.credits < 30 ? 50 : f.credits > 300 ? 20 : 35;
+  let credits = wantsMarket(ctx, f) ? 100 : f.credits < 30 ? 50 : f.credits > 300 ? 20 : 35;
   morale = Math.min(cap, morale);
   credits = Math.min(cap, credits);
   f.sliders = { credits, morale, labs: Math.min(cap, 100 - credits - morale) };
@@ -82,12 +91,13 @@ export function updateDesigns(ctx: Ctx, f: FactionState) {
   const armor = bestAvailable(ctx, f, ctx.data.shielding.filter((s) => typeof s.defense === "number"), (s) => s.defense as number)!;
   const fast = bestAvailable(ctx, f, ctx.data.frames.filter((x) => x.domain === "land"), (x) => x.moves)!;
   const shapersMod = available(ctx, f, "mod_heavy_shapers") ? ["mod_heavy_shapers"] : [];
-  const add = (d: Design) => { if (!f.designs.some((x) => x.id === d.id)) f.designs.push(d); return d; };
+  const add = (d: Design) => { if (!f.designs.some((x) => x.id === d.id) && !f.retiredDesigns?.includes(d.id)) f.designs.push(d); return d; };
   return {
     defender: add(makeDesign(ctx, "frame_walker", weakest(ctx, f), armor.id, core.id)),
     attacker: add(makeDesign(ctx, fast.id, weapon.id, armor.cost > 3 ? midArmor(ctx, f) : armor.id, core.id)),
     settler: f.designs.find((d) => d.payload === "pay_settler_module")!,
     shapers: add(makeDesign(ctx, "frame_walker", "pay_shapers_kit", "sh_none", "core_fission", shapersMod)),
+    intrusion: available(ctx, f, "pay_intrusion_kit") ? add(makeDesign(ctx, fast.id, "pay_intrusion_kit", "sh_none", core.id)) : null,
   };
 }
 const weakest = (ctx: Ctx, f: FactionState) => {
@@ -142,7 +152,15 @@ export function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnT
     const lm = lms.sort((a, b) => lmScore(f, b) - lmScore(f, a))[0]!;
     if (lmScore(f, lm) > 2 || lm.id.startsWith("lm_keystone")) return { kind: "landmark", id: lm.id };
   }
+  // Intrusion teams: now and then, against rivals who know more.
+  if (d.intrusion && s.size >= 4 && !myUnits.some((u) => u.design.payload === "pay_intrusion_kit") && ctx.state.rng.chance(0.05 + 0.02 * goalWeight(f, "conquer"))) {
+    const ahead = f.contacts.some((c) => (ctx.state.factions.find((x) => x.id === c)?.techs.length ?? 0) > f.techs.length);
+    if (ahead || f.atWar.length) return { kind: "unit", design: d.intrusion };
+  }
   // Military if aggressive and at war
+  const bid = ctx.state.market;
+  if (bid?.faction === f.id && s.id === bid.settlement && garrison < 6) return { kind: "unit", design: d.defender };
+  if (bid && f.atWar.includes(bid.faction) && ctx.state.rng.chance(0.6)) return { kind: "unit", design: d.attacker };
   if (f.atWar.length && ctx.state.rng.chance(0.15 + 0.08 * goalWeight(f, "conquer"))) return { kind: "unit", design: d.attacker };
   // Facilities by value per cost
   const opts = ctx.data.facilities.filter((x) => !s.facilities.includes(x.id) && available(ctx, f, x.id) && facilityValue[x.id]);
@@ -265,6 +283,11 @@ export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
     if (dist(map, t.x, t.y, u.x, u.y) <= 6) { moveToward(ctx, u, t.x, t.y); return; }
   }
   // war: attackers march on the nearest enemy settlement
+  const bid = ctx.state.market;
+  if (isAttacker && bid && f.atWar.includes(bid.faction)) {
+    const seat = ctx.state.settlements.find((s) => s.id === bid.settlement);
+    if (seat && dist(map, seat.x, seat.y, u.x, u.y) <= 45) { moveToward(ctx, u, seat.x, seat.y); return; }
+  }
   if (isAttacker && f.atWar.length) {
     const targets = ctx.state.settlements.filter((s) => f.atWar.includes(s.owner));
     const t = targets.sort((a, b) => dist(map, a.x, a.y, u.x, u.y) - dist(map, b.x, b.y, u.x, u.y))[0];
@@ -290,39 +313,9 @@ export function runScout(ctx: Ctx, f: FactionState, u: Unit) {
   if (r !== "moving" && r !== "fought") u.task = null;
 }
 
-function diplomacy(ctx: Ctx, f: FactionState) {
-  const { map, rng } = ctx.state;
-  // Make peace after long wars sometimes.
-  for (const enemy of [...f.atWar]) {
-    if (rng.chance(0.03 + 0.02 * (5 - goalWeight(f, "conquer")))) {
-      f.atWar = f.atWar.filter((x) => x !== enemy);
-      const e = ctx.state.factions.find((x) => x.id === enemy)!;
-      e.atWar = e.atWar.filter((x) => x !== f.id);
-      log(ctx, "peace", `${f.def.name} and ${e.def.name} signed a truce`, f.id);
-    }
-  }
-  if (ctx.state.turn < 60 || f.atWar.length) return;
-  const strength = (x: FactionState) => ctx.state.units.filter((u) => u.owner === x.id && isMilitary(ctx, u.design)).length + ctx.state.settlements.filter((s) => s.owner === x.id).reduce((a, s) => a + s.size, 0) * 0.3;
-  const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
-  for (const cid of f.contacts) {
-    const c = ctx.state.factions.find((x) => x.id === cid)!;
-    if (!c.alive) continue;
-    const close = ctx.state.settlements.some((s) => s.owner === c.id && mine.some((m) => dist(map, m.x, m.y, s.x, s.y) <= 12));
-    const hated = Object.values(c.charter).includes(f.def.hated);
-    const odds = (goalWeight(f, "conquer") - 2) * 0.004 + (hated ? 0.004 : 0);
-    if (close && strength(f) > strength(c) * 1.4 && rng.chance(Math.max(0, odds))) {
-      f.atWar.push(c.id);
-      c.atWar.push(f.id);
-      log(ctx, "war", `${f.def.name} declared war on ${c.def.name}`, f.id);
-      return;
-    }
-  }
-}
-
 export function aiTurn(ctx: Ctx, f: FactionState) {
   choosePolicies(ctx, f);
   setSliders(ctx, f);
-  diplomacy(ctx, f);
   const designs = updateDesigns(ctx, f);
   for (const s of ctx.state.settlements.filter((x) => x.owner === f.id)) {
     if (s.build.kind === "stockpile" || (s.build.kind === "landmark" && ctx.state.landmarkOwners[s.build.id])) {
@@ -333,8 +326,9 @@ export function aiTurn(ctx: Ctx, f: FactionState) {
       s.build = next;
     }
   }
+  if (canStartComputeCorner(ctx, f).ok && wantsMarket(ctx, f)) startComputeCorner(ctx, f);
   // Spend surplus Credits finishing the cheapest builds (never Landmarks unless rich).
-  const reserve = 60 + 15 * ctx.state.settlements.filter((x) => x.owner === f.id).length;
+  const reserve = wantsMarket(ctx, f) ? Infinity : 60 + 15 * ctx.state.settlements.filter((x) => x.owner === f.id).length;
   const rushable = ctx.state.settlements
     .filter((x) => x.owner === f.id && x.build.kind !== "stockpile" && x.materialBox > 0 && (x.build.kind !== "landmark" || f.credits > reserve * 3))
     .sort((a, b) => rushCost(ctx, f, a) - rushCost(ctx, f, b));
@@ -349,6 +343,7 @@ export function aiTurn(ctx: Ctx, f: FactionState) {
     else if (kind === "shapers") runShapers(ctx, f, u);
     else if (u.role === "scout" && ctx.state.turn < 80) runScout(ctx, f, u);
     else if (kind === "combat") runMilitary(ctx, f, u);
+    else if (kind === "intrusion") runIntrusionAI(ctx, f, u, (v, x, y) => moveToward(ctx, v, x, y));
   }
 }
 

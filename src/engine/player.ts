@@ -4,6 +4,7 @@
  */
 import type { CharterCategory } from "../../spec/schema";
 import { applyImprovement, canFoundAt, found, improvementOptions, moveToward, resetMoves, terraformTurns, workTerraform } from "./actions";
+import { declareWar as dipDeclareWar, propose } from "./diplomacy";
 import { chooseBuild, runMilitary, runScout, runSettler, runShapers, updateDesigns } from "./ai";
 import { findPath } from "./movement";
 import { refreshRatings } from "./ratings";
@@ -339,23 +340,13 @@ export function setSliders(ctx: Ctx, f: FactionState, s: { credits: number; labs
   refreshPreviews(ctx, f);
 }
 
+/** Asks for a truce. Returns whether they agreed and why. */
 export function proposeTruce(ctx: Ctx, f: FactionState, otherId: string): boolean {
   const o = ctx.state.factions.find((x) => x.id === otherId);
-  if (!o || !f.atWar.includes(otherId)) return false;
-  // The AI accepts more readily when it isn't built for conquest.
-  const w = o.def.aiWeights.conquer ?? 1;
-  if (!ctx.state.rng.chance(0.15 + 0.1 * (5 - w))) return false;
-  f.atWar = f.atWar.filter((x) => x !== otherId);
-  o.atWar = o.atWar.filter((x) => x !== f.id);
-  log(ctx, "peace", `${f.def.name} and ${o.def.name} signed a truce`, f.id);
-  return true;
+  if (!o) return false;
+  return propose(ctx, f, o, { kind: "truce" }).accepted;
 }
 
 export function declareWar(ctx: Ctx, f: FactionState, otherId: string): boolean {
-  const o = ctx.state.factions.find((x) => x.id === otherId);
-  if (!o || f.atWar.includes(otherId) || !f.contacts.includes(otherId)) return false;
-  f.atWar.push(otherId);
-  o.atWar.push(f.id);
-  log(ctx, "war", `${f.def.name} declared war on ${o.def.name}`, f.id);
-  return true;
+  return dipDeclareWar(ctx, f, otherId);
 }

@@ -1,4 +1,5 @@
 import type { Effect } from "../../spec/schema";
+import { tradeIncome, victoryAllies } from "./diplomacy";
 import { effectsOf, level, ratingEffects } from "./ratings";
 import {
   BuildItem, Ctx, dist, FactionState, hasSpecial, log, Settlement, SettlementReport, specialParam, Tile, tileAt, workRadius,
@@ -122,6 +123,8 @@ export function assignWorkers(ctx: Ctx, f: FactionState, s: Settlement, local: E
   const tiles = workableTiles(ctx, s);
   const center = tileAt(ctx.state.map, s.x, s.y)!;
   const ys = new Map(tiles.map((t) => [t, tileYield(ctx, f, t, s, local)]));
+  // The center is always worked, even with a hostile unit standing on it.
+  if (!ys.has(center)) ys.set(center, tileYield(ctx, f, center, s, local));
   const chosen: Tile[] = [center];
   center.workedBy = s.id;
   const total = { ...ys.get(center)! };
@@ -210,7 +213,8 @@ export function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect
   for (const e of effectsOf([...ratingEffects(D, f, "revenue"), ...local], "yieldPerSettlement")) if (e.yield === "power") gross += e.amount;
   if (s.id === f.seatId) for (const e of ratingEffects(D, f, "revenue")) if (e.kind === "ruleHook" && e.hook === "seatPowerDelta") gross += Number(e.params?.amount ?? 0);
   gross += orbitalBonus(f, "power", s.size);
-  gross = Math.max(0, gross);
+  const trade = tradeIncome(ctx, f, s);
+  gross = Math.max(0, gross + trade);
   const waste = Math.round(gross * wasteFraction(ctx, f, s));
   const net = gross - waste;
   let credits = Math.round((net * f.sliders.credits) / 100);
@@ -228,6 +232,8 @@ export function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect
   const rp = effectsOf(ratingEffects(D, f, "research"), "yieldPercent").reduce((a, e) => a + e.percent, 0);
   labs = Math.round(labs * (1 + rp / 100));
   if (local.some((e) => e.kind === "ruleHook" && e.hook === "flatLabs")) labs += 2;
+  if (hasSpecial(f, "partnership")) labs += Math.round(trade * specialParam(f, "partnership", "labsShare", 0.5));
+  if ((f.virusUntil ?? 0) > ctx.state.turn) labs = Math.floor(labs / 2);
 
   // morale: 2 per step
   let steps = Math.floor(morale / R.citizens.moralePerStep);
@@ -236,10 +242,10 @@ export function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect
   inspired += Math.min(steps, Math.max(0, steady0));
   inspired = Math.min(inspired, workers - restless);
   const steady = workers - restless - inspired;
-  const unrest = restless > inspired && !fx.some((e) => e.kind === "ruleHook" && e.hook === "noUnrest");
+  const unrest = (s.inciteTurns ?? 0) > 0 || (restless > inspired && !fx.some((e) => e.kind === "ruleHook" && e.hook === "noUnrest"));
   const surge = !unrest && restless === 0 && s.size >= R.citizens.surge.minSize && inspired >= Math.ceil(workers * R.citizens.surge.inspiredFraction);
   if (surge) credits += Math.max(1, Math.round(net * 0.1)); // Revenue counts +1 here (approximated as +10% of net Power)
-  return { yields, workers, gross, waste, net, credits, labs, morale, restless, inspired, steady, unrest, surge };
+  return { yields, workers, gross, waste, net, credits, labs, morale, restless, inspired, steady, unrest, surge, trade };
 }
 
 function counselorId(ctx: Ctx, f: FactionState): string {
@@ -271,6 +277,7 @@ export function processSettlement(ctx: Ctx, f: FactionState, s: Settlement): Set
   const rep = emptyReport();
   const pct = (target: string) => effectsOf(local, "yieldPercent").filter((e) => e.target === target).reduce((a, e) => a + e.percent, 0);
   s.unrestTurns = unrest ? s.unrestTurns + 1 : 0;
+  if (s.inciteTurns) s.inciteTurns--;
 
   // ---- Nutrients and growth ----
   let nutrients = yields.nutrients + orbitalBonus(f, "nutrients", s.size);
@@ -316,7 +323,7 @@ export function processSettlement(ctx: Ctx, f: FactionState, s: Settlement): Set
 
   rep.nutrients = nutrients; rep.materials = materials; rep.power = gross; rep.waste = waste;
   rep.credits = credits; rep.labs = labs; rep.morale = morale; rep.steady = steady; rep.restless = restless;
-  rep.inspired = inspired; rep.unrest = unrest; rep.surge = surge; rep.upkeepUnits = upkeep;
+  rep.inspired = inspired; rep.unrest = unrest; rep.surge = surge; rep.upkeepUnits = upkeep; rep.trade = ev.trade;
   s.last = rep;
   const facUpkeep = s.facilities.reduce((a, id) => a + (D.facilities.find((x) => x.id === id)?.upkeep ?? 0), 0);
   const halved = fx.some((e) => e.kind === "ruleHook" && e.hook === "halveUpkeep");
@@ -339,7 +346,7 @@ export function previewReport(ctx: Ctx, f: FactionState, s: Settlement) {
   materials = Math.round(materials * (1 + pct("materials") / 100)) - unitUpkeep(ctx, f, s);
   s.last = {
     ...emptyReport(), nutrients, materials, power: ev.gross, waste: ev.waste, credits: ev.credits, labs: ev.labs, morale: ev.morale,
-    steady: ev.steady, restless: ev.restless, inspired: ev.inspired, unrest: ev.unrest, surge: ev.surge, upkeepUnits: unitUpkeep(ctx, f, s),
+    steady: ev.steady, restless: ev.restless, inspired: ev.inspired, unrest: ev.unrest, surge: ev.surge, upkeepUnits: unitUpkeep(ctx, f, s), trade: ev.trade,
   };
   void D;
 }
@@ -448,7 +455,7 @@ export function completeBuild(ctx: Ctx, f: FactionState, s: Settlement, item: Bu
 function onLandmark(ctx: Ctx, f: FactionState, id: string) {
   const lm = ctx.data.landmarks.find((x) => x.id === id)!;
   for (const e of lm.effects) {
-    if (e.kind === "ruleHook" && e.hook === "convergenceVictory") ctx.state.over = { winner: f.id, kind: "Convergence" };
+    if (e.kind === "ruleHook" && e.hook === "convergenceVictory") ctx.state.over = { winner: f.id, kind: "Convergence", allies: victoryAllies(ctx, f).filter((x) => x !== f.id) };
   }
 }
 
