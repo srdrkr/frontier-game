@@ -1,34 +1,46 @@
 # Balance findings, phase 3
 
-Latest run: [500 games, 350 turns, Standard map](2026-12-13-500-games.md). Seeds 10000 to 10499.
+Latest run: [500 games after fixes](2026-12-13-500-games-after-fixes.md). Earlier run: [500 games before fixes](2026-12-13-500-games.md). Both use seeds 10000 to 10499, 350 turns, Standard map.
 
 ## Where it stands
 
-Four factions sit in a tight band (Meta 20.6%, DeepMind 20.2%, Anthropic 19.2%, Microsoft 17.0%). OpenAI is a little low at 12.6%. Hugging Face (7.2%) and xAI (3.2%) are clearly behind. The target is no faction above 20%: Meta misses it by less than one point, inside the noise.
+| Faction | Before fixes | After fixes | Techs before / after |
+| --- | --- | --- | --- |
+| Anthropic | 19.2% | 24.6% | 60 / 72 |
+| Meta | 20.6% | 24.6% | 63 / 76 |
+| DeepMind | 20.2% | 19.2% | 61 / 71 |
+| Hugging Face | 7.2% | 13.6% | 47 / 59 |
+| Microsoft | 17.0% | 8.2% | 58 / 69 |
+| OpenAI | 12.6% | 7.2% | 61 / 71 |
+| xAI | 3.2% | 2.6% | 40 / 55 |
 
-Almost every game ends on score at turn 350. One game in 500 reached the Keystone. Winning is therefore mostly a tech-and-population race for now.
+The bug fixes lifted every economy (about 12 more techs each) and doubled Hugging Face's win rate. The spread did not narrow: Anthropic and Meta now sit above the 20% target and xAI is still last. Every game still ends on score at turn 350.
 
-## What the numbers say
+## Bugs found and fixed
 
-1. **Open Assembly is the dominant governance choice.** Six factions run it 72% to 98% of the time. xAI hates it, so xAI can't take it, and falls back to Doctrine (Research -2) 58% of the time. That one lockout explains most of xAI's gap: it ends with 40 techs against 58 to 63 for everyone else.
-2. **Research compounds.** The factions with Research or research specials lead. The score rewards techs directly, and techs unlock everything else.
-3. **Hugging Face's Accord edge doesn't pay yet.** Lattice yields and co-opted swarms are worth less than the Revenue and Resolve it gives up. It also expands slowly (second settlement around turn 21).
-4. **Conquest doesn't pay yet.** xAI declares about 2 wars a game and captures 1.4 settlements, but the land-only AI can't press an attack. This is expected until phase 5 adds sea and air AI.
-5. **Microsoft wins on Landmarks** (4.7 a game, double anyone else). It turns Revenue into rush-bought Landmarks.
+1. **Garrisons left home.** The starting scout and defender shared one design, so the AI treated every defender built before turn 80 as a scout and sent it exploring. Capitals sat empty and some fell. The scout is now tagged by unit.
+2. **Settlers cost 110 Materials.** Non-combat payload costs were on a different scale from combat ones. Settler, Shapers, transport, convoy and intrusion payloads now cost 3, 2, 2, 3 and 2 (a settler is 40 Materials on a walker).
+3. **Island starts.** Some factions started on landmasses too small to expand without boats and stayed at one settlement all game. Starts now need a landmass of 80+ tiles, relaxing only if the map can't seat everyone.
+4. **Coordination stacking.** The charter AI could stack Coordination penalties to -5 (xAI -1, Directorate -2, Allocation -2), which wastes all Power outside the seat. It now penalizes Coordination below -2.
 
-## Changes made this phase
+## Tuning applied
 
-- The AI values each charter by projecting one turn of its whole economy under it, rather than by fixed weights. Charters now differ by faction.
-- Faction ratings retuned over three 76-game rounds: Microsoft, OpenAI, xAI, Hugging Face and Anthropic all changed (see git history of `src/data/factions.json`).
-- AI war odds lowered.
+- Open Assembly: Order -1 added.
+- Score: +0.5 per settlement for each positive Accord level.
+- Charter AI: Labs weighted 1.6x (a one-turn projection undervalues research), Resolve and Logistics weighted lower.
+
+## What the numbers say now
+
+1. **Open Assembly is even more dominant** (97% to 100% for everyone allowed to take it). Order -1 isn't enough, and weighting Labs higher pushed the AI toward it. xAI, locked out, runs Provisional 70% of the time.
+2. **Research leaders win.** Anthropic and Meta run Open Assembly plus Inquiry plus Abundance and finish with the most techs.
+3. **Microsoft and OpenAI dropped** because the charter AI now favors Stewardship and Inquiry over Open Market, which fed their Revenue plans.
+4. **xAI's economy improved (55 techs, up from 40) but it still trails.** Its plan is conquest, which the AI can't press until phase 5.
 
 ## Recommended next tuning (hypotheses to test)
 
-- Make Open Assembly cost more: add Order -1 or Resolve -1. Expect its share to drop below 60% and xAI to recover some.
-- Or move xAI's hated choice from Open Assembly to Stewardship, which fits its voice and isn't dominant.
-- Give Hugging Face's Accord a payoff that shows in the score: for example, co-opted swarms count as population, or Accord adds Labs on lattice tiles.
-- Speed late research by about 20% so Convergence happens in some games before turn 350.
-- Score winners on a fuller victory mix once diplomacy, the Assembly and Market victory land in phase 5.
+- Open Assembly: raise the cost to Order -2 or Logistics -3, or drop its slider cap to 90%. Target: under 70% adoption.
+- Move xAI's hated choice from Open Assembly to Stewardship. Earlier test (before the AI fix) showed little change, so rerun it.
+- Revisit faction balance after phase 5 lands war, sea and air AI, since xAI and the score-only victory both depend on it.
 
 ## Running it yourself
 
@@ -38,4 +50,4 @@ npm run batch -- --games=200 --overrides='{"rules.research.costLinear":7}'
 npx tsx src/sim/merge.ts --out=sim-results/all dirA dirB
 ```
 
-On 4 cores a game takes about 6 to 10 seconds of wall time, so 1,000 games is roughly 2 to 3 hours.
+On 4 cores a game takes about 10 to 25 seconds of wall time (later games run longer), so 1,000 games is roughly 3 to 4 hours.

@@ -25,19 +25,21 @@ function charterValue(ctx: Ctx, f: FactionState, mine: Settlement[]): number {
     const all = [...local, ...fx];
     let ev = evaluate(ctx, f, s, local, fx, all, 0);
     for (let k = 1; ev.unrest && k < s.size; k++) ev = evaluate(ctx, f, s, local, fx, all, k);
-    v += ev.credits * bld + ev.labs * disc + ev.yields.materials * 1.6 * bld + Math.min(4, ev.yields.nutrients - 2 * s.size) * 1.2;
+    v += ev.credits * bld + ev.labs * disc * 1.6 + ev.yields.materials * 1.6 * bld + Math.min(4, ev.yields.nutrients - 2 * s.size) * 1.2;
     v += ev.inspired * 0.6 - (ev.unrest ? 12 : 0) - s.specialists.length * 0.8;
   }
   const n = Math.max(1, mine.length);
   const lv = (r: Rating) => level(ctx.data, f, r);
   const units = ctx.state.units.filter((u) => u.owner === f.id && isMilitary(ctx, u.design)).length;
   v += lv("growth") * n * (0.5 + 0.25 * goalWeight(f, "expand"));
-  v += lv("resolve") * (0.3 * units + (f.atWar.length ? n : 0));
-  v += Math.min(lv("logistics"), 3) * Math.min(units / n, 3) * n * 0.8;
+  v += lv("resolve") * (0.1 * units + (f.atWar.length ? n : 0));
+  v += Math.min(lv("logistics"), 3) * Math.min(units / n, 3) * n * 0.3;
   v += lv("security") * n * 0.25;
   v += lv("accord") * n * (0.4 + mine.reduce((a, s) => a + s.stress, 0) / n / 60);
   v += lv("industry") * n * 0.9 * bld;
   if (lv("order") <= -3 && f.atWar.length) v -= 3 * n;
+  // A one-turn projection undervalues lost research, so steer clear of deep waste.
+  v -= Math.max(0, -2 - lv("coordination")) * 3 * n;
   for (const id of Object.values(f.charter)) if (id === f.def.favored) v += 2.5 + 0.6 * n;
   return v;
 }
