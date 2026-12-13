@@ -1,3 +1,4 @@
+import { startHumanTurn } from "./player";
 import { resetMoves } from "./actions";
 import { aiTurn } from "./ai";
 import { level, refreshRatings } from "./ratings";
@@ -69,7 +70,7 @@ function checkVictory(ctx: Ctx) {
   if (ctx.state.over) return;
   const alive = ctx.state.factions.filter((f) => f.alive);
   if (alive.length === 1) ctx.state.over = { winner: alive[0]!.id, kind: "Dominion" };
-  else if (ctx.state.turn >= ctx.data.rules.game.turnLimit) {
+  else if (ctx.state.turn >= (ctx.state.turnLimit ?? ctx.data.rules.game.turnLimit)) {
     const best = alive.sort((a, b) => score(ctx, b) - score(ctx, a))[0]!;
     ctx.state.over = { winner: best.id, kind: "Time" };
   }
@@ -81,10 +82,13 @@ export function runTurn(ctx: Ctx) {
   if (ctx.state.over) return;
   for (const f of ctx.state.factions) {
     if (!f.alive) continue;
-    refreshRatings(ctx, f);
-    resetMoves(ctx, f);
-    if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
-    if (!f.human) aiTurn(ctx, f);
+    if (!f.human) {
+      // Human factions do this at the start of their own turn (see player.ts).
+      refreshRatings(ctx, f);
+      resetMoves(ctx, f);
+      if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
+      aiTurn(ctx, f);
+    }
     factionEconomy(ctx, f);
     if (ctx.state.over) return;
   }
@@ -93,4 +97,5 @@ export function runTurn(ctx: Ctx) {
   checkElimination(ctx);
   checkVictory(ctx);
   ctx.state.turn++;
+  if (!ctx.state.over) for (const f of ctx.state.factions) if (f.human && f.alive) startHumanTurn(ctx, f);
 }

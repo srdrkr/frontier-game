@@ -60,6 +60,8 @@ export interface Unit {
   coOptTurns: number;
   /** AI hint: explores early instead of guarding. */
   role?: "scout";
+  /** Human units: let the AI run this unit. */
+  auto?: boolean;
 }
 
 export type UnitTask =
@@ -90,6 +92,10 @@ export interface Settlement {
   stress: number;
   unrestTurns: number;
   founded: number;
+  /** Human build queue: next items after the current build. */
+  queue?: BuildItem[];
+  /** Human settlements: let the AI pick builds when the queue is empty. */
+  autoBuild?: boolean;
   // last-turn derived values (for UI, AI and tests)
   last: SettlementReport;
 }
@@ -135,6 +141,12 @@ export interface FactionState {
   seatId: number | null;
   nameIndex: number;
   victory: string | null;
+  /** Human research mode: blind picks for you and adds the blind bonus. */
+  blind?: boolean;
+  /** Human research goal: research steps toward it automatically. */
+  goal?: string;
+  /** Human fog of war: 1 where the faction has ever seen the tile. */
+  explored?: number[];
 }
 
 export interface LogEntry {
@@ -158,6 +170,8 @@ export interface GameState {
   log: LogEntry[];
   over: { winner: string | null; kind: string } | null;
   warming: number;
+  /** Overrides rules.game.turnLimit for this game. */
+  turnLimit?: number;
   seaLevel: number;
 }
 

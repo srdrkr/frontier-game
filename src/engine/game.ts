@@ -1,3 +1,4 @@
+import { startHumanTurn } from "./player";
 import { RATINGS } from "../../spec/schema";
 import type { GameData } from "../data";
 import { generateMap, pickStarts } from "./map";
@@ -12,6 +13,7 @@ export interface NewGameOptions {
   mapSize?: string; // tiny..huge
   factions?: string[]; // ids; defaults to the 7 core factions
   human?: string | null;
+  turnLimit?: number;
   difficulty?: string;
 }
 
@@ -32,7 +34,7 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
   const defs = ids.map((id) => [...data.factions, ...data.expansionFactions].find((f) => f.id === id)!);
   const state: GameState = {
     turn: 1, rng, seed: opts.seed, map, factions: [], settlements: [], units: [], landmarkOwners: {},
-    nextId: 1, difficulty: opts.difficulty ?? "practitioner", log: [], over: null, warming: 0, seaLevel: 0,
+    nextId: 1, difficulty: opts.difficulty ?? "practitioner", log: [], over: null, warming: 0, seaLevel: 0, turnLimit: opts.turnLimit,
   };
   const ctx: Ctx = { data, state };
   const defaults = Object.fromEntries(
@@ -63,5 +65,6 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
     }
     if (def.startingKit?.credits) f.credits += def.startingKit.credits;
   });
+  for (const f of ctx.state.factions) if (f.human) startHumanTurn(ctx, f);
   return ctx;
 }

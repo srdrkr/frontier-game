@@ -1,0 +1,409 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loadData, type GameData } from "../src/data";
+import { newGame } from "../src/engine/game";
+import { runTurn } from "../src/engine/turn";
+import { saveGame, loadGame } from "../src/engine/save";
+import type { Ctx, FactionState, Tile, Unit } from "../src/engine/state";
+import { tileAt } from "../src/engine/state";
+import { isEnemy } from "../src/engine/settlement";
+import { bestDefender, strengths } from "../src/engine/combat";
+import { techCost } from "../src/engine/research";
+import { sliderCap } from "../src/engine/research";
+import { attackValue, defenseValue, parts, unitMoves } from "../src/engine/units";
+import { tileYield } from "../src/engine/yields";
+import {
+  canFoundHere, disband, holdUnit, humanFaction, idleUnits, orderFound, orderMove, setAuto, setSliders, terraform, terraformOptions,
+} from "../src/engine/player";
+import { MapView, unitLetter, type Camera } from "./MapView";
+import { SettlementScreen } from "./SettlementScreen";
+import { ResearchScreen } from "./ResearchScreen";
+import { CharterScreen } from "./CharterScreen";
+import { EndScreen, FactionsScreen, LogScreen, NewGameScreen, type NewGameChoice } from "./OtherScreens";
+import { itemName, terrainName, year } from "./describe";
+
+const SAVE_KEY = "frontier-intelligence-save";
+
+type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions" } | { kind: "log" } | { kind: "end" } | { kind: "help" };
+
+function storageGet(): string | null { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } }
+function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
+
+export function App() {
+  const data = useMemo<GameData>(() => loadData(), []);
+  const ctxRef = useRef<Ctx | null>(null);
+  const [version, setVersion] = useState(0);
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+  const [camera, setCamera] = useState<Camera>({ cx: 0, cy: 0, zoom: 1 });
+  const [selUnit, setSelUnit] = useState<number | null>(null);
+  const [selTile, setSelTile] = useState<{ x: number; y: number } | null>(null);
+  const [hoverTile, setHoverTile] = useState<Tile | null>(null);
+  const [modal, setModal] = useState<Modal>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [events, setEvents] = useState<string[]>([]);
+  const [skipped, setSkipped] = useState<Set<number>>(new Set());
+  const [showSliders, setShowSliders] = useState(false);
+
+  const ctx = ctxRef.current;
+  const me = ctx ? humanFaction(ctx) : undefined;
+  // For automated playtests and the browser console.
+  (window as unknown as { __frontier?: unknown }).__frontier = { ctx, bump };
+
+  const say = useCallback((s: string) => { setToast(s); window.setTimeout(() => setToast((t) => (t === s ? null : t)), 4000); }, []);
+
+  const centerOn = useCallback((x: number, y: number) => setCamera((c) => ({ ...c, cx: x + 0.5, cy: y + 0.5 })), []);
+
+  const selectUnit = useCallback((u: Unit | null, center = false) => {
+    setSelUnit(u?.id ?? null);
+    if (u) { setSelTile({ x: u.x, y: u.y }); if (center) centerOn(u.x, u.y); }
+  }, [centerOn]);
+
+  const nextUnit = useCallback((after?: number) => {
+    const c = ctxRef.current; if (!c) return;
+    const f = humanFaction(c)!;
+    const list = idleUnits(c, f).filter((u) => !skipped.has(u.id));
+    if (!list.length) { setSelUnit(null); return; }
+    const i = after === undefined ? -1 : list.findIndex((u) => u.id === after);
+    selectUnit(list[(i + 1) % list.length]!, true);
+  }, [skipped, selectUnit]);
+
+  const startWith = (c: Ctx) => {
+    ctxRef.current = c;
+    const f = humanFaction(c)!;
+    const seat = c.state.settlements.find((s) => s.owner === f.id);
+    const first = c.state.units.find((u) => u.owner === f.id && u.design.payload === "pay_settler_module") ?? c.state.units.find((u) => u.owner === f.id);
+    const at = seat ?? first;
+    if (at) setCamera({ cx: at.x + 0.5, cy: at.y + 0.5, zoom: 1 });
+    setSelUnit(first && !seat ? first.id : null);
+    setSelTile(at ? { x: at.x, y: at.y } : null);
+    setModal(c.state.over ? { kind: "end" } : null);
+    setEvents([]);
+    bump();
+  };
+
+  const onStart = (ch: NewGameChoice) => {
+    const c = newGame(data, { seed: ch.seed, mapSize: ch.mapSize, human: ch.faction, difficulty: ch.difficulty, turnLimit: ch.turnLimit });
+    startWith(c);
+    storageSet(saveGame(c));
+    say("Found your first settlement: select the settler and press F.");
+  };
+
+  const onLoadFile = async (file: File) => {
+    try { startWith(loadGame(data, await file.text())); } catch (e) { alert(`Could not load that file: ${(e as Error).message}`); }
+  };
+  const onContinue = () => {
+    const s = storageGet();
+    if (s) try { startWith(loadGame(data, s)); } catch (e) { alert(`Could not load the saved game: ${(e as Error).message}`); }
+  };
+
+  const downloadSave = () => {
+    if (!ctx) return;
+    const blob = new Blob([saveGame(ctx)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `frontier-${me?.id}-${year(ctx)}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const endTurn = useCallback(() => {
+    const c = ctxRef.current; if (!c || c.state.over || busy) return;
+    setBusy(true);
+    window.setTimeout(() => {
+      const f = humanFaction(c)!;
+      const turn = c.state.turn;
+      const start = c.state.log.length;
+      runTurn(c);
+      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact"]);
+      const fresh = c.state.log.slice(start).filter((e) => e.faction === f.id || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
+      setEvents(fresh.map((e) => e.text).slice(-40));
+      setToast(null);
+      setSkipped(new Set());
+      storageSet(saveGame(c));
+      setBusy(false);
+      bump();
+      if (c.state.over) { setModal({ kind: "end" }); return; }
+      if (!f.alive) { say("Your faction has been eliminated."); return; }
+      if (!f.researching && !f.blind && !f.goal) setModal({ kind: "research" });
+      const list = idleUnits(c, f);
+      if (list.length) selectUnit(list[0]!, true);
+      else setSelUnit(null);
+      void turn;
+    }, 20);
+  }, [busy, bump, say, selectUnit]);
+
+  // keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const c = ctxRef.current; if (!c) return;
+      if ((e.target as HTMLElement).tagName === "INPUT" || (e.target as HTMLElement).tagName === "SELECT") return;
+      const f = humanFaction(c)!;
+      const u = selUnit !== null ? c.state.units.find((x) => x.id === selUnit && x.owner === f.id) : undefined;
+      const k = e.key;
+      if (k === "Escape") { if (modal) setModal(null); else { setSelUnit(null); setShowSliders(false); } return; }
+      if (modal) return;
+      const pan = 3 / camera.zoom;
+      if (k === "ArrowLeft") setCamera((cm) => ({ ...cm, cx: cm.cx - pan }));
+      else if (k === "ArrowRight") setCamera((cm) => ({ ...cm, cx: cm.cx + pan }));
+      else if (k === "ArrowUp") setCamera((cm) => ({ ...cm, cy: Math.max(0, cm.cy - pan) }));
+      else if (k === "ArrowDown") setCamera((cm) => ({ ...cm, cy: Math.min(c.state.map.height, cm.cy + pan) }));
+      else if (k === "+" || k === "=") setCamera((cm) => ({ ...cm, zoom: Math.min(2.5, cm.zoom * 1.15) }));
+      else if (k === "-") setCamera((cm) => ({ ...cm, zoom: Math.max(0.35, cm.zoom / 1.15) }));
+      else if (k === "Enter") { e.preventDefault(); endTurn(); }
+      else if (k === "n" || k === "Tab") { e.preventDefault(); nextUnit(selUnit ?? undefined); }
+      else if (k === "r") setModal({ kind: "research" });
+      else if (k === "c") setModal({ kind: "charter" });
+      else if (k === "d") setModal({ kind: "factions" });
+      else if (k === "l") setModal({ kind: "log" });
+      else if (k === "?") setModal({ kind: "help" });
+      else if (u && k === "f") { if (orderFound(c, u.id)) { bump(); nextUnit(); } else say("Can't found a settlement here."); }
+      else if (u && k === "a") { setAuto(c, u.id, true); bump(); nextUnit(u.id); }
+      else if (u && k === "h") { holdUnit(c, u.id); bump(); nextUnit(u.id); }
+      else if (u && k === " ") { e.preventDefault(); setSkipped((s) => new Set(s).add(u.id)); nextUnit(u.id); }
+      else if (k === "b" && selTile) {
+        const t = tileAt(c.state.map, selTile.x, selTile.y);
+        const s = t?.settlement != null ? c.state.settlements.find((x) => x.id === t.settlement && x.owner === f.id) : undefined;
+        if (s) setModal({ kind: "settlement", id: s.id });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selUnit, selTile, modal, camera.zoom, endTurn, nextUnit, bump, say]);
+
+  if (!ctx || !me) {
+    return <NewGameScreen data={data} onStart={onStart} onLoad={onLoadFile} hasSave={!!storageGet()} onContinue={onContinue} />;
+  }
+
+  // ---------------------------------------------------------------- derived
+  const mine = ctx.state.settlements.filter((s) => s.owner === me.id);
+  const upkeep = mine.reduce((a, s) => a + s.facilities.reduce((b, id) => b + (data.facilities.find((x) => x.id === id)?.upkeep ?? 0), 0), 0);
+  const creditsPerTurn = mine.reduce((a, s) => a + s.last.credits, 0) - upkeep;
+  const labsPerTurn = mine.reduce((a, s) => a + s.last.labs, 0);
+  const cur = me.researching ? data.techById.get(me.researching) : null;
+  const curCost = cur ? techCost(ctx, me, cur.id) : 0;
+  const unit = selUnit !== null ? ctx.state.units.find((u) => u.id === selUnit) : undefined;
+  const tile = selTile ? tileAt(ctx.state.map, selTile.x, selTile.y) : null;
+  const tileSettlement = tile?.settlement != null ? ctx.state.settlements.find((s) => s.id === tile.settlement) : undefined;
+  const visibleHere = tile && me.explored?.[tile.y * ctx.state.map.width + tile.x];
+  const idle = idleUnits(ctx, me).filter((u) => !skipped.has(u.id)).length;
+
+  // ---------------------------------------------------------------- map input
+  const onTileClick = (t: Tile, o: { right: boolean; shift: boolean }) => {
+    const ownHere = ctx.state.units.filter((u) => u.owner === me.id && u.x === t.x && u.y === t.y);
+    const sel = unit && unit.owner === me.id ? unit : undefined;
+    const sameTile = sel && sel.x === t.x && sel.y === t.y;
+    if (sel && !sameTile && (o.right || o.shift || ownHere.length === 0)) {
+      if (sel.movesLeft <= 0 && !o.shift) { say("That unit has no moves left this turn. Shift-click to set a standing order."); }
+      const enemies = ctx.state.units.filter((v) => v.x === t.x && v.y === t.y && isEnemy(ctx, me.id, v.owner));
+      if (enemies.length && Math.max(Math.abs(t.x - sel.x) % (ctx.state.map.width - 1), Math.abs(t.y - sel.y)) <= 1) {
+        const def = bestDefender(ctx, sel, enemies)!;
+        const st = strengths(ctx, sel, def, t);
+        const odds = st.a / (st.a + st.d);
+        if (!confirm(`Attack ${def.design.name}? Your strength ${st.a.toFixed(1)} against ${st.d.toFixed(1)} (about ${Math.round(odds * 100)}% per round).`)) return;
+      }
+      const r = orderMove(ctx, sel.id, t.x, t.y);
+      if (r === "blocked") say("No path there.");
+      bump();
+      const moved = ctx.state.units.find((u) => u.id === sel.id);
+      if (moved) setSelTile({ x: moved.x, y: moved.y });
+      if (!moved) { say("Your unit was destroyed."); setSelUnit(null); }
+      else if (moved.movesLeft <= 0) nextUnit(moved.id);
+      return;
+    }
+    setSelTile({ x: t.x, y: t.y });
+    if (ownHere.length) {
+      const i = sameTile ? ownHere.findIndex((u) => u.id === sel!.id) : -1;
+      const pick = sameTile ? ownHere[(i + 1) % ownHere.length]! : ownHere.find((u) => u.movesLeft > 0 && !u.task) ?? ownHere[0]!;
+      setSelUnit(pick.id);
+    } else setSelUnit(null);
+  };
+  const onTileDouble = (t: Tile) => {
+    const s = t.settlement != null ? ctx.state.settlements.find((x) => x.id === t.settlement && x.owner === me.id) : undefined;
+    if (s) setModal({ kind: "settlement", id: s.id });
+  };
+
+  const levels = data.rules.experience.levels as string[];
+  const cap = sliderCap(ctx, me);
+
+  return (
+    <div className="app">
+      <div className="topbar">
+        <span className="faction"><span className="swatch" style={{ background: me.def.color }} />{me.def.name}</span>
+        <span className="stat"><span className="label">Year</span><span className="num">{year(ctx)} <span className="dim">T{ctx.state.turn}</span></span></span>
+        <span className="stat"><span className="label">Credits</span><span className="num">{me.credits} <span className={creditsPerTurn >= 0 ? "good" : "bad"}>{creditsPerTurn >= 0 ? "+" : ""}{creditsPerTurn}</span></span></span>
+        <span className="stat" style={{ cursor: "pointer", minWidth: 170 }} onClick={() => setModal({ kind: "research" })}>
+          <span className="label">Research (R)</span>
+          <span>{cur ? cur.name : me.blind ? "Blind" : <span className="bad">Pick a tech</span>} <span className="num dim">{cur && labsPerTurn > 0 ? `${Math.max(1, Math.ceil((curCost - me.labsBox) / labsPerTurn))}t` : ""}</span></span>
+        </span>
+        <span className="stat" style={{ cursor: "pointer", position: "relative" }} onClick={() => setShowSliders((v) => !v)}>
+          <span className="label">Power split</span>
+          <span className="num">{me.sliders.credits}/{me.sliders.labs}/{me.sliders.morale}</span>
+        </span>
+        {showSliders && (
+          <div className="card" style={{ position: "absolute", top: 46, left: 420, zIndex: 5, width: 260 }} onClick={(e) => e.stopPropagation()}>
+            <div className="legend">Credits / Labs / Morale. Cap {cap}% each.</div>
+            <label>Credits {me.sliders.credits}%<input type="range" min={0} max={cap} step={10} value={me.sliders.credits} onChange={(e) => { setSliders(ctx, me, { ...me.sliders, credits: Number(e.target.value) }); bump(); }} /></label>
+            <label>Morale {me.sliders.morale}%<input type="range" min={0} max={cap} step={10} value={me.sliders.morale} onChange={(e) => { setSliders(ctx, me, { ...me.sliders, morale: Number(e.target.value) }); bump(); }} /></label>
+            <div>Labs {me.sliders.labs}% (the rest)</div>
+          </div>
+        )}
+        <span className="stat"><span className="label">Settlements</span><span className="num">{mine.length}</span></span>
+        <span className="spacer" />
+        <button onClick={() => setModal({ kind: "charter" })}>Charter (C)</button>
+        <button onClick={() => setModal({ kind: "factions" })}>Factions (D)</button>
+        <button onClick={() => setModal({ kind: "log" })}>Log (L)</button>
+        <button onClick={downloadSave} title="Download a save file. The game also autosaves in this browser every turn.">Save</button>
+        <button onClick={() => { if (confirm("Leave this game? It stays autosaved in this browser.")) { ctxRef.current = null; setModal(null); bump(); } }}>Menu</button>
+        <button onClick={() => setModal({ kind: "help" })}>?</button>
+        <button className="primary" disabled={busy || !!ctx.state.over} onClick={endTurn}>End turn (Enter)</button>
+      </div>
+
+      <div className="mapwrap">
+        <MapView ctx={ctx} me={me} version={version} camera={camera} setCamera={setCamera}
+          selectedUnit={selUnit} selectedTile={selTile} onTileClick={onTileClick} onTileDoubleClick={onTileDouble} onHover={setHoverTile} />
+        {hoverTile && me.explored?.[hoverTile.y * ctx.state.map.width + hoverTile.x] ? (
+          <div className="toast" style={{ left: "auto", right: 12, bottom: 12, fontSize: 12 }}>
+            {terrainName(hoverTile)}{hoverTile.cover !== "none" ? `, ${hoverTile.cover}` : ""}{hoverTile.river ? ", river" : ""}
+            {hoverTile.resource !== "none" ? `, ${hoverTile.resource} bonus` : ""}
+          </div>
+        ) : null}
+        {toast && <div className="toast" onClick={() => setToast(null)} style={{ cursor: "pointer" }}>{toast}</div>}
+        {busy && <div className="busy">The other factions are moving...</div>}
+      </div>
+
+      <div className="side">
+        <div className="section">
+          <div className="actions" style={{ justifyContent: "space-between", marginTop: 0 }}>
+            <span className="num">{idle} unit{idle === 1 ? "" : "s"} waiting</span>
+            <button className="small" onClick={() => nextUnit(selUnit ?? undefined)}>Next unit (N)</button>
+          </div>
+        </div>
+
+        {unit && (
+          <div className="section">
+            <UnitPanel ctx={ctx} me={me} u={unit} levels={levels} bump={bump} say={say} next={() => nextUnit(unit.id)}
+              skip={() => { setSkipped((s) => new Set(s).add(unit.id)); nextUnit(unit.id); }} />
+            {tile && ctx.state.units.filter((u) => u.x === tile.x && u.y === tile.y && u.owner === me.id).length > 1 && (
+              <div style={{ marginTop: 8 }}>
+                <div className="legend">Also here (click to select)</div>
+                {ctx.state.units.filter((u) => u.x === tile.x && u.y === tile.y && u.owner === me.id && u.id !== unit.id).map((u) => (
+                  <div key={u.id} className="card selectable" style={{ padding: "2px 6px", marginTop: 2 }} onClick={() => setSelUnit(u.id)}>
+                    <span className="num">[{unitLetter(ctx, u)}]</span> {u.design.name} <span className="dim num">{u.movesLeft > 0 ? `${u.movesLeft / 3} mv` : "done"}{u.auto ? " auto" : ""}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tile && visibleHere ? (
+          <div className="section">
+            {tileSettlement && (
+              <div style={{ marginBottom: 8 }}>
+                <b style={{ color: ctx.state.factions.find((f) => f.id === tileSettlement.owner)?.def.color }}>{tileSettlement.name}</b> <span className="num dim">size {tileSettlement.size}</span>
+                {tileSettlement.owner === me.id ? (
+                  <>
+                    <div className="dim">Building {itemName(ctx, tileSettlement.build)}</div>
+                    <button className="small" onClick={() => setModal({ kind: "settlement", id: tileSettlement.id })}>Open settlement (B)</button>
+                  </>
+                ) : <div className="dim">{ctx.state.factions.find((f) => f.id === tileSettlement.owner)?.def.name}</div>}
+              </div>
+            )}
+            <div className="dim">{terrainName(tile)}</div>
+            <div>
+              {tile.cover !== "none" && <span className="tag">{tile.cover}</span>}
+              {tile.river && <span className="tag">river</span>}
+              {tile.resource !== "none" && <span className="tag">{tile.resource} bonus</span>}
+              {tile.feature !== "none" && <span className="tag">{tile.feature === "arbiterWreck" ? "arbiter wreck" : tile.feature}</span>}
+              {tile.improvements.map((i) => <span key={i} className="tag">{data.improvements.find((x) => x.id === i)?.name}</span>)}
+            </div>
+            {(() => { const y = tileYield(ctx, me, tile, null); return <div className="num" style={{ marginTop: 4 }}><span style={{ color: "#9fe08a" }}>{y.nutrients}n</span> <span style={{ color: "#f0a070" }}>{y.materials}m</span> <span style={{ color: "#f2d04a" }}>{y.power}p</span></div>; })()}
+            {tile.owner && <div className="legend">Territory of {ctx.state.factions.find((f) => f.id === tile.owner)?.def.name}</div>}
+          </div>
+        ) : null}
+
+        <div className="section events">
+          <h3 style={{ marginTop: 0 }}>Last turn</h3>
+          {events.length === 0 && <div className="dim">Nothing yet.</div>}
+          {events.map((e, i) => <div key={i}>{e}</div>)}
+        </div>
+      </div>
+
+      {modal?.kind === "settlement" && (() => {
+        const s = ctx.state.settlements.find((x) => x.id === modal.id && x.owner === me.id);
+        return s ? <SettlementScreen ctx={ctx} me={me} s={s} bump={bump} close={() => setModal(null)} /> : null;
+      })()}
+      {modal?.kind === "research" && <ResearchScreen ctx={ctx} me={me} labsPerTurn={labsPerTurn} bump={bump} close={() => setModal(null)} />}
+      {modal?.kind === "charter" && <CharterScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} />}
+      {modal?.kind === "factions" && <FactionsScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
+      {modal?.kind === "log" && <LogScreen ctx={ctx} me={me} close={() => setModal(null)} />}
+      {modal?.kind === "end" && <EndScreen ctx={ctx} me={me} close={() => setModal(null)} newGame={() => { ctxRef.current = null; setModal(null); bump(); }} />}
+      {modal?.kind === "help" && <HelpScreen close={() => setModal(null)} />}
+    </div>
+  );
+}
+
+function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me: FactionState; u: Unit; levels: string[]; bump: () => void; say: (s: string) => void; next: () => void; skip: () => void }) {
+  const own = u.owner === me.id;
+  const p = parts(ctx, u.design);
+  const owner = u.owner === "remnant" ? "The Remnant" : ctx.state.factions.find((f) => f.id === u.owner)?.def.name;
+  const tf = own ? terraformOptions(ctx, u.id) : [];
+  const status = u.auto ? "Automated" : u.task?.kind === "terraform" ? `Terraforming, ${u.task.turnsLeft} turns left` : u.task?.kind === "goto" ? `Moving to ${u.task.x},${u.task.y}` : u.task?.kind === "garrison" ? "Holding" : u.movesLeft > 0 ? "Ready" : "Done this turn";
+  return (
+    <div>
+      <b>{u.design.name}</b> <span className="dim">{owner}</span>
+      <div className="kv num" style={{ marginTop: 4 }}>
+        <span>Attack / defense</span><span>{String(attackValue(ctx, u.design))} / {String(defenseValue(ctx, u.design))}</span>
+        <span>Moves</span><span>{(u.movesLeft / 3).toFixed(u.movesLeft % 3 ? 1 : 0)} / {unitMoves(ctx, u) / 3}</span>
+        <span>Health</span><span>{u.health} / {u.maxHealth}</span>
+        <span>Rank</span><span>{levels[u.experience] ?? u.experience}</span>
+        <span>Parts</span><span style={{ fontFamily: "var(--sans)" }}>{p.frame.name}, {p.payload.name}, {p.shielding.name}, {p.core.name}{p.modules.length ? `, ${p.modules.map((m) => m.name).join(", ")}` : ""}</span>
+      </div>
+      {own && <div className="dim" style={{ marginTop: 4 }}>{status}</div>}
+      {own && (
+        <div className="actions">
+          {canFoundHere(ctx, u.id) && <button className="primary" onClick={() => { orderFound(ctx, u.id); bump(); next(); }}>Found settlement (F)</button>}
+          <button onClick={() => { setAuto(ctx, u.id, !u.auto); bump(); if (!u.auto) next(); }}>{u.auto ? "Stop automation" : "Automate (A)"}</button>
+          <button onClick={() => { holdUnit(ctx, u.id); bump(); next(); }}>Hold (H)</button>
+          <button onClick={skip}>Skip (Space)</button>
+          <button onClick={() => { if (confirm(`Disband ${u.design.name}?`)) { disband(ctx, u.id); bump(); next(); } }}>Disband</button>
+        </div>
+      )}
+      {own && tf.length > 0 && (
+        <>
+          <h3>Terraform here</h3>
+          <div className="actions">
+            {tf.map((o) => <button key={o.id} className="small" onClick={() => { if (terraform(ctx, u.id, o.id)) { bump(); next(); } else say("Can't do that here."); }}>{o.name} <span className="dim num">{o.turns}t</span></button>)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function HelpScreen({ close }: { close: () => void }) {
+  const rows: [string, string][] = [
+    ["Click", "Select a unit or tile. With a unit selected, click another tile to move there (or attack)."],
+    ["Right-click or Shift-click", "Move the selected unit even onto a tile with your own units"],
+    ["Double-click a settlement", "Open it"],
+    ["Drag, arrows, mouse wheel, + and -", "Pan and zoom"],
+    ["Enter", "End turn"],
+    ["N or Tab", "Next unit that needs orders"],
+    ["F / A / H / Space", "Found, automate, hold, skip the selected unit"],
+    ["B", "Open the selected settlement"],
+    ["R / C / D / L", "Research, charter, factions, log"],
+    ["Esc", "Close a screen or deselect"],
+  ];
+  return (
+    <div className="modal-back" onClick={close}>
+      <div className="modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
+        <button className="close" onClick={close}>Close</button>
+        <h2>Controls</h2>
+        <table><tbody>{rows.map(([k, v]) => <tr key={k}><td className="num" style={{ whiteSpace: "nowrap" }}>{k}</td><td>{v}</td></tr>)}</tbody></table>
+        <h3>Map key</h3>
+        <p className="dim">Letters on units: S settler, T shapers, E explorer, D defender, A attacker, R Remnant swarm. Number on a settlement is its size; a red dot means it has nothing to build. Cyan-violet glass is Remnant lattice. Diamonds in a tile corner are resource bonuses (green nutrients, orange materials, yellow power). ◆ supply cache, ▲ obelisk, ✕ arbiter wreck.</p>
+        <p className="dim">The game autosaves in this browser after every turn. Use Save to download a file you can load from the start screen.</p>
+      </div>
+    </div>
+  );
+}

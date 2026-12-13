@@ -14,6 +14,7 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 - Combat: conventional and signal combat with the spec's modifiers, stack death, capture, co-opting Remnant units, bounties.
 - The Remnant: ecological stress, blooms, spontaneous spawns, lattice creep, swarms that hunt stressed settlements.
 - Landmarks: race, completion, most effects; Convergence victory via the Keystone. Dominion and time victories.
+- Human player (phase 4): command API in `src/engine/player.ts` (orders, found, terraform, automation, build queue and governor, research goals, charter, sliders, war and truce), fog of war, start-of-turn processing, save and load (`src/engine/save.ts`).
 - Simple AI: charter choice by faction weights, sliders, builds, settling, terraforming, garrisons, Remnant hunting, war and truce.
 - Faction specials wired: Constitution, Scaling Policy, Iterative Deployment, First to Market, Self-Play, Open Weights, Network, Model Hub, Fine-Tune, Launch Cadence, Hardcore, Lean Build.
 
@@ -23,7 +24,7 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 - Intrusion teams, the Assembly, Mandate and Market victories: phase 5.
 - Sea and air AI, transports, artillery, air refuel rules, zone of control: phase 5.
 - Climate (warming, sea level): phase 5.
-- Two Chairs, Indexed World (no fog of war yet), sell Cores, settlement cap, convergence-only: phase 6.
+- Two Chairs, Indexed World (fog of war exists for the human player only), sell Cores, settlement cap, convergence-only: phase 6.
 
 ## First balance observations (for phase 3)
 

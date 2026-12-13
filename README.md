@@ -5,16 +5,20 @@ A turn-based 4X strategy game. Seven factions descended from today's AI labs set
 - `spec/`: mechanics spec, glossary and data schema. The only rules input the build uses.
 - `src/data/`: game data (JSON). Every tunable number lives here.
 - `src/engine/`: headless rules engine, plain TypeScript, no rendering.
-- `src/sim/`: AI-vs-AI simulation runner.
+- `src/sim/`: AI-vs-AI simulation runner and balance batch tool.
+- `app/`: the playable 2D prototype (React, canvas map). The engine runs in the page.
 
 ```
 npm install
+npm run dev     # play in the browser at the printed localhost address
+npm run build   # writes dist/index.html, one self-contained file you can open directly
 npm test        # rules tests
 npm run sim     # headless AI game
+npm run batch -- --games=500   # balance run, see docs/balance/
 ```
 
 Clean-room rule: no files from any other game go in this repo.
 
 ## Status
 
-Phase 2 (headless engine) is in progress on `phase-2-engine`. See `docs/engine-status.md` for what's implemented and what's stubbed.
+Phases 1 to 3 are merged: spec, headless engine, AI and balance simulator. Phase 4, the playable 2D prototype, is on `phase-4-prototype`. See `docs/prototype.md` for how to play and what's missing, and `docs/engine-status.md` for engine coverage.

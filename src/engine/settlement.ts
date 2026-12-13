@@ -247,6 +247,16 @@ function counselorId(ctx: Ctx, f: FactionState): string {
   return avail.sort((a, b) => b.morale + b.credits * 0.5 - (a.morale + a.credits * 0.5))[0]?.id ?? "spec_counselor";
 }
 
+/** Nutrients needed for the next citizen. */
+export function growthBoxSize(ctx: Ctx, f: FactionState, s: Settlement): number {
+  const R = ctx.data.rules;
+  const gp = effectsOf(ratingEffects(ctx.data, f, "growth"), "growthPercent").reduce((a, e) => a + e.percent, 0);
+  return Math.max(
+    Math.round((s.size + 1) * R.settlement.growthBoxPerSize * R.settlement.growthMinFraction),
+    Math.round((s.size + 1) * R.settlement.growthBoxPerSize * (1 - gp / 100)),
+  );
+}
+
 /** One turn of a settlement: work tiles, mood, growth, production, power split. */
 export function processSettlement(ctx: Ctx, f: FactionState, s: Settlement): SettlementOutcome {
   const D = ctx.data, R = D.rules;
@@ -266,11 +276,7 @@ export function processSettlement(ctx: Ctx, f: FactionState, s: Settlement): Set
   let nutrients = yields.nutrients + orbitalBonus(f, "nutrients", s.size);
   for (const e of effectsOf(local, "yieldPerSettlement")) if (e.yield === "nutrients") nutrients += e.amount;
   const surplus = nutrients - R.citizens.nutrientsPerCitizen * s.size;
-  const gp = effectsOf(ratingEffects(D, f, "growth"), "growthPercent").reduce((a, e) => a + e.percent, 0);
-  const boxSize = Math.max(
-    Math.round((s.size + 1) * R.settlement.growthBoxPerSize * R.settlement.growthMinFraction),
-    Math.round((s.size + 1) * R.settlement.growthBoxPerSize * (1 - gp / 100)),
-  );
+  const boxSize = growthBoxSize(ctx, f, s);
   const boom =
     surplus > 0 &&
     (effectsOf([...ratingEffects(D, f, "growth"), ...fx], "populationBoom").length > 0 || (surge && level(D, f, "growth") >= 3));
@@ -315,6 +321,27 @@ export function processSettlement(ctx: Ctx, f: FactionState, s: Settlement): Set
   const facUpkeep = s.facilities.reduce((a, id) => a + (D.facilities.find((x) => x.id === id)?.upkeep ?? 0), 0);
   const halved = fx.some((e) => e.kind === "ruleHook" && e.hook === "halveUpkeep");
   return { credits: unrest ? 0 : credits, labs: unrest ? 0 : labs, upkeep: halved ? Math.floor(facUpkeep / 2) : facUpkeep };
+}
+
+/** Fills s.last with what this turn would produce, without changing any stores. For the UI after a change. */
+export function previewReport(ctx: Ctx, f: FactionState, s: Settlement) {
+  const D = ctx.data;
+  const local = settlementEffects(ctx, f, s);
+  const fx = factionEffects(ctx, f);
+  const all = [...local, ...fx];
+  let ev = evaluate(ctx, f, s, local, fx, all, 0);
+  for (let k = 1; ev.unrest && k < s.size; k++) ev = evaluate(ctx, f, s, local, fx, all, k);
+  const pct = (target: string) => effectsOf(local, "yieldPercent").filter((e) => e.target === target).reduce((a, e) => a + e.percent, 0);
+  let nutrients = ev.yields.nutrients + orbitalBonus(f, "nutrients", s.size);
+  for (const e of effectsOf(local, "yieldPerSettlement")) if (e.yield === "nutrients") nutrients += e.amount;
+  let materials = ev.yields.materials + orbitalBonus(f, "materials", s.size);
+  for (const e of effectsOf(all, "yieldPerSettlement")) if (e.yield === "materials") materials += e.amount;
+  materials = Math.round(materials * (1 + pct("materials") / 100)) - unitUpkeep(ctx, f, s);
+  s.last = {
+    ...emptyReport(), nutrients, materials, power: ev.gross, waste: ev.waste, credits: ev.credits, labs: ev.labs, morale: ev.morale,
+    steady: ev.steady, restless: ev.restless, inspired: ev.inspired, unrest: ev.unrest, surge: ev.surge, upkeepUnits: unitUpkeep(ctx, f, s),
+  };
+  void D;
 }
 
 export function isMilitary(ctx: Ctx, d: { payload: string }) {
@@ -415,7 +442,7 @@ export function completeBuild(ctx: Ctx, f: FactionState, s: Settlement, item: Bu
       break;
     }
   }
-  s.build = { kind: "stockpile" };
+  s.build = s.queue?.shift() ?? { kind: "stockpile" };
 }
 
 function onLandmark(ctx: Ctx, f: FactionState, id: string) {

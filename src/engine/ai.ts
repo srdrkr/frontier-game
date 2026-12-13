@@ -76,7 +76,7 @@ function setSliders(ctx: Ctx, f: FactionState) {
   clampSliders(ctx, f);
 }
 
-function updateDesigns(ctx: Ctx, f: FactionState) {
+export function updateDesigns(ctx: Ctx, f: FactionState) {
   const core = bestAvailable(ctx, f, ctx.data.cores, (c) => c.level)!;
   const weapon = bestAvailable(ctx, f, ctx.data.payloads.filter((p) => p.kind === "combat" && typeof p.attack === "number" && p.attack < 50), (p) => p.attack as number)!;
   const armor = bestAvailable(ctx, f, ctx.data.shielding.filter((s) => typeof s.defense === "number"), (s) => s.defense as number)!;
@@ -124,7 +124,7 @@ const facilityValue: Record<string, (ctx: Ctx, f: FactionState, s: Settlement) =
   },
 };
 
-function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnType<typeof updateDesigns>): BuildItem {
+export function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnType<typeof updateDesigns>): BuildItem {
   const mine = ctx.state.settlements.filter((x) => x.owner === f.id);
   const myUnits = ctx.state.units.filter((u) => u.owner === f.id);
   const garrison = myUnits.filter((u) => u.x === s.x && u.y === s.y && isMilitary(ctx, u.design)).length;
@@ -178,7 +178,7 @@ function findSite(ctx: Ctx, f: FactionState, x: number, y: number, radius: numbe
   return best;
 }
 
-function runSettler(ctx: Ctx, f: FactionState, u: Unit) {
+export function runSettler(ctx: Ctx, f: FactionState, u: Unit) {
   const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
   if (!mine.length) {
     // first landing: found where we stand if possible
@@ -195,7 +195,7 @@ function runSettler(ctx: Ctx, f: FactionState, u: Unit) {
   } else if (r === "blocked") u.task = null;
 }
 
-function runShapers(ctx: Ctx, f: FactionState, u: Unit) {
+export function runShapers(ctx: Ctx, f: FactionState, u: Unit) {
   if (u.task?.kind === "terraform") return workTerraform(ctx, u);
   const pickJob = () => {
     const mine = ctx.state.settlements.filter((s) => s.owner === f.id && dist(ctx.state.map, s.x, s.y, u.x, u.y) <= 10);
@@ -250,7 +250,7 @@ function improvementGain(ctx: Ctx, f: FactionState, t: ReturnType<typeof tileAt>
   return (v(after) - v(before)) / Math.max(1, def.turns / 4) - def.stressWeight * 2;
 }
 
-function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
+export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
   const map = ctx.state.map;
   const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
   const p = parts(ctx, u.design);
@@ -278,7 +278,7 @@ function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
   if (needy && needy.g < 2) moveToward(ctx, u, needy.s.x, needy.s.y);
 }
 
-function runScout(ctx: Ctx, f: FactionState, u: Unit) {
+export function runScout(ctx: Ctx, f: FactionState, u: Unit) {
   const map = ctx.state.map;
   if (u.task?.kind !== "goto") {
     const features = map.tiles.filter((t) => (t.feature === "cache" || t.feature === "arbiterWreck" || (t.feature === "obelisk" && !u.obeliskUsed)) && dist(map, t.x, t.y, u.x, u.y) <= 15 && !isSea(t));
