@@ -67,30 +67,40 @@ function continueGoto(ctx: Ctx, f: FactionState, u: Unit) {
 }
 
 /** Marks tiles within sight of the faction's units and settlements as explored. */
+/** Whose eyes a faction sees through: itself and its Pact partners (shared vision). */
+function seers(ctx: Ctx, f: FactionState): Set<string> {
+  const out = new Set([f.id]);
+  for (const r of ctx.state.relations) if (r.state === "pact" && (r.a === f.id || r.b === f.id)) out.add(r.a === f.id ? r.b : r.a);
+  return out;
+}
+
+function eachSight(ctx: Ctx, f: FactionState, add: (x: number, y: number, r: number) => void) {
+  const who = seers(ctx, f);
+  for (const u of ctx.state.units) if (who.has(u.owner)) add(u.x, u.y, SIGHT);
+  for (const s of ctx.state.settlements) if (who.has(s.owner) || f.datalinks?.includes(s.id)) add(s.x, s.y, SIGHT + 1);
+}
+
 export function updateFog(ctx: Ctx, f: FactionState) {
   const { map } = ctx.state;
   if (!f.explored || f.explored.length !== map.tiles.length) f.explored = new Array(map.tiles.length).fill(0);
   const ex = f.explored;
-  const mark = (x: number, y: number, r: number) => {
+  eachSight(ctx, f, (x, y, r) => {
     const c = tileAt(map, x, y);
     if (c) ex[c.y * map.width + c.x] = 1;
     for (const t of neighbors(map, x, y, r)) ex[t.y * map.width + t.x] = 1;
-  };
-  for (const u of ctx.state.units) if (u.owner === f.id) mark(u.x, u.y, SIGHT);
-  for (const s of ctx.state.settlements) if (s.owner === f.id) mark(s.x, s.y, SIGHT + 1);
+  });
 }
 
-/** Tiles the faction can see right now (for hiding other units). */
+/** Tiles the faction can see right now (for hiding other units). The Assembly Chair sees every unit. */
 export function visibleSet(ctx: Ctx, f: FactionState): Set<number> {
   const { map } = ctx.state;
   const out = new Set<number>();
-  const add = (x: number, y: number, r: number) => {
+  eachSight(ctx, f, (x, y, r) => {
     const c = tileAt(map, x, y);
     if (c) out.add(c.y * map.width + c.x);
     for (const t of neighbors(map, x, y, r)) out.add(t.y * map.width + t.x);
-  };
-  for (const u of ctx.state.units) if (u.owner === f.id) add(u.x, u.y, SIGHT);
-  for (const s of ctx.state.settlements) if (s.owner === f.id) add(s.x, s.y, SIGHT + 1);
+  });
+  if (ctx.state.assembly?.chair === f.id) for (const u of ctx.state.units) out.add(u.y * map.width + ((u.x % map.width) + map.width) % map.width);
   return out;
 }
 

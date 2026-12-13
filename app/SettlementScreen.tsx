@@ -55,7 +55,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
             <div className="kv num">
               <span>Nutrients</span><span>{L.nutrients} <span className={surplus >= 0 ? "good" : "bad"}>({surplus >= 0 ? "+" : ""}{surplus})</span></span>
               <span>Materials</span><span>{L.materials}</span>
-              <span>Power</span><span>{L.power} <span className="dim">waste {L.waste}</span></span>
+              <span>Power</span><span>{L.power} <span className="dim">waste {L.waste}{L.trade ? `, includes trade +${L.trade}` : ""}</span></span>
               <span>Credits</span><span>{L.credits}</span>
               <span>Labs</span><span>{L.labs}</span>
               <span>Morale</span><span>{L.morale}</span>

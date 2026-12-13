@@ -21,4 +21,4 @@ Clean-room rule: no files from any other game go in this repo.
 
 ## Status
 
-Phases 1 to 3 are merged: spec, headless engine, AI and balance simulator. Phase 4, the playable 2D prototype, is on `phase-4-prototype`. See `docs/prototype.md` for how to play and what's missing, and `docs/engine-status.md` for engine coverage.
+Phases 1 to 3 are merged: spec, headless engine, AI and balance simulator. Phase 4, the playable 2D prototype, is on `phase-4-prototype`. Phase 5 (diplomacy, Assembly, workshop, intrusion, all four victories) is on `phase-5-depth`, built on top of phase 4. See `docs/prototype.md` for how to play and what's missing, and `docs/engine-status.md` for engine coverage.

@@ -18,12 +18,16 @@ import { MapView, unitLetter, type Camera } from "./MapView";
 import { SettlementScreen } from "./SettlementScreen";
 import { ResearchScreen } from "./ResearchScreen";
 import { CharterScreen } from "./CharterScreen";
-import { EndScreen, FactionsScreen, LogScreen, NewGameScreen, type NewGameChoice } from "./OtherScreens";
+import { EndScreen, LogScreen, NewGameScreen, type NewGameChoice } from "./OtherScreens";
+import { DiplomacyScreen } from "./DiplomacyScreen";
+import { AssemblyScreen, VictoryScreen } from "./AssemblyScreen";
+import { WorkshopScreen } from "./WorkshopScreen";
+import { intrusionOptions, intrusionTargets, isIntrusionTeam, performIntrusion } from "../src/engine/intrusion";
 import { IMPROVEMENT_TEXT, itemName, terrainName, year, yieldsText } from "./describe";
 
 const SAVE_KEY = "frontier-intelligence-save";
 
-type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions" } | { kind: "log" } | { kind: "end" } | { kind: "help" };
+type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions" } | { kind: "assembly" } | { kind: "workshop" } | { kind: "victory" } | { kind: "log" } | { kind: "end" } | { kind: "help" };
 
 function storageGet(): string | null { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } }
 function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
@@ -119,7 +123,7 @@ export function App() {
       const turn = c.state.turn;
       const start = c.state.log.length;
       runTurn(c);
-      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact"]);
+      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand"]);
       const fresh = c.state.log.slice(start).filter((e) => e.faction === f.id || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
       setEvents(fresh.map((e) => e.text).slice(-40));
       setToast(null);
@@ -134,6 +138,10 @@ export function App() {
       const idleNow = c.state.settlements.filter((s) => s.owner === f.id && s.build.kind === "stockpile" && !s.autoBuild && !s.queue?.length && [...finished].some((t) => t.startsWith(`${s.name} `) || t.endsWith(` at ${s.name}`) || t.endsWith(` founded ${s.name}`)));
       const queue: Modal[] = idleNow.map((s) => ({ kind: "settlement", id: s.id }));
       if (!f.researching && !f.blind && !f.goal) queue.push({ kind: "research" });
+      // Offers from other factions and Assembly votes need an answer this turn.
+      if (c.state.offers.some((o) => o.to === f.id)) queue.unshift({ kind: "factions" });
+      const sess = c.state.assembly.pending;
+      if (sess && sess.caller !== f.id && !sess.votes[f.id]) queue.unshift({ kind: "assembly" });
       if (idleNow.length) say(`${idleNow.map((s) => s.name).join(", ")} finished ${idleNow.length === 1 ? "its build" : "their builds"}. Pick what to build next.`);
       setModal(queue[0] ?? null);
       setModalQueue(queue.slice(1));
@@ -167,6 +175,9 @@ export function App() {
       else if (k === "c") setModal({ kind: "charter" });
       else if (k === "d") setModal({ kind: "factions" });
       else if (k === "l") setModal({ kind: "log" });
+      else if (k === "v") setModal({ kind: "assembly" });
+      else if (k === "w") setModal({ kind: "workshop" });
+      else if (k === "g") setModal({ kind: "victory" });
       else if (k === "?") setModal({ kind: "help" });
       else if (u && k === "f") { if (orderFound(c, u.id)) { bump(); nextUnit(); } else say("Can't found a settlement here."); }
       else if (u && k === "a") { setAuto(c, u.id, true); bump(); nextUnit(u.id); }
@@ -269,7 +280,10 @@ export function App() {
         <span className="stat"><span className="label">Settlements</span><span className="num">{mine.length}</span></span>
         <span className="spacer" />
         <button onClick={() => setModal({ kind: "charter" })}>Charter (C)</button>
-        <button onClick={() => setModal({ kind: "factions" })}>Factions (D)</button>
+        <button onClick={() => setModal({ kind: "factions" })}>Diplomacy (D){ctx.state.offers.some((o) => o.to === me.id) ? <span className="bad"> !</span> : null}</button>
+        <button onClick={() => setModal({ kind: "assembly" })}>Assembly (V){ctx.state.assembly.pending && !ctx.state.assembly.pending.votes[me.id] ? <span className="bad"> !</span> : null}</button>
+        <button onClick={() => setModal({ kind: "workshop" })}>Workshop (W)</button>
+        <button onClick={() => setModal({ kind: "victory" })}>Victory (G)</button>
         <button onClick={() => setModal({ kind: "log" })}>Log (L)</button>
         <button onClick={downloadSave} title="Download a save file. The game also autosaves in this browser every turn.">Save</button>
         <button onClick={() => { if (confirm("Leave this game? It stays autosaved in this browser.")) { ctxRef.current = null; setModal(null); bump(); } }}>Menu</button>
@@ -373,7 +387,10 @@ export function App() {
       })()}
       {modal?.kind === "research" && <ResearchScreen ctx={ctx} me={me} labsPerTurn={labsPerTurn} bump={bump} close={closeModal} />}
       {modal?.kind === "charter" && <CharterScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} />}
-      {modal?.kind === "factions" && <FactionsScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
+      {modal?.kind === "factions" && <DiplomacyScreen ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
+      {modal?.kind === "assembly" && <AssemblyScreen ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
+      {modal?.kind === "workshop" && <WorkshopScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
+      {modal?.kind === "victory" && <VictoryScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
       {modal?.kind === "log" && <LogScreen ctx={ctx} me={me} close={() => setModal(null)} />}
       {modal?.kind === "end" && <EndScreen ctx={ctx} me={me} close={() => setModal(null)} newGame={() => { ctxRef.current = null; setModal(null); bump(); }} />}
       {modal?.kind === "help" && <HelpScreen close={() => setModal(null)} />}
@@ -392,7 +409,9 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
     : kind === "shapers" ? "Terraforms the tile it stands on. Move it onto a tile in your territory, then pick a job below."
     : u.role === "scout" ? "Explores. Move it into the dark, or automate it to hunt for supply caches and ruins."
     : kind === "combat" ? "Fights and keeps order. Move into an enemy to attack. In a settlement it defends and calms one Restless citizen."
+    : kind === "intrusion" ? "Covert team. Move it next to a rival settlement to see what it can do there, with the odds."
     : "";
+  const intrusion = own && isIntrusionTeam(ctx, u) ? intrusionTargets(ctx, me, u) : [];
   const act = (key: string, label: string, text: string, on: () => void, primary = false) => (
     <div className={`card selectable ${primary ? "active" : ""}`} style={{ padding: "3px 8px", marginTop: 3 }} onClick={on}>
       <span className="num" style={{ color: "var(--accent)", display: "inline-block", width: 44 }}>{key}</span><b>{label}</b>
@@ -419,6 +438,19 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
           {tf.map((o, i) => act(String(i + 1), `${o.name} (${o.turns} turns)`,
             `${IMPROVEMENT_TEXT[o.id] ?? ""} This tile: ${yieldsText(o.before)} to ${yieldsText(o.after)}.${o.stress > 0 ? " Adds Remnant stress." : ""}`,
             () => { if (terraform(ctx, u.id, o.id)) { bump(); next(); } else say("Can't do that here."); }))}
+          {intrusion.map((s) => (
+            <div key={s.id}>
+              <div className="legend" style={{ marginTop: 4 }}>At {s.name} ({ctx.state.factions.find((f) => f.id === s.owner)?.def.name}):</div>
+              {intrusionOptions(ctx, me, u, s).map((o) => (
+                <div key={o.id} className={`card ${o.ok ? "selectable" : "disabled"}`} style={{ padding: "3px 8px", marginTop: 3 }}
+                  onClick={() => { if (!o.ok || u.movesLeft <= 0) return; const r = performIntrusion(ctx, me, u, s.id, o.id); say(r.text); bump(); next(); }}>
+                  <b>{o.name}</b> <span className="num dim">{Math.round(o.odds * 100)}%{o.cost ? `, ${o.cost} Credits` : ""}</span>
+                  <div className="legend">{o.text}{o.reason ? <span className={o.ok ? "" : "bad"}> {o.reason}</span> : null}</div>
+                </div>
+              ))}
+              <div className="legend">Failure loses the team, and half the time they learn who sent it. Success brings the team home a quarter of the time.</div>
+            </div>
+          ))}
           {kind === "shapers" && tf.length === 0 && <div className="legend">Nothing to do on this tile. Move onto a tile in your territory, outside the settlement itself.</div>}
           {act("A", u.auto ? "Stop automation" : "Automate", u.auto ? "Take this unit back under your orders." : "Let the AI run this unit every turn.", () => { setAuto(ctx, u.id, !u.auto); bump(); if (!u.auto) next(); })}
           {act("H", "Hold", "Stay here until you give a new order.", () => { holdUnit(ctx, u.id); bump(); next(); })}
@@ -441,7 +473,8 @@ function HelpScreen({ close }: { close: () => void }) {
     ["N or Tab", "Next unit that needs orders"],
     ["F / A / H / Space", "Found, automate, hold, skip the selected unit"],
     ["B", "Open the selected settlement"],
-    ["R / C / D / L", "Research, charter, factions, log"],
+    ["R / C / D / L", "Research, charter, diplomacy, log"],
+    ["V / W / G", "Assembly, workshop, victory paths"],
     ["Esc", "Close a screen or deselect"],
   ];
   return (
@@ -451,7 +484,7 @@ function HelpScreen({ close }: { close: () => void }) {
         <h2>Controls</h2>
         <table><tbody>{rows.map(([k, v]) => <tr key={k}><td className="num" style={{ whiteSpace: "nowrap" }}>{k}</td><td>{v}</td></tr>)}</tbody></table>
         <h3>Map key</h3>
-        <p className="dim">Letters on units: S settler, T shapers, E explorer, D defender, A attacker, R Remnant swarm. Number on a settlement is its size; a red dot means it has nothing to build. Cyan-violet glass is Remnant lattice. Diamonds in a tile corner are resource bonuses (green nutrients, orange materials, yellow power). ◆ supply cache, ▲ obelisk, ✕ arbiter wreck.</p>
+        <p className="dim">Letters on units: S settler, T shapers, E explorer, D defender, A attacker, I intrusion team, R Remnant swarm. Number on a settlement is its size; a red dot means it has nothing to build. Cyan-violet glass is Remnant lattice. Diamonds in a tile corner are resource bonuses (green nutrients, orange materials, yellow power). ◆ supply cache, ▲ obelisk, ✕ arbiter wreck.</p>
         <p className="dim">The game autosaves in this browser after every turn. Use Save to download a file you can load from the start screen.</p>
       </div>
     </div>

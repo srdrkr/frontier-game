@@ -1,4 +1,4 @@
-# Engine status (phase 2)
+# Engine status
 
 AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 seconds.
 
@@ -18,11 +18,19 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 - Simple AI: charter choice by faction weights, sliders, builds, settling, terraforming, garrisons, Remnant hunting, war and truce.
 - Faction specials wired: Constitution, Scaling Policy, Iterative Deployment, First to Market, Self-Play, Open Weights, Network, Model Hub, Fine-Tune, Launch Cadence, Hardcore, Lean Build.
 
+- Diplomacy (phase 5, `diplomacy.ts`): relation states, Mood with reasons and memory, Standing, Strength, treachery and notice, trade income, deals (truce, treaty, pact, tech and credit trades, gifts, demands, joint war, submission), AI diplomacy and offers to the human. Microsoft's Partnership and Enterprise and Anthropic's Constitution use it.
+- Assembly (`assembly.ts`): founding, sessions, population votes, Chair, Supreme Chair (Mandate), the other proposals, AI voting and calling.
+- Victory (`victory.ts`): Dominion (elimination or submission), Market (Compute Corner), Convergence, Mandate, shared victory for Pact partners, time.
+- Intrusion (`intrusion.ts`) and the workshop (`workshop.ts`).
+
+## Victory mix (phase 5 sims)
+
+16 games, Standard map, 500-turn limit, seeds 1000 to 1015: Convergence 8, Market 4, Score 3, Mandate 1, Dominion 0. Market price scale is 1.0 (rules.victory.marketPriceScale). At 0.35 Market won 14 of 16. Pacts need Warm mood and a 20-turn Treaty; with looser pacts, Mandate won 9 of 16 through shared-victory blocs.
+
 ## Stubbed or missing (later phases)
 
-- Diplomacy beyond war and truce (treaties, pacts, trade income, moods, standing): phase 5. Microsoft's Partnership and Enterprise depend on it.
-- Intrusion teams, the Assembly, Mandate and Market victories: phase 5.
-- Sea and air AI, transports, artillery, air refuel rules, zone of control: phase 5.
+- Sea and air AI, transports, artillery, air refuel rules, zone of control. Dominion needs cross-water invasion, so the AI almost never wins by it yet.
+- Atrocities (the ban proposals only flip a flag).
 - Climate (warming, sea level): phase 5.
 - Two Chairs, Indexed World (fog of war exists for the human player only), sell Cores, settlement cap, convergence-only: phase 6.
 

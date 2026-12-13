@@ -31,11 +31,19 @@ Press `?` in the game for the controls.
 
 Carried forward from the playtest: the map and menus need to be more visually distinct, and outcomes should be visible everywhere (phases 5 to 7).
 
+## Phase 5 additions
+
+- Diplomacy (D): Contact, Truce, Treaty, Pact, Vendetta and Submission. Each faction shows its Mood toward you with the reasons behind it (charter, borders, Standing, gifts, wars, betrayals), how strong you look to them, and trade income. Every proposal shows whether they'd accept and why before you send it. Offers and demands from AIs open the screen at the start of your turn.
+- Treaties give trade income (shown in each settlement's Power). Pacts double it, share vision and tiles, and share victory. Breaking a Treaty or Pact without a turn's notice is treachery and costs Standing with everyone.
+- Assembly (V): votes by population, Chair election, Supreme Chair (Mandate victory), Free Trade, sharing the Arbiter core, sea level and atrocity-ban proposals. A session shows a live forecast of every faction's vote and why. AI-called sessions wait a turn for your vote.
+- Workshop (W): build designs from unlocked parts with live attack, defense, moves and cost; name them; retire old ones.
+- Intrusion teams: move next to a rival settlement and the unit panel lists each action with its odds and cost.
+- Victory (G): progress on Dominion, Mandate, Market and Convergence, and the button to begin the Compute Corner.
+
 ## Missing until later phases
 
-- Unit workshop: designs are generated from your best parts each turn (phase 5 adds the designer).
-- Diplomacy beyond war and truce, intrusion teams, the Assembly, Mandate and Market victories (phase 5).
-- Sea and air AI and transports (phase 5). You can build sea and air units, but the AI doesn't use them yet.
+- Sea and air AI and transports. You can build sea and air units, but the AI doesn't use them yet. In sims the AI rarely wins by Dominion because it can't invade across water.
+- Atrocities (lattice warheads, compliance implants) aren't in yet, so the atrocity ban proposals have no effect beyond the flag.
 - Leader dialogue and tech passages (phase 6). Art and sound (phases 7 and 8): the map is flat colored tiles and letters.
 - Manual tile assignment and specialist choice: the governor works tiles for you.
 
