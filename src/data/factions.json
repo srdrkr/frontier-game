@@ -23,7 +23,6 @@
    "sigil": "sigil_anthropic",
    "ratings": {
     "coordination": 2,
-    "research": 1,
     "security": 1,
     "industry": -1,
     "growth": -1
@@ -319,7 +318,9 @@
    "ratings": {
     "accord": 2,
     "research": 1,
-    "resolve": -1
+    "growth": 1,
+    "resolve": -1,
+    "revenue": -1
    },
    "specials": [
     {
@@ -371,7 +372,7 @@
    "sigil": "sigil_xai",
    "ratings": {
     "industry": 2,
-    "logistics": 1,
+    "research": 1,
     "coordination": -1
    },
    "specials": [

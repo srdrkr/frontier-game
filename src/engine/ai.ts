@@ -307,7 +307,7 @@ function diplomacy(ctx: Ctx, f: FactionState) {
     if (!c.alive) continue;
     const close = ctx.state.settlements.some((s) => s.owner === c.id && mine.some((m) => dist(map, m.x, m.y, s.x, s.y) <= 12));
     const hated = Object.values(c.charter).includes(f.def.hated);
-    const odds = (goalWeight(f, "conquer") - 2) * 0.006 + (hated ? 0.006 : 0);
+    const odds = (goalWeight(f, "conquer") - 2) * 0.004 + (hated ? 0.004 : 0);
     if (close && strength(f) > strength(c) * 1.4 && rng.chance(Math.max(0, odds))) {
       f.atWar.push(c.id);
       c.atWar.push(f.id);
