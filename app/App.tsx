@@ -19,7 +19,7 @@ import { SettlementScreen } from "./SettlementScreen";
 import { ResearchScreen } from "./ResearchScreen";
 import { CharterScreen } from "./CharterScreen";
 import { EndScreen, FactionsScreen, LogScreen, NewGameScreen, type NewGameChoice } from "./OtherScreens";
-import { itemName, terrainName, year } from "./describe";
+import { IMPROVEMENT_TEXT, itemName, terrainName, year, yieldsText } from "./describe";
 
 const SAVE_KEY = "frontier-intelligence-save";
 
@@ -38,6 +38,11 @@ export function App() {
   const [selTile, setSelTile] = useState<{ x: number; y: number } | null>(null);
   const [hoverTile, setHoverTile] = useState<Tile | null>(null);
   const [modal, setModal] = useState<Modal>(null);
+  // Screens to show one after another after a turn (finished builds, then research).
+  const [modalQueue, setModalQueue] = useState<Modal[]>([]);
+  const closeModal = useCallback(() => {
+    setModalQueue((q) => { setModal(q[0] ?? null); return q.slice(1); });
+  }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
@@ -124,7 +129,14 @@ export function App() {
       bump();
       if (c.state.over) { setModal({ kind: "end" }); return; }
       if (!f.alive) { say("Your faction has been eliminated."); return; }
-      if (!f.researching && !f.blind && !f.goal) setModal({ kind: "research" });
+      // Settlements that finished something and have nothing next, then research if it's idle.
+      const finished = new Set(c.state.log.slice(start).filter((e) => e.faction === f.id && (e.kind === "build" || e.kind === "found" || e.kind === "landmark")).map((e) => e.text));
+      const idleNow = c.state.settlements.filter((s) => s.owner === f.id && s.build.kind === "stockpile" && !s.autoBuild && !s.queue?.length && [...finished].some((t) => t.startsWith(`${s.name} `) || t.endsWith(` at ${s.name}`) || t.endsWith(` founded ${s.name}`)));
+      const queue: Modal[] = idleNow.map((s) => ({ kind: "settlement", id: s.id }));
+      if (!f.researching && !f.blind && !f.goal) queue.push({ kind: "research" });
+      if (idleNow.length) say(`${idleNow.map((s) => s.name).join(", ")} finished ${idleNow.length === 1 ? "its build" : "their builds"}. Pick what to build next.`);
+      setModal(queue[0] ?? null);
+      setModalQueue(queue.slice(1));
       const list = idleUnits(c, f);
       if (list.length) selectUnit(list[0]!, true);
       else setSelUnit(null);
@@ -140,7 +152,7 @@ export function App() {
       const f = humanFaction(c)!;
       const u = selUnit !== null ? c.state.units.find((x) => x.id === selUnit && x.owner === f.id) : undefined;
       const k = e.key;
-      if (k === "Escape") { if (modal) setModal(null); else { setSelUnit(null); setShowSliders(false); } return; }
+      if (k === "Escape") { if (modal) closeModal(); else { setSelUnit(null); setShowSliders(false); } return; }
       if (modal) return;
       const pan = 3 / camera.zoom;
       if (k === "ArrowLeft") setCamera((cm) => ({ ...cm, cx: cm.cx - pan }));
@@ -160,6 +172,11 @@ export function App() {
       else if (u && k === "a") { setAuto(c, u.id, true); bump(); nextUnit(u.id); }
       else if (u && k === "h") { holdUnit(c, u.id); bump(); nextUnit(u.id); }
       else if (u && k === " ") { e.preventDefault(); setSkipped((s) => new Set(s).add(u.id)); nextUnit(u.id); }
+      else if (u && /^[1-9]$/.test(k)) {
+        const o = terraformOptions(c, u.id)[Number(k) - 1];
+        if (o && terraform(c, u.id, o.id)) { bump(); nextUnit(u.id); }
+      }
+      else if (u && (k === "Delete" || k === "Backspace")) { if (confirm(`Disband ${u.design.name}?`)) { disband(c, u.id); bump(); nextUnit(); } }
       else if (k === "b" && selTile) {
         const t = tileAt(c.state.map, selTile.x, selTile.y);
         const s = t?.settlement != null ? c.state.settlements.find((x) => x.id === t.settlement && x.owner === f.id) : undefined;
@@ -211,6 +228,8 @@ export function App() {
       return;
     }
     setSelTile({ x: t.x, y: t.y });
+    const ownSettlement = t.settlement != null ? ctx.state.settlements.find((x) => x.id === t.settlement && x.owner === me.id) : undefined;
+    if (ownSettlement && !sameTile) { setSelUnit(null); setModal({ kind: "settlement", id: ownSettlement.id }); return; }
     if (ownHere.length) {
       const i = sameTile ? ownHere.findIndex((u) => u.id === sel!.id) : -1;
       const pick = sameTile ? ownHere[(i + 1) % ownHere.length]! : ownHere.find((u) => u.movesLeft > 0 && !u.task) ?? ownHere[0]!;
@@ -279,6 +298,25 @@ export function App() {
           </div>
         </div>
 
+        {(() => {
+          const idleS = mine.filter((s) => s.build.kind === "stockpile" && !s.autoBuild && !s.queue?.length);
+          return idleS.length ? (
+            <div className="section">
+              <div className="bad" style={{ marginBottom: 4 }}>Settlements with nothing to build</div>
+              {idleS.map((s) => <div key={s.id} className="card selectable" style={{ padding: "2px 6px", marginTop: 2 }} onClick={() => { centerOn(s.x, s.y); setSelTile({ x: s.x, y: s.y }); setModal({ kind: "settlement", id: s.id }); }}>{s.name} <span className="dim num">size {s.size}</span></div>)}
+            </div>
+          ) : null;
+        })()}
+        {!unit && tile && ctx.state.units.some((u) => u.x === tile.x && u.y === tile.y && u.owner === me.id) && (
+          <div className="section">
+            <div className="legend">Your units here (click to select)</div>
+            {ctx.state.units.filter((u) => u.x === tile.x && u.y === tile.y && u.owner === me.id).map((u) => (
+              <div key={u.id} className="card selectable" style={{ padding: "2px 6px", marginTop: 2 }} onClick={() => setSelUnit(u.id)}>
+                <span className="num">[{unitLetter(ctx, u)}]</span> {u.design.name} <span className="dim num">{u.movesLeft > 0 ? `${u.movesLeft / 3} mv` : "done"}{u.auto ? " auto" : ""}</span>
+              </div>
+            ))}
+          </div>
+        )}
         {unit && (
           <div className="section">
             <UnitPanel ctx={ctx} me={me} u={unit} levels={levels} bump={bump} say={say} next={() => nextUnit(unit.id)}
@@ -331,9 +369,9 @@ export function App() {
 
       {modal?.kind === "settlement" && (() => {
         const s = ctx.state.settlements.find((x) => x.id === modal.id && x.owner === me.id);
-        return s ? <SettlementScreen ctx={ctx} me={me} s={s} bump={bump} close={() => setModal(null)} /> : null;
+        return s ? <SettlementScreen ctx={ctx} me={me} s={s} bump={bump} close={closeModal} /> : null;
       })()}
-      {modal?.kind === "research" && <ResearchScreen ctx={ctx} me={me} labsPerTurn={labsPerTurn} bump={bump} close={() => setModal(null)} />}
+      {modal?.kind === "research" && <ResearchScreen ctx={ctx} me={me} labsPerTurn={labsPerTurn} bump={bump} close={closeModal} />}
       {modal?.kind === "charter" && <CharterScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} />}
       {modal?.kind === "factions" && <FactionsScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
       {modal?.kind === "log" && <LogScreen ctx={ctx} me={me} close={() => setModal(null)} />}
@@ -348,33 +386,45 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
   const p = parts(ctx, u.design);
   const owner = u.owner === "remnant" ? "The Remnant" : ctx.state.factions.find((f) => f.id === u.owner)?.def.name;
   const tf = own ? terraformOptions(ctx, u.id) : [];
-  const status = u.auto ? "Automated" : u.task?.kind === "terraform" ? `Terraforming, ${u.task.turnsLeft} turns left` : u.task?.kind === "goto" ? `Moving to ${u.task.x},${u.task.y}` : u.task?.kind === "garrison" ? "Holding" : u.movesLeft > 0 ? "Ready" : "Done this turn";
+  const kind = p.payload.kind;
+  const status = u.auto ? "Automated: the AI is running this unit" : u.task?.kind === "terraform" ? `Terraforming, ${u.task.turnsLeft} turns left` : u.task?.kind === "goto" ? `Moving to ${u.task.x},${u.task.y}` : u.task?.kind === "garrison" ? "Holding position" : u.movesLeft > 0 ? "Waiting for orders" : "Done this turn";
+  const role = kind === "settler" ? "Founds a new settlement where it stands. Built from a settlement's citizens."
+    : kind === "shapers" ? "Terraforms the tile it stands on. Move it onto a tile in your territory, then pick a job below."
+    : u.role === "scout" ? "Explores. Move it into the dark, or automate it to hunt for supply caches and ruins."
+    : kind === "combat" ? "Fights and keeps order. Move into an enemy to attack. In a settlement it defends and calms one Restless citizen."
+    : "";
+  const act = (key: string, label: string, text: string, on: () => void, primary = false) => (
+    <div className={`card selectable ${primary ? "active" : ""}`} style={{ padding: "3px 8px", marginTop: 3 }} onClick={on}>
+      <span className="num" style={{ color: "var(--accent)", display: "inline-block", width: 44 }}>{key}</span><b>{label}</b>
+      <div className="legend" style={{ marginLeft: 44 }}>{text}</div>
+    </div>
+  );
   return (
     <div>
       <b>{u.design.name}</b> <span className="dim">{owner}</span>
+      {own && role && <div className="legend" style={{ marginTop: 2 }}>{role}</div>}
       <div className="kv num" style={{ marginTop: 4 }}>
         <span>Attack / defense</span><span>{String(attackValue(ctx, u.design))} / {String(defenseValue(ctx, u.design))}</span>
         <span>Moves</span><span>{(u.movesLeft / 3).toFixed(u.movesLeft % 3 ? 1 : 0)} / {unitMoves(ctx, u) / 3}</span>
         <span>Health</span><span>{u.health} / {u.maxHealth}</span>
         <span>Rank</span><span>{levels[u.experience] ?? u.experience}</span>
-        <span>Parts</span><span style={{ fontFamily: "var(--sans)" }}>{p.frame.name}, {p.payload.name}, {p.shielding.name}, {p.core.name}{p.modules.length ? `, ${p.modules.map((m) => m.name).join(", ")}` : ""}</span>
       </div>
-      {own && <div className="dim" style={{ marginTop: 4 }}>{status}</div>}
+      {own && <div style={{ marginTop: 4, color: u.movesLeft > 0 && !u.task && !u.auto ? "var(--accent)" : "var(--dim)" }}>{status}</div>}
       {own && (
-        <div className="actions">
-          {canFoundHere(ctx, u.id) && <button className="primary" onClick={() => { orderFound(ctx, u.id); bump(); next(); }}>Found settlement (F)</button>}
-          <button onClick={() => { setAuto(ctx, u.id, !u.auto); bump(); if (!u.auto) next(); }}>{u.auto ? "Stop automation" : "Automate (A)"}</button>
-          <button onClick={() => { holdUnit(ctx, u.id); bump(); next(); }}>Hold (H)</button>
-          <button onClick={skip}>Skip (Space)</button>
-          <button onClick={() => { if (confirm(`Disband ${u.design.name}?`)) { disband(ctx, u.id); bump(); next(); } }}>Disband</button>
-        </div>
-      )}
-      {own && tf.length > 0 && (
         <>
-          <h3>Terraform here</h3>
-          <div className="actions">
-            {tf.map((o) => <button key={o.id} className="small" onClick={() => { if (terraform(ctx, u.id, o.id)) { bump(); next(); } else say("Can't do that here."); }}>{o.name} <span className="dim num">{o.turns}t</span></button>)}
-          </div>
+          <h3>Orders</h3>
+          {kind === "settler" && (canFoundHere(ctx, u.id)
+            ? act("F", "Found settlement", "Start a new settlement on this tile.", () => { orderFound(ctx, u.id); bump(); next(); }, true)
+            : <div className="legend">Can't found here: too close to another settlement, or not your land. Move at least 3 tiles from other settlements.</div>)}
+          {tf.map((o, i) => act(String(i + 1), `${o.name} (${o.turns} turns)`,
+            `${IMPROVEMENT_TEXT[o.id] ?? ""} This tile: ${yieldsText(o.before)} to ${yieldsText(o.after)}.${o.stress > 0 ? " Adds Remnant stress." : ""}`,
+            () => { if (terraform(ctx, u.id, o.id)) { bump(); next(); } else say("Can't do that here."); }))}
+          {kind === "shapers" && tf.length === 0 && <div className="legend">Nothing to do on this tile. Move onto a tile in your territory, outside the settlement itself.</div>}
+          {act("A", u.auto ? "Stop automation" : "Automate", u.auto ? "Take this unit back under your orders." : "Let the AI run this unit every turn.", () => { setAuto(ctx, u.id, !u.auto); bump(); if (!u.auto) next(); })}
+          {act("H", "Hold", "Stay here until you give a new order.", () => { holdUnit(ctx, u.id); bump(); next(); })}
+          {act("Space", "Skip", "Leave it for this turn.", skip)}
+          {act("Del", "Disband", "Remove the unit and stop paying its upkeep.", () => { if (confirm(`Disband ${u.design.name}?`)) { disband(ctx, u.id); bump(); next(); } })}
+          <div className="legend" style={{ marginTop: 4 }}>Move: click a tile. Attack: click an enemy next to you.</div>
         </>
       )}
     </div>

@@ -22,6 +22,15 @@ The game autosaves in the browser after every turn ("Continue saved game" on the
 
 Press `?` in the game for the controls.
 
+## Playtest 1 changes
+
+- A settlement that finishes its build with nothing queued now opens on its own next turn, with a notice. The side panel lists every settlement with nothing to build.
+- One click on your settlement opens it. Units on its tile are listed in the side panel.
+- Unit orders are a menu with hotkeys and a plain description of each. Terraform jobs show what they do and the tile's yields before and after (keys 1 to 9).
+- Build options, facilities, research unlocks and terraforms show what they do in text, not only on hover.
+
+Carried forward from the playtest: the map and menus need to be more visually distinct, and outcomes should be visible everywhere (phases 5 to 7).
+
 ## Missing until later phases
 
 - Unit workshop: designs are generated from your best parts each turn (phase 5 adds the designer).

@@ -49,7 +49,7 @@ export function ResearchScreen({ ctx, me, labsPerTurn, bump, close }: Props) {
               <b>{t.name}</b> <span className="dim num" style={{ float: "right" }}>{techCost(ctx, me, t.id)}</span>
               <div className="legend">{flavor(t)}, tier {t.tier}</div>
               <div style={{ marginTop: 4 }}>
-                {t.unlocks.map((u) => { const i = unlockInfo(d, u); return <div key={u} title={i.text}><span className="tag">{i.kind}</span>{i.name}</div>; })}
+                {t.unlocks.map((u) => { const i = unlockInfo(d, u); return <div key={u} style={{ marginBottom: 3 }}><span className="tag">{i.kind}</span>{i.name}{i.text && <div className="legend" style={{ marginLeft: 4 }}>{i.text}</div>}</div>; })}
               </div>
             </div>
           ))}

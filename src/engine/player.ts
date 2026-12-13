@@ -3,7 +3,7 @@
  * so a headless playtest can drive a game through exactly the same surface.
  */
 import type { CharterCategory } from "../../spec/schema";
-import { canFoundAt, found, improvementOptions, moveToward, resetMoves, terraformTurns, workTerraform } from "./actions";
+import { applyImprovement, canFoundAt, found, improvementOptions, moveToward, resetMoves, terraformTurns, workTerraform } from "./actions";
 import { chooseBuild, runMilitary, runScout, runSettler, runShapers, updateDesigns } from "./ai";
 import { findPath } from "./movement";
 import { refreshRatings } from "./ratings";
@@ -11,6 +11,7 @@ import { clampSliders, nextTowardGoal, setCharter, sliderCap, availableTechs } f
 import { buildCost, previewReport, rushBuy, rushCost } from "./settlement";
 import { BuildItem, Ctx, FactionState, log, neighbors, Settlement, Tile, tileAt, Unit } from "./state";
 import { available } from "./units";
+import { tileYield } from "./yields";
 
 export const SIGHT = 2;
 
@@ -136,12 +137,38 @@ export function orderFound(ctx: Ctx, unitId: number): boolean {
   return ok;
 }
 
-export function terraformOptions(ctx: Ctx, unitId: number): { id: string; name: string; turns: number }[] {
+export interface TerraformOption {
+  id: string;
+  name: string;
+  turns: number;
+  /** Yields of this tile now and after the work, for the settlement that would work it (if any). */
+  before: { nutrients: number; materials: number; power: number };
+  after: { nutrients: number; materials: number; power: number };
+  stress: number;
+}
+
+export function terraformOptions(ctx: Ctx, unitId: number): TerraformOption[] {
   const o = ownUnit(ctx, unitId);
   if (!o || payloadKind(ctx, o.u) !== "shapers") return [];
   const t = tileAt(ctx.state.map, o.u.x, o.u.y)!;
-  if (t.owner && t.owner !== o.f.id) return [];
-  return improvementOptions(ctx, o.f, t).map((id) => ({ id, name: ctx.data.improvements.find((i) => i.id === id)?.name ?? id, turns: terraformTurns(ctx, o.f, o.u, id) }));
+  if ((t.owner && t.owner !== o.f.id) || t.settlement !== null) return [];
+  const s = (t.workedBy !== null ? ctx.state.settlements.find((x) => x.id === t.workedBy) : undefined)
+    ?? ctx.state.settlements.find((x) => x.owner === o.f.id && x.x === t.x && x.y === t.y) ?? null;
+  const before = tileYield(ctx, o.f, t, s);
+  return improvementOptions(ctx, o.f, t).map((id) => {
+    const imp = ctx.data.improvements.find((i) => i.id === id)!;
+    // Work on a copy so the preview never touches the map (a condenser's effect on neighbors isn't shown here).
+    const copy: Tile = { ...t, improvements: [...t.improvements] };
+    if (id === "imp_condenser") copy.improvements.push(id);
+    else applyImprovement(ctx, copy, id);
+    const after = tileYield(ctx, o.f, copy, s);
+    return {
+      id, name: imp.name, turns: terraformTurns(ctx, o.f, o.u, id),
+      before: { nutrients: before.nutrients, materials: before.materials, power: before.power },
+      after: { nutrients: after.nutrients, materials: after.materials, power: after.power },
+      stress: imp.stressWeight,
+    };
+  });
 }
 
 export function terraform(ctx: Ctx, unitId: number, impId: string): boolean {
@@ -202,7 +229,7 @@ export function buildOptions(ctx: Ctx, sid: number): BuildOption[] {
   if (!o) return [];
   const { s, f } = o;
   const out: BuildOption[] = [];
-  const designs = f.designs.filter((d) => [d.frame, d.payload, d.shielding, d.core, ...d.modules].every((p) => available(ctx, f, p)));
+  const designs = f.designs.filter((d, i) => f.designs.findIndex((x) => x.id === d.id) === i && [d.frame, d.payload, d.shielding, d.core, ...d.modules].every((p) => available(ctx, f, p)));
   for (const d of designs) {
     const item: BuildItem = { kind: "unit", design: d };
     out.push({ item, name: d.name, cost: buildCost(ctx, f, s, item), group: "unit" });

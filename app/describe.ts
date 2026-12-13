@@ -41,7 +41,20 @@ const hookText: Record<string, string> = {
   airstrip: "Air units can land and refuel",
   sensor: "Sees further, defense bonus nearby",
   keystoneArray: "Part of the Keystone",
+  gate: "Units move between your Gates in one step",
+  backbone: "+1 Labs per trade link and per Data Node",
+  fabricator: "Units fully repair in settlements; upgrades cost half",
+  keystonePrelude: "Starts the Convergence. The Remnant becomes three times as active",
+  stopStrikes: "Intercepts strike drones",
+  landmarkLocal: "Only in the settlement that builds it",
+  intrusionTeamLevels: "Intrusion teams from here are 2 levels stronger",
+  localIntrusionCost: "Rival intrusion here costs double",
+  immuneToIntrusion: "Immune to intrusion",
+  intrusionSuccess: "Intrusion succeeds twice as often",
+  orbitalHalfCost: "Orbitals cost half",
 };
+
+const WHEN: Record<string, string> = { vsLand: "against land attacks", vsSea: "against sea attacks", vsAir: "against air attacks" };
 
 export function describeEffect(data: GameData, e: Effect): string {
   switch (e.kind) {
@@ -77,11 +90,13 @@ export function describeEffect(data: GameData, e: Effect): string {
     case "terraformSpeedPercent": return `${sign(e.percent)}% terraform speed`;
     case "movementBonus": return `${sign(e.amount)} moves (${e.domain})`;
     case "latticeMoveCost": return "Moves through lattice freely";
-    case "combatPercent": return `${sign(e.percent)}% combat (${e.when})`;
+    case "combatPercent": return `${sign(e.percent)}% defense ${WHEN[e.when] ?? `(${e.when})`}`;
     case "ruleHook": {
       if (e.hook === "tileYield" || e.hook === "tileYieldFixed")
         return Object.entries(e.params ?? {}).filter(([, v]) => v).map(([k, v]) => `${e.hook === "tileYieldFixed" ? "" : "+"}${v} ${cap(k)}`).join(", ") + (e.hook === "tileYieldFixed" ? " (fixed)" : "");
       if (e.hook === "needs") return "";
+      if (e.hook === "ratingDelta") return `${sign(Number(e.params?.amount ?? 0))} ${cap(String(e.params?.rating ?? "rating"))}`;
+      if (e.hook === "orbitalYield") return `+1 ${cap(String(e.params?.yield ?? "yield"))} in every settlement, up to its size`;
       return hookText[e.hook] ?? cap(e.hook.replace(/([A-Z])/g, " $1").toLowerCase());
     }
   }
@@ -107,15 +122,26 @@ export function unlockInfo(data: GameData, id: string): { name: string; kind: st
   const fac = find(data.facilities); if (fac) return { name: fac.name, kind: "Facility", text: describeEffects(data, fac.effects) };
   const lm = find(data.landmarks); if (lm) return { name: lm.name, kind: "Landmark", text: describeEffects(data, lm.effects) };
   const orb = find(data.orbitals); if (orb) return { name: orb.name, kind: "Orbital", text: describeEffects(data, orb.effects) };
-  const imp = find(data.improvements); if (imp) return { name: imp.name, kind: "Terraform", text: describeEffects(data, imp.effects) };
+  const imp = find(data.improvements); if (imp) return { name: imp.name, kind: "Terraform", text: IMPROVEMENT_TEXT[imp.id] ?? describeEffects(data, imp.effects) };
   const fr = find(data.frames); if (fr) return { name: fr.name, kind: "Frame", text: `${fr.domain}, ${fr.moves} move${fr.moves === 1 ? "" : "s"}` };
   const pay = find(data.payloads); if (pay) return { name: pay.name, kind: "Payload", text: pay.attack !== null && pay.attack !== undefined ? `attack ${pay.attack}` : pay.kind };
   const sh = find(data.shielding); if (sh) return { name: sh.name, kind: "Shielding", text: `defense ${sh.defense}` };
   const co = find(data.cores); if (co) return { name: co.name, kind: "Core", text: `level ${co.level}` };
   const mo = find(data.modules); if (mo) return { name: mo.name, kind: "Module", text: describeEffects(data, mo.effects) };
   const ch = find(data.charter); if (ch) return { name: ch.name, kind: "Charter", text: Object.entries(ch.ratings).map(([k, v]) => `${cap(k)} ${sign(v ?? 0)}`).join(", ") };
-  const nice = id.replace(/^rule_/, "").replace(/_/g, " ");
-  return { name: cap(nice), kind: "Rule", text: "" };
+  const sp = data.specialists.find((x) => x.id === id);
+  if (sp) return { name: sp.name, kind: "Specialist", text: [sp.credits && `+${sp.credits} Credits`, sp.labs && `+${sp.labs} Labs`, sp.morale && `+${sp.morale} Morale`].filter(Boolean).join(", ") };
+  const RULES: Record<string, [string, string]> = {
+    rule_yield_cap_nutrients: ["Nutrient ceiling lifted", "Tiles can produce more than 2 Nutrients"],
+    rule_yield_cap_materials: ["Materials ceiling lifted", "Tiles can produce more than 2 Materials"],
+    rule_yield_cap_power: ["Power ceiling lifted", "Tiles can produce more than 2 Power"],
+    rule_sea_settlement: ["Sea settlements", "Settlers can found settlements on the sea"],
+    rule_second_module: ["Second module", "Unit designs can carry two modules"],
+    rule_assembly: ["The Assembly", "Lets you call the Assembly (arrives in phase 5)"],
+  };
+  if (RULES[id]) return { name: RULES[id]![0], kind: "Rule", text: RULES[id]![1] };
+  if (id.startsWith("prop_")) return { name: cap(id.slice(5).replace(/_/g, " ")), kind: "Assembly vote", text: "A proposal you can put to the Assembly (phase 5)" };
+  return { name: cap(id.replace(/^rule_/, "").replace(/_/g, " ")), kind: "Rule", text: "" };
 }
 
 export function terrainName(t: Tile): string {
@@ -126,3 +152,31 @@ export function terrainName(t: Tile): string {
 }
 
 export const year = (ctx: Ctx) => ctx.data.rules.game.startYear + ctx.state.turn - 1;
+
+/** Plain-language outcome of each terraform, shown next to the yield change. */
+export const IMPROVEMENT_TEXT: Record<string, string> = {
+  imp_road: "Units move three tiles per move along roads. Link your settlements with them.",
+  imp_rail: "Units move along rails for free.",
+  imp_farm: "+1 Nutrients. More Nutrients means faster growth.",
+  imp_enricher: "+1 more Nutrients on a farmed tile.",
+  imp_mine: "More Materials, best on rugged ground. Materials build things.",
+  imp_collector: "More Power, best on high ground. Power becomes Credits, Labs and Morale.",
+  imp_tide_array: "+3 Power from the sea.",
+  imp_kelp_bed: "+2 Nutrients from the sea.",
+  imp_sea_platform: "+1 Materials from the sea.",
+  imp_grove: "Plants a grove: modest balanced yields and no Remnant stress.",
+  imp_condenser: "Raises rainfall on the eight tiles around it, so they grow more Nutrients.",
+  imp_reflector: "Adds Power to collectors next to it.",
+  imp_deep_tap: "Drills deep: a fixed 6 Materials and 6 Power, no Nutrients.",
+  imp_spring: "Creates a river here: more Power and faster growth nearby.",
+  imp_raise_land: "Raises the land one step. Higher land gives more Power, less rain.",
+  imp_lower_land: "Lowers the land one step.",
+  imp_level: "Makes the ground one step less rugged: easier to farm and to cross.",
+  imp_clear_lattice: "Removes Remnant lattice so the tile can be farmed or mined.",
+  imp_plant_lattice: "Grows Remnant lattice: slows enemies, and yields Power once your Accord is high.",
+  imp_bunker: "Defense bonus for units here.",
+  imp_airstrip: "Air units can land and refuel here.",
+  imp_sensor: "Reveals the area around it and helps defense nearby.",
+};
+
+export const yieldsText = (y: { nutrients: number; materials: number; power: number }) => `${y.nutrients}n ${y.materials}m ${y.power}p`;

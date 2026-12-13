@@ -80,7 +80,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
             {s.facilities.length === 0 && <div className="dim">None</div>}
             {s.facilities.map((id) => {
               const f = d.facilities.find((x) => x.id === id);
-              return <div key={id} title={describeEffects(d, f?.effects)}>{f?.name ?? id}{f?.upkeep ? <span className="dim num"> ({f.upkeep})</span> : null}</div>;
+              return <div key={id} style={{ marginBottom: 3 }}>{f?.name ?? id}{f?.upkeep ? <span className="dim num"> (upkeep {f.upkeep})</span> : null}<div className="legend">{describeEffects(d, f?.effects)}</div></div>;
             })}
             {s.landmarksHere.map((id) => <div key={id} className="good">{d.landmarks.find((x) => x.id === id)?.name}</div>)}
           </div>
@@ -88,6 +88,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
             <h3>Building</h3>
             <div className="card">
               <b>{itemName(ctx, s.build)}</b>
+              {(() => { const cur = opts.find((o) => JSON.stringify(o.item) === JSON.stringify(s.build)); return cur ? <div className="legend">{tip(cur)}</div> : null; })()}
               {s.build.kind !== "stockpile" && (
                 <>
                   <div className="bar"><div style={{ width: `${Math.min(100, (100 * s.materialBox) / cost)}%` }} /></div>
@@ -123,6 +124,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
                       <div key={g + i} className="card selectable" style={{ padding: "3px 8px", marginTop: 2 }} title={tip(o)} onClick={(e) => pick(o, e)}>
                         <span>{o.name}</span>
                         <span className="dim num" style={{ float: "right" }}>{o.cost ? `${o.cost}m${turns ? ` · ${turns}t` : ""}` : ""}{o.note ? ` · ${o.note}` : ""}</span>
+                        <div className="legend">{tip(o)}</div>
                       </div>
                     );
                   })}
