@@ -164,16 +164,40 @@ export function siteScore(map: GameMap, t: Tile): number {
 }
 
 export function pickStarts(rng: Rng, map: GameMap, count: number, minDistance: number): Tile[] {
+  const mass = landmassSizes(map);
   const land = map.tiles.filter((t) => !isSea(t) && t.cover !== "lattice" && t.y > 2 && t.y < map.height - 3);
   const scored = land.map((t) => ({ t, s: siteScore(map, t) + rng.next() })).sort((a, b) => b.s - a.s);
-  for (let d = minDistance; d >= 4; d--) {
-    const picks: Tile[] = [];
-    for (const { t } of scored) {
-      if (picks.every((p) => dist(map, p.x, p.y, t.x, t.y) >= d)) picks.push(t);
-      if (picks.length === count) return picks;
+  // Prefer landmasses with room for several settlements; relax if the map can't seat everyone.
+  for (const minMass of [80, 40, 0])
+    for (let d = minDistance; d >= 4; d--) {
+      const picks: Tile[] = [];
+      for (const { t } of scored) {
+        if ((mass.get(tileIndex(map, t)) ?? 0) < minMass) continue;
+        if (picks.every((p) => dist(map, p.x, p.y, t.x, t.y) >= d)) picks.push(t);
+        if (picks.length === count) return picks;
+      }
     }
-  }
   throw new Error("map too small for the number of factions");
+}
+
+/** Size of the connected land area (8-way, with wrap) that each land tile belongs to, keyed by tile index. */
+function landmassSizes(map: GameMap): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const start of map.tiles) {
+    const si = tileIndex(map, start);
+    if (isSea(start) || out.has(si)) continue;
+    const members: number[] = [si];
+    out.set(si, 0);
+    for (let i = 0; i < members.length; i++) {
+      const t = map.tiles[members[i]!]!;
+      for (const n of neighbors(map, t.x, t.y)) {
+        const ni = tileIndex(map, n);
+        if (!isSea(n) && !out.has(ni)) { out.set(ni, 0); members.push(ni); }
+      }
+    }
+    for (const m of members) out.set(m, members.length);
+  }
+  return out;
 }
 
 export const tileIndex = (map: GameMap, t: { x: number; y: number }) => t.y * map.width + t.x;

@@ -272,7 +272,7 @@ export interface VictoryRules {
   marketTurns: number;
   marketPriceFormula: Id;
   sharedVictoryDefault: boolean;
-  score: { perCitizen: number; perInspired: number; perTech: number; perLandmark: number; victoryBonus: number };
+  score: { perCitizen: number; perInspired: number; perTech: number; perLandmark: number; victoryBonus: number; /** points per settlement per positive Accord level */ perAccordSettlement?: number };
 }
 export interface GameRules {
   startYear: number;

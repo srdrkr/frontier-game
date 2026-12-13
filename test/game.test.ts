@@ -47,3 +47,24 @@ describe("headless game", () => {
     expect(a.state.settlements.map((s) => s.size)).toEqual(b.state.settlements.map((s) => s.size));
   });
 });
+
+describe("early AI", () => {
+  it("keeps a garrison at home: only the tagged scout explores", () => {
+    const ctx = newGame(data, { seed: 10000, mapSize: "standard" });
+    for (let i = 0; i < 10; i++) runTurn(ctx);
+    for (const f of ctx.state.factions) {
+      const scouts = ctx.state.units.filter((u) => u.owner === f.id && u.role === "scout");
+      expect(scouts.length).toBeLessThanOrEqual(1);
+      const home = ctx.state.settlements.find((s) => s.owner === f.id);
+      if (!home) continue;
+      const guards = ctx.state.units.filter((u) => u.owner === f.id && u.x === home.x && u.y === home.y && u.design.payload !== "pay_settler_module" && u.design.payload !== "pay_shapers_kit");
+      expect(guards.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("founds a second settlement early", () => {
+    const ctx = newGame(data, { seed: 10000, mapSize: "standard" });
+    for (let i = 0; i < 12; i++) runTurn(ctx);
+    for (const f of ctx.state.factions) expect(ctx.state.settlements.filter((s) => s.owner === f.id).length).toBeGreaterThanOrEqual(2);
+  });
+});

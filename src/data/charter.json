@@ -31,7 +31,8 @@
   "ratings": {
    "coordination": 2,
    "growth": 2,
-   "logistics": -2
+   "logistics": -2,
+   "order": -1
   },
   "extra": [
    {

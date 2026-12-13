@@ -195,35 +195,35 @@
    "id": "pay_settler_module",
    "name": "Settler module",
    "attack": null,
-   "cost": 10,
+   "cost": 3,
    "kind": "settler"
   },
   {
    "id": "pay_shapers_kit",
    "name": "Shapers kit",
    "attack": null,
-   "cost": 6,
+   "cost": 2,
    "kind": "shapers"
   },
   {
    "id": "pay_transport_bay",
    "name": "Transport bay",
    "attack": null,
-   "cost": 4,
+   "cost": 2,
    "kind": "transport"
   },
   {
    "id": "pay_convoy_hold",
    "name": "Convoy hold",
    "attack": null,
-   "cost": 8,
+   "cost": 3,
    "kind": "convoy"
   },
   {
    "id": "pay_intrusion_kit",
    "name": "Intrusion kit",
    "attack": null,
-   "cost": 4,
+   "cost": 2,
    "kind": "intrusion"
   },
   {

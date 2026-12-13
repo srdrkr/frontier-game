@@ -345,7 +345,7 @@ export function aiTurn(ctx: Ctx, f: FactionState) {
     const kind = ctx.data.payloads.find((p) => p.id === u.design.payload)?.kind;
     if (kind === "settler") runSettler(ctx, f, u);
     else if (kind === "shapers") runShapers(ctx, f, u);
-    else if (u.design.id === f.designs[2]?.id && ctx.state.turn < 80) runScout(ctx, f, u);
+    else if (u.role === "scout" && ctx.state.turn < 80) runScout(ctx, f, u);
     else if (kind === "combat") runMilitary(ctx, f, u);
   }
 }
