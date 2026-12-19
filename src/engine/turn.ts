@@ -8,7 +8,7 @@ import { level, refreshRatings } from "./ratings";
 import { remnantTurn } from "./remnant";
 import { addLabs, spreadTech } from "./research";
 import { processSettlement } from "./settlement";
-import { Ctx, dist, FactionState, log } from "./state";
+import { Ctx, dist, FactionState, hasSpecial, log, specialParam } from "./state";
 
 function updateContacts(ctx: Ctx) {
   const { map, factions, settlements, units } = ctx.state;
@@ -43,6 +43,18 @@ function factionEconomy(ctx: Ctx, f: FactionState) {
     s.facilities = s.facilities.filter((id) => id !== sold);
     f.credits += (ctx.data.facilities.find((x) => x.id === sold)?.rows ?? 0) * 5;
     log(ctx, "bankrupt", `${f.def.name} sold a facility in ${s.name} to cover debts`, f.id);
+  }
+  // Partnership: Microsoft takes a share of each Pact partner's Labs and pays Credits back.
+  if (hasSpecial(f, "partnership")) {
+    const share = specialParam(f, "partnership", "labsShare", 0.5);
+    for (const r of ctx.state.relations) {
+      if (r.state !== "pact" || (r.a !== f.id && r.b !== f.id)) continue;
+      const p = ctx.state.factions.find((x) => x.id === (r.a === f.id ? r.b : r.a))!;
+      const theirLabs = ctx.state.settlements.filter((s) => s.owner === p.id).reduce((a, s) => a + s.last.labs, 0);
+      const got = Math.round(theirLabs * share);
+      const pay = Math.min(f.credits, Math.round(got * 0.5));
+      labs += got; f.credits -= pay; p.credits += pay;
+    }
   }
   addLabs(ctx, f, labs);
   spreadTech(ctx, f);

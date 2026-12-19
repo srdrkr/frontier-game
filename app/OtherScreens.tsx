@@ -3,6 +3,7 @@ import type { Ctx, FactionState } from "../src/engine/state";
 import type { GameData } from "../src/data";
 import type { Faction } from "../spec/schema";
 import { score } from "../src/engine/turn";
+import { specialText, voice } from "./text";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const specialName = (hook: string) => cap(hook.replace(/([A-Z])/g, " $1").toLowerCase());
@@ -94,8 +95,9 @@ function FactionCard({ data, f }: { data: GameData; f: Faction }) {
       <div className="num" style={{ marginTop: 4 }}>
         {Object.entries(f.ratings).map(([k, v]) => <span key={k} className={(v ?? 0) > 0 ? "good" : "bad"} style={{ marginRight: 10, whiteSpace: "nowrap" }}>{cap(k)} {(v ?? 0) > 0 ? "+" : ""}{v}</span>)}
       </div>
-      <div style={{ marginTop: 4 }}>Specials: {f.specials.map((s) => specialName(s.hook)).join(", ")}</div>
+      <div style={{ marginTop: 4 }}>{f.specials.map((s) => <div key={s.hook}><b>{specialName(s.hook)}:</b> <span className="dim">{specialText(s.hook)}</span></div>)}</div>
       <div>Favors {charter(f.favored)}. Hates {charter(f.hated)}.</div>
+      {voice(f.id, "greetNeutral") && <div style={{ marginTop: 4, fontStyle: "italic" }}>"{voice(f.id, "greetNeutral")}"</div>}
       {f.leaders[0]?.longevity && <div className="legend">Longevity: {[...new Set(f.leaders.map((l) => l.longevity))].join("; ")}</div>}
     </div>
   );

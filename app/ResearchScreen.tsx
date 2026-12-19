@@ -2,6 +2,7 @@ import type { Ctx, FactionState } from "../src/engine/state";
 import { availableTechs, techCost } from "../src/engine/research";
 import { setBlind, setResearch } from "../src/engine/player";
 import { unlockInfo } from "./describe";
+import { passage } from "./text";
 
 interface Props { ctx: Ctx; me: FactionState; labsPerTurn: number; bump: () => void; close: () => void }
 
@@ -48,6 +49,7 @@ export function ResearchScreen({ ctx, me, labsPerTurn, bump, close }: Props) {
             <div key={t.id} className={`card selectable ${t.id === me.researching ? "active" : ""}`} onClick={() => { setResearch(ctx, me, t.id); bump(); }}>
               <b>{t.name}</b> <span className="dim num" style={{ float: "right" }}>{techCost(ctx, me, t.id)}</span>
               <div className="legend">{flavor(t)}, tier {t.tier}</div>
+              {(() => { const p = passage(ctx, t.id); return p ? <div className="legend" style={{ fontStyle: "italic", marginTop: 3 }}>"{p.text}" <span style={{ color: p.color }}>{p.by}</span></div> : null; })()}
               <div style={{ marginTop: 4 }}>
                 {t.unlocks.map((u) => { const i = unlockInfo(d, u); return <div key={u} style={{ marginBottom: 3 }}><span className="tag">{i.kind}</span>{i.name}{i.text && <div className="legend" style={{ marginLeft: 4 }}>{i.text}</div>}</div>; })}
               </div>

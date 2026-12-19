@@ -5,6 +5,11 @@ import {
   techValue, tradeLinks,
 } from "../src/engine/diplomacy";
 import { score } from "../src/engine/turn";
+import { hasSpecial } from "../src/engine/state";
+import { greetingKey, voice, type VoiceKey } from "./text";
+
+const OFFER_VOICE: Partial<Record<string, VoiceKey>> = { treaty: "treaty", pact: "pact", demand: "demand", truce: "truce", submit: "demand" };
+const offerVoice = (from: string, kind: string) => (OFFER_VOICE[kind] ? voice(from, OFFER_VOICE[kind]!) : "");
 
 const MOOD_COLOR = ["#8fcf78", "#8fcf78", "#b6d98a", "#c9c3b5", "#d9c07a", "#e0a060", "#e2725b", "#e2725b", "#ff5a4a"];
 
@@ -24,7 +29,7 @@ export function DiplomacyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: F
             <h3 style={{ marginTop: 0 }}>Waiting for your answer</h3>
             {offers.map((o) => (
               <div key={o.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0" }}>
-                <span style={{ flex: 1 }}>{o.text}</span>
+                <span style={{ flex: 1 }}>{o.text}{offerVoice(o.from, o.deal.kind) ? <span className="legend" style={{ fontStyle: "italic" }}> "{offerVoice(o.from, o.deal.kind)}"</span> : null}</span>
                 <button className="small primary" onClick={() => { say(answerOffer(ctx, me, o.id, true)); bump(); }}>Accept</button>
                 <button className="small" onClick={() => { say(answerOffer(ctx, me, o.id, false)); bump(); }}>Refuse</button>
               </div>
@@ -84,7 +89,7 @@ function FactionDetail({ ctx, me, o, bump, say }: { ctx: Ctx; me: FactionState; 
           <b>{label}</b>{hint && <span className="legend"> {hint}</span>}
           <div className="legend"><span className={v.accept ? "good" : "bad"}>{v.accept ? "They would agree." : "They would refuse."}</span> {v.reason}</div>
         </div>
-        <button className="small" onClick={() => { const r = propose(ctx, me, o, deal); say(`${o.def.name} ${r.accepted ? "agreed" : "refused"}. ${r.reason}`); bump(); }}>Propose</button>
+        <button className="small" onClick={() => { const r = propose(ctx, me, o, deal); say(`${o.def.leaders[0]!.name}: "${voice(o.id, r.accepted ? "accept" : "refuse", ctx.state.turn)}" ${r.reason}`); bump(); }}>Propose</button>
       </div>
     );
   };
@@ -96,6 +101,7 @@ function FactionDetail({ ctx, me, o, bump, say }: { ctx: Ctx; me: FactionState; 
         <h2 style={{ color: o.def.color, margin: 0 }}>{o.def.name}</h2>
         <span className="dim">{leader}</span>
       </div>
+      <div className="card" style={{ marginTop: 6, fontStyle: "italic", borderLeft: `3px solid ${o.def.color}` }}>"{voice(o.id, st === "war" ? "greetCold" : greetingKey(m.step), ctx.state.turn)}"</div>
       <div className="kv num" style={{ marginTop: 6 }}>
         <span>Status</span><span>{REL_NAMES[st]}{rel?.truceUntil ? `, ends turn ${rel.truceUntil}` : ""}{rel?.endsOn ? `, ends turn ${rel.endsOn} (notice given)` : ""}{st === "submission" ? (rel?.senior === me.id ? ", they serve you" : ", you serve them") : ""}</span>
         <span>Mood toward you</span><span style={{ color: MOOD_COLOR[m.step] }}>{m.name} ({m.score >= 0 ? "+" : ""}{m.score})</span>
@@ -129,9 +135,10 @@ function FactionDetail({ ctx, me, o, bump, say }: { ctx: Ctx; me: FactionState; 
         </div>
       )}
 
-      {st !== "war" && (
+      {(st !== "war" || hasSpecial(me, "twoChairs") || hasSpecial(o, "twoChairs")) && (
         <>
           <h3>Trade and gifts</h3>
+          {st === "war" && <div className="legend">Two Chairs: the Anthropic Compact keeps a trade channel open even at war.</div>}
           <div className="card" style={{ padding: "6px 8px" }}>
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
               <span>Give</span>

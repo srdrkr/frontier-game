@@ -316,7 +316,8 @@ export function evaluateDeal(ctx: Ctx, ai: FactionState, from: FactionState, dea
       if (st !== "war") return { accept: false, reason: "You are not at war." };
       const r = relation(ctx, ai.id, from.id)!;
       const weary = (ctx.state.turn - r.since) / 10;
-      const v = m.score + 3 + weary + (str.ratio > 1.3 ? 2 : str.ratio < 0.6 ? -2 : 0) - conquer * 0.6;
+      const chairs = hasSpecial(from, "twoChairs") || hasSpecial(ai, "twoChairs") ? 2 : 0;
+      const v = m.score + 3 + weary + chairs + (str.ratio > 1.3 ? 2 : str.ratio < 0.6 ? -2 : 0) - conquer * 0.6;
       return v >= 1 ? { accept: true, reason: `${moodTxt}, and the war has run ${ctx.state.turn - r.since} turns.` }
         : { accept: false, reason: str.ratio < 0.6 ? "They think they are winning." : `${moodTxt}. They want to keep fighting.` };
     }
@@ -335,7 +336,7 @@ export function evaluateDeal(ctx: Ctx, ai: FactionState, from: FactionState, dea
     case "trade": {
       const bad = canPay(ctx, from, ai, deal.give) ?? canPay(ctx, ai, from, deal.get);
       if (bad) return { accept: false, reason: bad };
-      if (st === "war") return { accept: false, reason: "They will not trade during a war." };
+      if (st === "war" && !hasSpecial(from, "twoChairs") && !hasSpecial(ai, "twoChairs")) return { accept: false, reason: "They will not trade during a war." };
       const gets = termsValue(ctx, ai, deal.give), gives = termsValue(ctx, from, deal.get);
       if (gives === 0) return { accept: true, reason: "A gift. They will remember it." };
       if (m.score <= -3) return { accept: false, reason: `${moodTxt}. They will not deal with you.` };

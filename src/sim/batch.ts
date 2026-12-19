@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { Worker } from "node:worker_threads";
 import type { GameResult } from "./playGame";
@@ -22,6 +22,9 @@ seeds.forEach((s, i) => chunks[i % workers]!.push(s));
 
 const results: GameResult[] = [];
 const t0 = Date.now();
+// Partial results survive an interrupted run.
+mkdirSync(out, { recursive: true });
+writeFileSync(`${out}/partial.jsonl`, "");
 await Promise.all(
   chunks.filter((c) => c.length).map(
     (chunk) =>
@@ -32,6 +35,7 @@ await Promise.all(
         });
         w.on("message", (r: GameResult) => {
           results.push(r);
+          appendFileSync(`${out}/partial.jsonl`, JSON.stringify(r) + "\n");
           if (results.length % 10 === 0 || results.length === games)
             process.stderr.write(`\r${results.length}/${games} games, ${((Date.now() - t0) / 1000).toFixed(0)}s`);
         });

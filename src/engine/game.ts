@@ -43,6 +43,11 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
     (["governance", "economy", "values", "horizon"] as const).map((c) => [c, data.charter.find((x) => x.category === c && x.isDefault)!.id]),
   ) as FactionState["charter"];
   const starts = pickStarts(rng, map, defs.length, data.rules.game.minSeatDistance);
+  // pickStarts returns sites best first. Shuffle so no faction always gets the best seat.
+  for (let i = starts.length - 1; i > 0; i--) {
+    const j = Math.floor(rng.next() * (i + 1));
+    [starts[i], starts[j]] = [starts[j]!, starts[i]!];
+  }
   defs.forEach((def, i) => {
     const f: FactionState = {
       id: def.id, def, human: def.id === opts.human, alive: true, credits: data.rules.game.startingCredits, labsBox: 0,

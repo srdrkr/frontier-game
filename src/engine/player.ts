@@ -10,7 +10,7 @@ import { findPath } from "./movement";
 import { refreshRatings } from "./ratings";
 import { clampSliders, nextTowardGoal, setCharter, sliderCap, availableTechs } from "./research";
 import { buildCost, previewReport, rushBuy, rushCost } from "./settlement";
-import { BuildItem, Ctx, FactionState, log, neighbors, Settlement, Tile, tileAt, Unit } from "./state";
+import { BuildItem, Ctx, FactionState, hasSpecial, log, neighbors, Settlement, Tile, tileAt, Unit } from "./state";
 import { available } from "./units";
 import { tileYield } from "./yields";
 
@@ -82,7 +82,8 @@ function eachSight(ctx: Ctx, f: FactionState, add: (x: number, y: number, r: num
 
 export function updateFog(ctx: Ctx, f: FactionState) {
   const { map } = ctx.state;
-  if (!f.explored || f.explored.length !== map.tiles.length) f.explored = new Array(map.tiles.length).fill(0);
+  // Indexed World (DeepMind): the whole map's terrain is known from the start.
+  if (!f.explored || f.explored.length !== map.tiles.length) f.explored = new Array(map.tiles.length).fill(hasSpecial(f, "indexedWorld") ? 1 : 0);
   const ex = f.explored;
   eachSight(ctx, f, (x, y, r) => {
     const c = tileAt(map, x, y);
@@ -338,6 +339,32 @@ export function adoptCharter(ctx: Ctx, f: FactionState, cat: CharterCategory, id
   const ok = setCharter(ctx, f, cat, id);
   if (ok) refreshPreviews(ctx, f);
   return ok;
+}
+
+export interface EmpireTotals { nutrients: number; materials: number; credits: number; labs: number; inspired: number; unrest: number }
+
+/** Sums last-turn settlement reports for the faction. */
+export function empireTotals(ctx: Ctx, f: FactionState): EmpireTotals {
+  const t: EmpireTotals = { nutrients: 0, materials: 0, credits: 0, labs: 0, inspired: 0, unrest: 0 };
+  for (const s of ctx.state.settlements) if (s.owner === f.id) {
+    t.nutrients += s.last.nutrients - 2 * s.size; t.materials += s.last.materials; t.credits += s.last.credits; t.labs += s.last.labs;
+    t.inspired += s.last.inspired; if (s.last.unrest) t.unrest++;
+  }
+  return t;
+}
+
+/** What the empire would produce each turn under a different charter choice (once the switch has settled in). */
+export function charterForecast(ctx: Ctx, f: FactionState, cat: CharterCategory, id: string): EmpireTotals {
+  const old = f.charter[cat];
+  const switching = f.charterSwitchTurns;
+  f.charter[cat] = id;
+  f.charterSwitchTurns = 0;
+  refreshPreviews(ctx, f);
+  const out = empireTotals(ctx, f);
+  f.charter[cat] = old;
+  f.charterSwitchTurns = switching;
+  refreshPreviews(ctx, f);
+  return out;
 }
 
 /** Sets the Power split. Values are clamped to the slider cap and rebalanced to sum to 100. */

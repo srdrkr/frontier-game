@@ -1,3 +1,29 @@
+# Balance findings, phase 6
+
+Final run: [run 9](2026-12-19-phase6-run9-final.md), 100 games, 500 turns, Standard map. Target met: no faction above 20%.
+
+| Faction | Run 1 (phase 6 start) | Run 8 (fair starts) | Run 9 (final) |
+| --- | --- | --- | --- |
+| Meta | 13% | 8% | 19% |
+| Hugging Face | 7% | 17% | 19% |
+| xAI | 10% | 18% | 17% |
+| OpenAI | 18% | 9% | 13% |
+| Microsoft | 8% | 16% | 12% |
+| DeepMind | 26% | 22% | 11% |
+| Anthropic | 18% | 10% | 9% |
+
+Victory mix in run 9: Convergence 62, Market 26, Score 8, Mandate 4. Dominion still never happens (no sea or air invasion AI).
+
+What mattered:
+
+1. **Seat bias.** `pickStarts` returned sites best first and factions took them in list order, so Anthropic (listed first) always got the best start. Runs 2 to 7 chased that with rating and special changes that did nothing or backfired (Industry 0 put Anthropic at 46%). Starts are now shuffled with the game RNG.
+2. **Wandering settlers.** When a rival settled near an AI settler's target, it re-searched 12 tiles out and could walk 15 turns before founding. It now drops a stale target, looks within 5 tiles first, and founds in place when blocked.
+3. **DeepMind** swapped +1 Revenue for +1 Security (Research +2 stays).
+
+Noise: with 100 games the 95% range on a 20% rate is about 13% to 29%, so single runs swing by 8 points or more. Treat anything inside 15% to 22% as on target.
+
+Runs 2 to 7 are kept for the record (`2026-12-19-phase6-run*.md`); their tuning was rolled back.
+
 # Balance findings, phase 3
 
 Latest run: [500 games after fixes](2026-12-13-500-games-after-fixes.md). Earlier run: [500 games before fixes](2026-12-13-500-games.md). Both use seeds 10000 to 10499, 350 turns, Standard map.
