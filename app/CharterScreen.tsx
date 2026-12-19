@@ -25,7 +25,7 @@ function Deltas({ base, after }: { base: EmpireTotals; after: EmpireTotals }) {
   if (!parts.length) return <div className="legend">No change to this turn's output.</div>;
   return (
     <div className="num" style={{ fontSize: 11, marginTop: 3 }}>
-      {parts.map((p) => <span key={p.label} className={p.good ? "good" : "bad"} style={{ marginRight: 8, whiteSpace: "nowrap" }}>{p.d > 0 ? "+" : ""}{p.d} {p.label}</span>)}
+      {parts.map((p) => <span key={p.label} className={p.good ? "good" : "bad"} style={{ marginRight: 8, whiteSpace: "nowrap", display: "inline-block" }}>{p.d > 0 ? "+" : ""}{p.d} {p.label}</span>)}
     </div>
   );
 }
@@ -64,7 +64,7 @@ export function CharterScreen({ ctx, me, bump, close }: Props) {
           Favors <b>{d.charter.find((c) => c.id === me.def.favored)?.name}</b> (+1 on its first bonus). Can never adopt <b>{d.charter.find((c) => c.id === me.def.hated)?.name}</b>.
           {me.charterSwitchTurns > 0 && <span className="bad"> Settling in from a recent change: {me.charterSwitchTurns} turns.</span>}
         </div>
-        <div className="cols" style={{ gridTemplateColumns: "repeat(4, 1fr)" }}>
+        <div className="cols" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
           {CATS.map((cat) => (
             <div key={cat}>
               <h3>{cap(cat)}</h3>
@@ -82,7 +82,7 @@ export function CharterScreen({ ctx, me, bump, close }: Props) {
                     {c.id === me.def.favored && <span className="tag good" style={{ marginLeft: 6 }}>favored</span>}
                     {c.id === me.def.hated && <span className="tag bad" style={{ marginLeft: 6 }}>hated</span>}
                     <div className="num" style={{ fontSize: 12 }}>
-                      {Object.entries(c.ratings).map(([k, v]) => <span key={k} className={(v ?? 0) > 0 ? "good" : "bad"} style={{ marginRight: 8, whiteSpace: "nowrap" }}>{cap(k)} {(v ?? 0) > 0 ? "+" : ""}{v}</span>)}
+                      {Object.entries(c.ratings).map(([k, v]) => <span key={k} className={(v ?? 0) > 0 ? "good" : "bad"} style={{ marginRight: 8, whiteSpace: "nowrap", display: "inline-block" }}>{cap(k)} {(v ?? 0) > 0 ? "+" : ""}{v}</span>)}
                       {c.isDefault && <span className="dim">No effect</span>}
                     </div>
                     {c.extra?.length ? <div className="legend">{describeEffects(d, c.extra)}</div> : null}

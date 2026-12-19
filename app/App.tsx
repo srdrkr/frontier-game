@@ -283,19 +283,20 @@ export function App() {
         )}
         <span className="stat" style={{ cursor: "pointer" }} onClick={() => setModal({ kind: "charter" })} title="Your policies. Click to change them.">
           <span className="label">Charter (C)</span>
-          <span>{(["governance", "economy", "values", "horizon"] as const).map((c) => data.charter.find((x) => x.id === me.charter[c])?.name).join(" · ")}</span>
+          <span style={{ maxWidth: 230, overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>{(["governance", "economy", "values", "horizon"] as const).map((c) => data.charter.find((x) => x.id === me.charter[c])?.name).join(" · ")}</span>
         </span>
         <span className="stat"><span className="label">Settlements</span><span className="num">{mine.length}</span></span>
-        <span className="spacer" />
-        <button onClick={() => setModal({ kind: "factions" })}>Diplomacy (D){ctx.state.offers.some((o) => o.to === me.id) ? <span className="bad"> !</span> : null}</button>
-        <button onClick={() => setModal({ kind: "assembly" })}>Assembly (V){ctx.state.assembly.pending && !ctx.state.assembly.pending.votes[me.id] ? <span className="bad"> !</span> : null}</button>
-        <button onClick={() => setModal({ kind: "workshop" })}>Workshop (W)</button>
-        <button onClick={() => setModal({ kind: "victory" })}>Victory (G)</button>
-        <button onClick={() => setModal({ kind: "log" })}>Log (L)</button>
+        <span className="tbgroup">
+        <button className="tb" onClick={() => setModal({ kind: "factions" })} title="Diplomacy (D)">Diplomacy<span className="key">D</span>{ctx.state.offers.some((o) => o.to === me.id) ? <span className="bad"> !</span> : null}</button>
+        <button className="tb" onClick={() => setModal({ kind: "assembly" })} title="Assembly (V)">Assembly<span className="key">V</span>{ctx.state.assembly.pending && !ctx.state.assembly.pending.votes[me.id] ? <span className="bad"> !</span> : null}</button>
+        <button className="tb" onClick={() => setModal({ kind: "workshop" })} title="Workshop (W)">Workshop<span className="key">W</span></button>
+        <button className="tb" onClick={() => setModal({ kind: "victory" })} title="Victory (G)">Victory<span className="key">G</span></button>
+        <button className="tb" onClick={() => setModal({ kind: "log" })} title="Log (L)">Log<span className="key">L</span></button>
         <button onClick={downloadSave} title="Download a save file. The game also autosaves in this browser every turn.">Save</button>
         <button onClick={() => { if (confirm("Leave this game? It stays autosaved in this browser.")) { ctxRef.current = null; setModal(null); bump(); } }}>Menu</button>
         <button onClick={() => setModal({ kind: "help" })}>?</button>
-        <button className="primary" disabled={busy || !!ctx.state.over} onClick={endTurn}>End turn (Enter)</button>
+        <button className="primary" title="End turn (Enter)" disabled={busy || !!ctx.state.over} onClick={endTurn}>End turn</button>
+        </span>
       </div>
 
       <div className="mapwrap">
