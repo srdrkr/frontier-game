@@ -1,4 +1,5 @@
 import { attackTile } from "./combat";
+import { relState } from "./diplomacy";
 import { findPath, passable, stepCost } from "./movement";
 import { grantTech, availableTechs } from "./research";
 import { claimTerritory, foundSettlement, isEnemy, isMilitary } from "./settlement";
@@ -28,7 +29,7 @@ export function moveToward(ctx: Ctx, u: Unit, x: number, y: number): "arrived" |
       u.movesLeft = 0;
       return ctx.state.units.includes(u) ? "fought" : "dead";
     }
-    const blocking = ctx.state.units.some((v) => v.x === t.x && v.y === t.y && v.owner !== u.owner);
+    const blocking = ctx.state.units.some((v) => v.x === t.x && v.y === t.y && v.owner !== u.owner && relState(ctx, u.owner, v.owner) !== "pact");
     if (blocking) return "blocked";
     if (!passable(ctx, u, t)) return "blocked";
     const from = tileAt(ctx.state.map, u.x, u.y)!;
@@ -74,7 +75,7 @@ function onEnter(ctx: Ctx, u: Unit, t: Tile) {
   // capture an undefended enemy settlement
   if (t.settlement !== null && isMilitary(ctx, u.design) && parts(ctx, u.design).frame.domain === "land") {
     const s = ctx.state.settlements.find((x) => x.id === t.settlement)!;
-    if (s.owner !== u.owner) captureSettlement(ctx, f, s.id);
+    if (s.owner !== u.owner && isEnemy(ctx, u.owner, s.owner)) captureSettlement(ctx, f, s.id);
   }
 }
 

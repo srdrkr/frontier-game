@@ -1,3 +1,7 @@
+import { aiAssembly, foundAssembly, resolveSession } from "./assembly";
+import { aiDiplomacy, diplomacyUpkeep, makeContact } from "./diplomacy";
+import { startHumanTurn } from "./player";
+import { announceIfOver, checkVictory } from "./victory";
 import { resetMoves } from "./actions";
 import { aiTurn } from "./ai";
 import { level, refreshRatings } from "./ratings";
@@ -17,8 +21,7 @@ function updateContacts(ctx: Ctx) {
     if (a === b || a.contacts.includes(b.id) || !a.alive || !b.alive) continue;
     const pa = pos.get(a.id)!, pb = pos.get(b.id)!;
     if (pa.some((p) => pb.some((q) => dist(map, p.x, p.y, q.x, q.y) <= 3)) || a.landmarks.includes("lm_listening_choir")) {
-      a.contacts.push(b.id);
-      b.contacts.push(a.id);
+      makeContact(ctx, a, b);
       log(ctx, "contact", `${a.def.name} made contact with ${b.def.name}`, a.id);
     }
   }
@@ -31,6 +34,7 @@ function factionEconomy(ctx: Ctx, f: FactionState) {
     labs += o.labs; credits += o.credits; upkeep += o.upkeep;
   }
   f.credits += credits - upkeep;
+  f.lastIncome = credits;
   // bankrupt: sell the cheapest facility somewhere
   while (f.credits < 0) {
     const s = ctx.state.settlements.filter((x) => x.owner === f.id && x.facilities.some((id) => id !== "fac_seat"))[0];
@@ -53,6 +57,9 @@ function checkElimination(ctx: Ctx) {
       f.alive = false;
       ctx.state.units = ctx.state.units.filter((u) => u.owner !== f.id);
       for (const o of ctx.state.factions) o.atWar = o.atWar.filter((x) => x !== f.id);
+      ctx.state.relations = ctx.state.relations.filter((r) => r.a !== f.id && r.b !== f.id);
+      ctx.state.offers = ctx.state.offers.filter((o) => o.from !== f.id && o.to !== f.id);
+      if (ctx.state.assembly.chair === f.id) ctx.state.assembly.chair = null;
       log(ctx, "eliminated", `${f.def.name} has been eliminated`, f.id);
     }
   }
@@ -65,32 +72,31 @@ export function score(ctx: Ctx, f: FactionState): number {
   return mine.reduce((a, s) => a + s.size * S.perCitizen + s.last.inspired * S.perInspired, 0) + f.techs.length * S.perTech + f.landmarks.length * S.perLandmark + Math.round(accord * mine.length * (S.perAccordSettlement ?? 0));
 }
 
-function checkVictory(ctx: Ctx) {
-  if (ctx.state.over) return;
-  const alive = ctx.state.factions.filter((f) => f.alive);
-  if (alive.length === 1) ctx.state.over = { winner: alive[0]!.id, kind: "Dominion" };
-  else if (ctx.state.turn >= ctx.data.rules.game.turnLimit) {
-    const best = alive.sort((a, b) => score(ctx, b) - score(ctx, a))[0]!;
-    ctx.state.over = { winner: best.id, kind: "Time" };
-  }
-  if (ctx.state.over) log(ctx, "victory", `${ctx.state.factions.find((f) => f.id === ctx.state.over!.winner)?.def.name} wins (${ctx.state.over.kind})`);
-}
-
 /** Runs one full turn for every faction, then the Remnant. */
 export function runTurn(ctx: Ctx) {
   if (ctx.state.over) return;
   for (const f of ctx.state.factions) {
     if (!f.alive) continue;
-    refreshRatings(ctx, f);
-    resetMoves(ctx, f);
-    if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
-    if (!f.human) aiTurn(ctx, f);
+    if (!f.human) {
+      // Human factions do this at the start of their own turn (see player.ts).
+      refreshRatings(ctx, f);
+      resetMoves(ctx, f);
+      if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
+      aiDiplomacy(ctx, f);
+      aiTurn(ctx, f);
+      aiAssembly(ctx, f);
+    }
     factionEconomy(ctx, f);
-    if (ctx.state.over) return;
+    if (ctx.state.over) return announceIfOver(ctx);
   }
   remnantTurn(ctx);
   updateContacts(ctx);
   checkElimination(ctx);
-  checkVictory(ctx);
+  foundAssembly(ctx);
+  resolveSession(ctx);
+  diplomacyUpkeep(ctx);
+  announceIfOver(ctx);
+  checkVictory(ctx, (f) => score(ctx, f));
   ctx.state.turn++;
+  if (!ctx.state.over) for (const f of ctx.state.factions) if (f.human && f.alive) startHumanTurn(ctx, f);
 }

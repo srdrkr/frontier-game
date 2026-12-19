@@ -47,9 +47,10 @@ export function grantTech(ctx: Ctx, f: FactionState, id: string, how = "research
 /** Adds this turn's Labs. Returns techs learned. */
 export function addLabs(ctx: Ctx, f: FactionState, labs: number): string[] {
   const learned: string[] = [];
-  if (!f.researching) f.researching = pickBlind(ctx, f);
-  if (!f.researching) return learned;
-  let bonus = ctx.data.rules.research.blindBonus; // all AI research is blind for now
+  const blind = !f.human || !!f.blind;
+  if (!f.researching && blind) f.researching = pickBlind(ctx, f);
+  if (!f.researching) { f.labsBox += labs; return learned; }
+  let bonus = blind ? ctx.data.rules.research.blindBonus : 0;
   const cur = ctx.data.techById.get(f.researching);
   if (hasSpecial(f, "scalingPolicy") && cur && cur.flavor.insight >= 4) bonus += specialParam(f, "scalingPolicy", "insightResearchBonus", 0.25);
   f.labsBox += Math.round(labs * (1 + bonus));
@@ -60,9 +61,23 @@ export function addLabs(ctx: Ctx, f: FactionState, labs: number): string[] {
     const id = f.researching;
     grantTech(ctx, f, id);
     learned.push(id);
-    f.researching = pickBlind(ctx, f);
+    f.researching = blind ? pickBlind(ctx, f) : nextTowardGoal(ctx, f);
   }
   return learned;
+}
+
+/** The cheapest available step toward the faction's research goal, if it has one. */
+export function nextTowardGoal(ctx: Ctx, f: FactionState): string | null {
+  if (!f.goal || knows(f, f.goal)) { f.goal = undefined; return null; }
+  const need = new Set<string>();
+  const walk = (id: string) => {
+    if (knows(f, id) || need.has(id)) return;
+    need.add(id);
+    for (const p of ctx.data.techById.get(id)?.prereqs ?? []) walk(p);
+  };
+  walk(f.goal);
+  const avail = availableTechs(ctx, f).filter((t) => need.has(t.id)).sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0));
+  return avail[0]?.id ?? null;
 }
 
 /** Free techs from Landmarks (Open Corpus) and specials (Meta's Open Weights). */

@@ -34,6 +34,8 @@ export interface GameMap {
 export const isSea = (t: Tile) => t.elevation < 0;
 
 export interface Design {
+  /** Player-made in the workshop: kept when designs refresh. */
+  custom?: boolean;
   id: string;
   name: string;
   frame: string;
@@ -60,6 +62,8 @@ export interface Unit {
   coOptTurns: number;
   /** AI hint: explores early instead of guarding. */
   role?: "scout";
+  /** Human units: let the AI run this unit. */
+  auto?: boolean;
 }
 
 export type UnitTask =
@@ -90,6 +94,12 @@ export interface Settlement {
   stress: number;
   unrestTurns: number;
   founded: number;
+  /** Human build queue: next items after the current build. */
+  queue?: BuildItem[];
+  /** Human settlements: let the AI pick builds when the queue is empty. */
+  autoBuild?: boolean;
+  /** Forced unrest from intrusion, turns left. */
+  inciteTurns?: number;
   // last-turn derived values (for UI, AI and tests)
   last: SettlementReport;
 }
@@ -108,6 +118,8 @@ export interface SettlementReport {
   unrest: boolean;
   surge: boolean;
   upkeepUnits: number;
+  /** Trade income included in power. */
+  trade?: number;
 }
 
 export type Charter = Record<CharterCategory, string>;
@@ -135,6 +147,119 @@ export interface FactionState {
   seatId: number | null;
   nameIndex: number;
   victory: string | null;
+  /** Human research mode: blind picks for you and adds the blind bonus. */
+  blind?: boolean;
+  /** Human research goal: research steps toward it automatically. */
+  goal?: string;
+  /** Human fog of war: 1 where the faction has ever seen the tile. */
+  explored?: number[];
+  /** Diplomatic Standing step index: 0 Exemplary .. 7 Pariah. */
+  standing: number;
+  /** What this faction remembers about others; drives Mood. */
+  memory: MemoryEntry[];
+  /** Settlement ids this faction sees through intrusion datalinks. */
+  datalinks: number[];
+  /** Labs halved until this turn (intrusion virus). */
+  virusUntil?: number;
+  /** Trade blocked until this turn (Assembly sanctions). */
+  sanctionedUntil?: number;
+  /** Designs the player retired from the workshop (not re-added automatically). */
+  retiredDesigns?: string[];
+  /** Credits gained last turn, before upkeep (for tribute). */
+  lastIncome?: number;
+}
+
+export interface MemoryEntry {
+  turn: number;
+  /** Faction the memory is about. */
+  about: string;
+  text: string;
+  /** Mood change while the memory is fresh. */
+  delta: number;
+  /** Turn the memory fades. */
+  until: number;
+}
+
+export type RelState = "contact" | "truce" | "treaty" | "pact" | "war" | "submission";
+
+export interface Relation {
+  a: string;
+  b: string;
+  state: RelState;
+  since: number;
+  truceUntil?: number;
+  /** For submission: the senior partner. */
+  senior?: string;
+  /** Notice given to end a treaty or pact: it ends on this turn without treachery. */
+  endsOn?: number;
+  noticeBy?: string;
+  /** Last turn either side proposed something (AIs wait before asking again). */
+  askedOn?: number;
+}
+
+/** Something a faction offers or demands of a human player, answered on their turn. */
+export interface Offer {
+  id: number;
+  from: string;
+  to: string;
+  deal: Deal;
+  turn: number;
+  text: string;
+}
+
+export type Deal =
+  | { kind: "truce" }
+  | { kind: "treaty" }
+  | { kind: "pact" }
+  | { kind: "trade"; give: Terms; get: Terms }
+  | { kind: "demand"; get: Terms }
+  | { kind: "jointWar"; target: string; get?: Terms }
+  | { kind: "submit" }
+  | { kind: "acceptSubmission" };
+
+/** What changes hands in a deal. Credits are a lump sum. */
+export interface Terms {
+  tech?: string;
+  credits?: number;
+}
+
+export interface Session {
+  proposal: string;
+  caller: string;
+  calledTurn: number;
+  candidates?: string[];
+  /** faction id -> "yes" | "no" | "abstain" | candidate id */
+  votes: Record<string, string>;
+}
+
+export interface SessionResult {
+  turn: number;
+  proposal: string;
+  caller: string;
+  passed: boolean;
+  winner?: string;
+  tally: Record<string, number>;
+  total: number;
+  text: string;
+}
+
+export interface Assembly {
+  founded: number | null;
+  lastSession: number;
+  chair: string | null;
+  /** 1 free trade, -1 repealed, 0 normal. */
+  trade: number;
+  banLifted: boolean;
+  pending: Session | null;
+  history: SessionResult[];
+}
+
+export interface MarketBid {
+  faction: string;
+  settlement: number;
+  started: number;
+  completes: number;
+  price: number;
 }
 
 export interface LogEntry {
@@ -156,8 +281,14 @@ export interface GameState {
   nextId: number;
   difficulty: string;
   log: LogEntry[];
-  over: { winner: string | null; kind: string } | null;
+  over: { winner: string | null; kind: string; allies?: string[] } | null;
+  relations: Relation[];
+  offers: Offer[];
+  assembly: Assembly;
+  market: MarketBid | null;
   warming: number;
+  /** Overrides rules.game.turnLimit for this game. */
+  turnLimit?: number;
   seaLevel: number;
 }
 

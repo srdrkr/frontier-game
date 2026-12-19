@@ -78,10 +78,11 @@ export function unitCostMaterials(ctx: Ctx, f: FactionState, s: Settlement, d: D
 export function makeDesign(ctx: Ctx, frame: string, payload: string, shielding: string, core: string, modules: string[] = []): Design {
   const nm = (list: { id: string; name: string }[], id: string) => list.find((x) => x.id === id)?.name ?? id;
   const pl = ctx.data.payloads.find((p) => p.id === payload);
-  const name =
-    pl?.kind === "combat"
-      ? `${nm(ctx.data.shielding, shielding)} ${nm(ctx.data.payloads, payload)} ${nm(ctx.data.frames, frame)}`
-      : `${nm(ctx.data.payloads, payload)} ${nm(ctx.data.frames, frame)}`;
+  // e.g. "Pulse Rifle Walker (Plate)", "Settler Module", "Shapers Kit Hover, Fusion"
+  const fr = frame === "frame_walker" ? "" : ` ${nm(ctx.data.frames, frame)}`;
+  const base = pl?.kind === "combat" ? `${nm(ctx.data.payloads, payload)}${fr || " Walker"}` : `${nm(ctx.data.payloads, payload)}${fr}`;
+  const extras = [shielding !== "sh_none" ? nm(ctx.data.shielding, shielding) : "", core !== "core_fission" ? nm(ctx.data.cores, core) : "", ...modules.map((m) => nm(ctx.data.modules, m))].filter(Boolean);
+  const name = extras.length ? `${base} (${extras.join(", ")})` : base;
   return { id: [frame, payload, shielding, core, ...modules].join("|"), name, frame, payload, shielding, core, modules };
 }
 

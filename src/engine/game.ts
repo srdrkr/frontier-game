@@ -1,3 +1,4 @@
+import { startHumanTurn } from "./player";
 import { RATINGS } from "../../spec/schema";
 import type { GameData } from "../data";
 import { generateMap, pickStarts } from "./map";
@@ -12,6 +13,7 @@ export interface NewGameOptions {
   mapSize?: string; // tiny..huge
   factions?: string[]; // ids; defaults to the 7 core factions
   human?: string | null;
+  turnLimit?: number;
   difficulty?: string;
 }
 
@@ -32,7 +34,9 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
   const defs = ids.map((id) => [...data.factions, ...data.expansionFactions].find((f) => f.id === id)!);
   const state: GameState = {
     turn: 1, rng, seed: opts.seed, map, factions: [], settlements: [], units: [], landmarkOwners: {},
-    nextId: 1, difficulty: opts.difficulty ?? "practitioner", log: [], over: null, warming: 0, seaLevel: 0,
+    nextId: 1, difficulty: opts.difficulty ?? "practitioner", log: [], over: null, warming: 0, seaLevel: 0, turnLimit: opts.turnLimit,
+    relations: [], offers: [], market: null,
+    assembly: { founded: null, lastSession: -999, chair: null, trade: 0, banLifted: false, pending: null, history: [] },
   };
   const ctx: Ctx = { data, state };
   const defaults = Object.fromEntries(
@@ -45,7 +49,7 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
       techs: [], researching: null, techsLearned: 0, charter: { ...defaults }, charterSwitchTurns: 0,
       sliders: { credits: 40, labs: 50, morale: 10 }, contacts: [], atWar: [], designs: [], builtDesigns: [],
       landmarks: [], orbitals: {}, ratings: Object.fromEntries(RATINGS.map((r) => [r, 0])) as FactionState["ratings"],
-      seatId: null, nameIndex: 0, victory: null,
+      seatId: null, nameIndex: 0, victory: null, standing: 2, memory: [], datalinks: [],
     };
     f.ratings = computeRatings(data, f);
     clampSliders(ctx, f);
@@ -63,5 +67,6 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
     }
     if (def.startingKit?.credits) f.credits += def.startingKit.credits;
   });
+  for (const f of ctx.state.factions) if (f.human) startHumanTurn(ctx, f);
   return ctx;
 }
