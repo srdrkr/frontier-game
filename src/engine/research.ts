@@ -42,6 +42,16 @@ export function grantTech(ctx: Ctx, f: FactionState, id: string, how = "research
   const t = ctx.data.techById.get(id);
   log(ctx, "tech", `${f.def.name} learned ${t?.name ?? id} (${how})`, f.id);
   if (firstEver && hasSpecial(f, "firstToMarket")) f.credits += specialParam(f, "firstToMarket", "credits", 10);
+  // Open Weights: Meta publishes what it researches to its Treaty and Pact partners.
+  if (how === "research" && hasSpecial(f, "openWeights")) {
+    for (const r of ctx.state.relations) {
+      if ((r.a !== f.id && r.b !== f.id) || (r.state !== "treaty" && r.state !== "pact")) continue;
+      const o = ctx.state.factions.find((x) => x.id === (r.a === f.id ? r.b : r.a));
+      if (!o?.alive || knows(o, id) || !t?.prereqs.every((p) => o.techs.includes(p))) continue;
+      grantTech(ctx, o, id, `open weights from ${f.def.name}`);
+      o.memory.push({ turn: ctx.state.turn, about: f.id, text: "Shares its research openly", delta: 0.5, until: ctx.state.turn + 30 });
+    }
+  }
 }
 
 /** Adds this turn's Labs. Returns techs learned. */
