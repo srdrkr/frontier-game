@@ -25,6 +25,10 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 - Victory (`victory.ts`): Dominion (elimination or submission), Market (Compute Corner), Convergence, Mandate, shared victory for Pact partners, time.
 - Intrusion (`intrusion.ts`) and the workshop (`workshop.ts`).
 
+## Phase 6 balance
+
+100 games, 500 turns: every faction wins 9% to 19% (docs/balance/README.md). Start sites are shuffled; they used to go best-first in faction order.
+
 ## Victory mix (phase 5 sims)
 
 16 games, Standard map, 500-turn limit, seeds 1000 to 1015: Convergence 8, Market 4, Score 3, Mandate 1, Dominion 0. Market price scale is 1.0 (rules.victory.marketPriceScale). At 0.35 Market won 14 of 16. Pacts need Warm mood and a 20-turn Treaty; with looser pacts, Mandate won 9 of 16 through shared-victory blocs.
