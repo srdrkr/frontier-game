@@ -75,7 +75,8 @@ export function buildRows(ctx: Ctx, f: FactionState, item: BuildItem): number | 
     case "orbital": {
       const r = ctx.data.orbitals.find((x) => x.id === item.id)?.rows ?? null;
       const half = factionEffects(ctx, f).some((e) => e.kind === "ruleHook" && e.hook === "orbitalHalfCost");
-      return r === null ? null : half ? r / 2 : r;
+      const cadence = hasSpecial(f, "launchCadence") ? specialParam(f, "launchCadence", "airCostMult", 0.75) : 1;
+      return r === null ? null : (half ? r / 2 : r) * cadence;
     }
     default: return null;
   }
@@ -191,7 +192,7 @@ export function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect
   const abroad = effectsOf(ratingEffects(D, f, "order"), "abroadRestless")[0];
   if (abroad) {
     const away = ctx.state.units.filter((u) => u.home === s.id && isMilitary(ctx, u.design) && tileAt(ctx.state.map, u.x, u.y)?.owner !== f.id).length;
-    restless += Math.max(0, away - abroad.freeUnits) * abroad.perUnit;
+    restless += Math.max(0, away - abroad.freeUnits - (hasSpecial(f, "hardcore") ? 1 : 0)) * abroad.perUnit;
   }
   restless = Math.min(workers, restless);
   let inspired = 0;
@@ -232,7 +233,6 @@ export function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect
   const rp = effectsOf(ratingEffects(D, f, "research"), "yieldPercent").reduce((a, e) => a + e.percent, 0);
   labs = Math.round(labs * (1 + rp / 100));
   if (local.some((e) => e.kind === "ruleHook" && e.hook === "flatLabs")) labs += 2;
-  if (hasSpecial(f, "partnership")) labs += Math.round(trade * specialParam(f, "partnership", "labsShare", 0.5));
   if ((f.virusUntil ?? 0) > ctx.state.turn) labs = Math.floor(labs / 2);
 
   // morale: 2 per step

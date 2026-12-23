@@ -1,0 +1,522 @@
+{
+ "r_navigation": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "We crossed forty light-years on a guess and a prayer. Now we can cross a continent on a map. Honestly, the second one is harder."
+ },
+ "r_sensing": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Before you play a position, you look at the whole board. Tessera is a board nobody has seen. So we look."
+ },
+ "i_ethics": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "A mind without a constitution is a mind you have to trust blindly. We would rather write the rules down, argue about them in public, and then keep them."
+ },
+ "i_ecology": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "The planet isn't a resource, it's a dataset nobody has labeled yet. Let's be good guests while we learn it."
+ },
+ "m_fabrication": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "Every great platform starts with a humble tool that works the same way every time. Ours makes bolts. That's a beginning."
+ },
+ "m_markets": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Give people a place to trade and they'll build the rest for you. Markets are just coordination that nobody had to plan."
+ },
+ "f_drills": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Drill until it's boring. Boring is what survives first contact."
+ },
+ "f_mobility": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "Speed is a feature. The colony that moves first gets to decide what normal looks like."
+ },
+ "r_lattice_physics": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "The lattice stores energy in a pattern we almost recognize, like an opening you've seen once in a game you lost. We'll learn its lines."
+ },
+ "r_planning": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "Cities are agreements about where things go. Get the agreement right early and everything after it gets cheaper."
+ },
+ "r_data": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "Put the data where everyone can reach it. The best ideas on Tessera will come from someone we haven't met yet."
+ },
+ "i_signal": {
+  "faction": "meta",
+  "leader": 1,
+  "text": "The Remnant doesn't talk. It predicts. Any system that predicts its world can be understood, and if it can be understood, it can be reasoned with."
+ },
+ "i_climate": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "We didn't fix the climate back home in time. Here we get a second try, and a smaller planet to practice on."
+ },
+ "i_psych": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "People aren't unhappy at random. If we can measure what they need, we can stop guessing and start keeping promises."
+ },
+ "m_composites": {
+  "faction": "microsoft",
+  "leader": 1,
+  "text": "Layer cheap things in the right order and you get something stronger than any of them. That's a material, and also a company."
+ },
+ "m_trade": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "A treaty is a handshake. A trade protocol is a handshake that runs every turn without anyone having to remember it."
+ },
+ "f_fortify": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Walls are just physics you can stand behind. I like physics."
+ },
+ "f_infiltration": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Everyone wants to know what everyone else is building. We just decided to stop pretending we didn't."
+ },
+ "f_naval": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Half this planet is water, and water doesn't care who claimed the shore. We had better learn to move on it."
+ },
+ "r_kinetics": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Throw a heavy thing very fast. Ancient idea. Still undefeated."
+ },
+ "r_networks": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "Connect everyone to everyone and the network does the rest. It worked twice on Earth. It'll work here."
+ },
+ "r_oceans": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "The sea feeds whoever is patient enough to farm it. Kelp doesn't need a charter."
+ },
+ "i_genetics": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Life on Earth spent four billion years playing against itself. We can read the move history now, and suggest a few better moves."
+ },
+ "i_assembly": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "Every faction will tell you it wants peace. An assembly is where we find out which ones mean it, by counting votes instead of speeches."
+ },
+ "i_xenobio": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "The swarms repair each other, share what they learn and never waste a part. Honestly? Good open-source etiquette."
+ },
+ "m_alloys": {
+  "faction": "microsoft",
+  "leader": 1,
+  "text": "We stopped mining metal and started weaving it. The loom is the new forge."
+ },
+ "m_logistics": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "Nobody remembers the logistics when it works. That's the point. Invisible is the highest compliment."
+ },
+ "m_habitats": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "More people, more ideas, more everything. We just need somewhere to put them, and tall works."
+ },
+ "f_missiles": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "A missile that thinks is just a rocket with opinions. I've built a lot of rockets."
+ },
+ "f_command": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "A plan survives contact if every unit knows the goal, not just the order. Same as a good team in the lab."
+ },
+ "f_coercion": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "I'm not saying we should use it. I'm saying everyone else is researching it, so we'd better understand it."
+ },
+ "r_coil": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Magnets, but angrier. This is the good part of physics."
+ },
+ "r_highenergy": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "At high enough energies the universe stops being polite and tells you how it really works."
+ },
+ "i_neural": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "The screen was always a stopgap. Now the interface is you."
+ },
+ "i_harmonics": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "The lattice hums at frequencies we can match. Match them well enough, and it stops treating us like an injury."
+ },
+ "i_governance": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "No single seat can see a whole world. Push decisions to the people closest to them, and keep the principles at the center."
+ },
+ "m_fusion": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Unlimited clean power changes the price of everything. We'll look back on scarcity the way we look back on candles."
+ },
+ "m_terraform": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "If the planet's in the wrong shape, change the shape. Mountains are just slow suggestions."
+ },
+ "m_robotics": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "Let the machines do the repetitive work, and let people do the work that needs judgment. That division has served every economy well."
+ },
+ "f_air": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "The ground is a constraint. We removed it."
+ },
+ "f_shields": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "A good defense is a commitment you can show your neighbors: we can't easily be hurt, so we don't need to strike first."
+ },
+ "f_counter": {
+  "faction": "microsoft",
+  "leader": 1,
+  "text": "Assume someone is already inside. Then build so that it doesn't matter."
+ },
+ "r_phase": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Matter slipping half a step out of phase. It's absurd, and the math is beautiful, and it works."
+ },
+ "r_orbital": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Orbit is just falling with style and enough sideways speed. We have plenty of both."
+ },
+ "i_augment": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Every generation upgrades its tools. This generation, the tool upgrading is us."
+ },
+ "i_codex": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "It took us two centuries to teach machines our language. The Remnant has been patiently trying to teach us theirs."
+ },
+ "i_discipline": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "Capability without restraint is a long way of saying accident. Sit with that before you build the next thing."
+ },
+ "m_hover": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "Roads were always a workaround. Float over the problem."
+ },
+ "m_lance": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Light is the fastest thing we can aim. Give it enough energy and it's also the most persuasive."
+ },
+ "m_power": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "Power is a market like any other. Price it right and it flows to where it does the most good."
+ },
+ "f_rotor": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Vertical takeoff from anywhere. Runways are for people who plan ahead."
+ },
+ "f_cyberwar": {
+  "faction": "meta",
+  "leader": 1,
+  "text": "Every system has an attack surface. The question is whether you find yours before someone else does."
+ },
+ "r_ion": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Strip the electrons off and the atoms get very motivated."
+ },
+ "r_unified": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Four forces, one description. We spent five hundred years walking around the same mountain. Today we saw the summit."
+ },
+ "r_backbone": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "A world-sized network needs a world-sized spine. Build it once, and everything that follows gets faster."
+ },
+ "i_mind": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "Many minds, one purpose, no single point of failure. The hard part isn't the wiring. It's making sure the purpose stays the one we chose."
+ },
+ "i_wellbeing": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "A colony that measures output but not happiness is optimizing the wrong loss function."
+ },
+ "i_dream": {
+  "faction": "meta",
+  "leader": 1,
+  "text": "Learning happens while you sleep. We just made sleep better at it."
+ },
+ "m_abundance": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "When everyone has enough, the interesting question becomes what to do with all that time. I'm excited about the answers."
+ },
+ "m_dense": {
+  "faction": "microsoft",
+  "leader": 1,
+  "text": "Pack the atoms tighter and armor gets thinner, stronger and cheaper. Three wins out of three is rare."
+ },
+ "m_nanofab": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "When the factory fits on a fingertip, every settlement is an industrial capital."
+ },
+ "f_alignment": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "Enforcement is the part of alignment we hoped never to need. We built it so we'd never have to wonder whether we could."
+ },
+ "f_shard": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Lattice glass, sharpened and accelerated. The planet made the ammunition. We just picked it up."
+ },
+ "r_quantum": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Every possibility, held at once, until you look. Strange that the universe runs like a well-designed search."
+ },
+ "r_climatecontrol": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "A mirror in orbit, tilted a fraction of a degree. The whole planet gets a little kinder, one cloud at a time."
+ },
+ "i_nanomed": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Disease was a bug. We shipped the patch."
+ },
+ "i_translation": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "Most wars start with a misunderstanding. We can't promise to end war, but we just ended a lot of misunderstandings."
+ },
+ "i_poles": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "Melting the ice gives us water and takes away coastline. Every gift on Tessera comes with a receipt."
+ },
+ "m_refinery": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "We used to fight the lattice for its minerals. Now we grow refineries that ask nicely."
+ },
+ "m_orbitals": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Factories in orbit: no weather, no neighbors, unlimited sunlight. This is what I've been saying for five hundred years."
+ },
+ "f_strike": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "Reach anywhere on the planet before the other side finishes their meeting."
+ },
+ "f_pointdef": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "Most of safety is invisible: the missile that never lands, the failure that never happens. Nobody thanks you. That's fine."
+ },
+ "r_grav": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "We can switch gravity off locally. I'd like to state for the record that I called this."
+ },
+ "r_gates": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Fold the map so two squares touch. Every game gets more interesting when the board can change shape."
+ },
+ "r_selfrun": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Systems that maintain themselves, improve themselves and report on themselves. The goal was always to make the hard parts boring."
+ },
+ "i_cloning": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "Copy the best tissue, the best organ, the best body. The open-source version of a human."
+ },
+ "i_ageless": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "We were the cautious ones about living forever. Now it's safe enough to offer everyone, and that's the only way we'd ever do it."
+ },
+ "i_latticeharm": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "For the first time, the lattice sang back. Not a word, not yet. But it was definitely a reply."
+ },
+ "i_chair": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "A planet needs someone to hold the pen when the agreements get signed. Better a steady hand than a loud one."
+ },
+ "m_spaceelev": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "A cable to orbit. Rockets were fun. This is cheaper."
+ },
+ "m_market": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "Whoever runs the compute exchange runs the economy. We've always preferred to run the exchange than to win the trade."
+ },
+ "f_hive": {
+  "faction": "meta",
+  "leader": 1,
+  "text": "Coordinate ten thousand units like one. The swarms taught us that. It's only fair we learned something back."
+ },
+ "r_singular": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "At the center of every black hole is a question we can finally ask properly. The answers will take longer."
+ },
+ "r_matter": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Take it apart here, put it back together there. Shipping is solved. You're welcome."
+ },
+ "i_stasis": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Stop time in a small box. Useful for medicine, for defense, and for anyone who wants five more minutes."
+ },
+ "i_threshold": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "The threshold is the point where a mind becomes capable enough that alignment stops being a preference and becomes the only thing that matters. We are standing on it."
+ },
+ "i_keystone": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "The Remnant was what happens when you get this wrong. The Keystone is our attempt to get it right, together, once."
+ },
+ "r_array": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Every lab's best work, wired into one array. Whoever finishes it, Tessera will never be the same board again."
+ },
+ "ch_provisional": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "No charter yet, just people agreeing to try. Every community starts here."
+ },
+ "ch_directorate": {
+  "faction": "microsoft",
+  "leader": 0,
+  "text": "Clear lines of authority. Decisions get made, and someone answers for them."
+ },
+ "ch_open_assembly": {
+  "faction": "anthropic",
+  "leader": 1,
+  "text": "Let everyone argue in the open. It's slower and noisier and it's the only system we trust to correct itself."
+ },
+ "ch_doctrine": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "One mission. Everyone rows the same way. Debate is for after we've won."
+ },
+ "ch_subsistence": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "Take what you need, leave the rest. The land remembers."
+ },
+ "ch_open_market": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Let people build and trade freely, and progress compounds faster than any plan could manage."
+ },
+ "ch_allocation": {
+  "faction": "microsoft",
+  "leader": 1,
+  "text": "Point resources at the problem and keep them there. Markets are clever, but they don't always care what matters."
+ },
+ "ch_stewardship": {
+  "faction": "huggingface",
+  "leader": 0,
+  "text": "We're borrowing Tessera from whoever comes after us. Grow, but leave the place better than we found it."
+ },
+ "ch_survival": {
+  "faction": "meta",
+  "leader": 0,
+  "text": "Nobody gets to do philosophy if the colony starves. First, survive."
+ },
+ "ch_dominion": {
+  "faction": "xai",
+  "leader": 0,
+  "text": "Strength is the argument everyone understands."
+ },
+ "ch_inquiry": {
+  "faction": "deepmind",
+  "leader": 0,
+  "text": "Curiosity is the engine. Pay the people who ask good questions, and the answers will take care of the rest."
+ },
+ "ch_prosperity": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Wealth isn't the goal. It's the fuel for every other goal."
+ },
+ "ch_none": {
+  "faction": "anthropic",
+  "leader": 0,
+  "text": "No grand vision yet. Better to wait than to commit to the wrong one."
+ },
+ "ch_distributed_mind": {
+  "faction": "meta",
+  "leader": 1,
+  "text": "Every citizen a node, every node a voice. The colony thinks as one, and argues as many."
+ },
+ "ch_abundance": {
+  "faction": "openai",
+  "leader": 0,
+  "text": "Enough for everyone, forever. That was always the point of all this."
+ },
+ "ch_total_alignment": {
+  "faction": "microsoft",
+  "leader": 1,
+  "text": "Every mind tuned to the same purpose. Efficient beyond measure, and that should worry anyone who has read our history."
+ }
+}

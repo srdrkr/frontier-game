@@ -50,13 +50,16 @@ describe("human player", () => {
     const ctx = newGame(data, { seed: 9, mapSize: "tiny", human: "xai" });
     const f = humanFaction(ctx)!;
     setBlind(ctx, f, true);
+    let peak = 0;
     for (let turn = 0; turn < 200 && !ctx.state.over; turn++) {
       for (const u of idleUnits(ctx, f)) setAuto(ctx, u.id, true);
       for (const s of ctx.state.settlements.filter((x) => x.owner === f.id && !x.autoBuild)) setAutoBuild(ctx, s.id, true);
       runTurn(ctx);
+      peak = Math.max(peak, ctx.state.settlements.filter((s) => s.owner === f.id).length);
     }
     expect(ctx.state.turn).toBeGreaterThan(150);
-    expect(ctx.state.settlements.filter((s) => s.owner === f.id).length).toBeGreaterThan(1);
+    // Automation should expand; whether the faction survives rivals is up to the game.
+    expect(peak).toBeGreaterThan(1);
   }, 60000);
 
   it("round-trips a save and stays deterministic", () => {

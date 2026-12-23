@@ -202,15 +202,25 @@ export function runSettler(ctx: Ctx, f: FactionState, u: Unit) {
     // first landing: found where we stand if possible
     if (found(ctx, f, u)) return;
   }
+  const { map } = ctx.state;
+  const open = (x: number, y: number) => {
+    const t = tileAt(map, x, y);
+    return !!t && canFoundAt(ctx, f, t) && t.cover !== "lattice" && !ctx.state.settlements.some((s) => dist(map, s.x, s.y, x, y) < 3);
+  };
+  // Someone settled near our target: look close first rather than wandering across the map.
+  if (u.task?.kind === "goto" && u.task.then === "found" && !open(u.task.x, u.task.y)) u.task = null;
   if (u.task?.kind !== "goto" || u.task.then !== "found") {
-    const site = findSite(ctx, f, u.x, u.y, 12);
+    const site = findSite(ctx, f, u.x, u.y, 5) ?? findSite(ctx, f, u.x, u.y, 12);
     if (!site) { u.task = null; return; }
     u.task = { kind: "goto", x: site.x, y: site.y, then: "found" };
   }
   const r = moveToward(ctx, u, u.task.x, u.task.y);
   if (r === "arrived") {
     if (!found(ctx, f, u)) u.task = null;
-  } else if (r === "blocked") u.task = null;
+  } else if (r === "blocked") {
+    u.task = null;
+    if (open(u.x, u.y)) found(ctx, f, u);
+  }
 }
 
 export function runShapers(ctx: Ctx, f: FactionState, u: Unit) {

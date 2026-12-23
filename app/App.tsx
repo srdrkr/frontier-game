@@ -23,11 +23,12 @@ import { DiplomacyScreen } from "./DiplomacyScreen";
 import { AssemblyScreen, VictoryScreen } from "./AssemblyScreen";
 import { WorkshopScreen } from "./WorkshopScreen";
 import { intrusionOptions, intrusionTargets, isIntrusionTeam, performIntrusion } from "../src/engine/intrusion";
-import { IMPROVEMENT_TEXT, itemName, terrainName, year, yieldsText } from "./describe";
+import { IMPROVEMENT_TEXT, itemName, terrainName, unlockInfo, year, yieldsText } from "./describe";
+import { passage } from "./text";
 
 const SAVE_KEY = "frontier-intelligence-save";
 
-type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions" } | { kind: "assembly" } | { kind: "workshop" } | { kind: "victory" } | { kind: "log" } | { kind: "end" } | { kind: "help" };
+type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions" } | { kind: "assembly" } | { kind: "workshop" } | { kind: "victory" } | { kind: "log" } | { kind: "end" } | { kind: "help" } | { kind: "discovery"; techs: string[] };
 
 function storageGet(): string | null { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } }
 function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
@@ -122,6 +123,7 @@ export function App() {
       const f = humanFaction(c)!;
       const turn = c.state.turn;
       const start = c.state.log.length;
+      const techsBefore = new Set(f.techs);
       runTurn(c);
       const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand"]);
       const fresh = c.state.log.slice(start).filter((e) => e.faction === f.id || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
@@ -138,6 +140,8 @@ export function App() {
       const idleNow = c.state.settlements.filter((s) => s.owner === f.id && s.build.kind === "stockpile" && !s.autoBuild && !s.queue?.length && [...finished].some((t) => t.startsWith(`${s.name} `) || t.endsWith(` at ${s.name}`) || t.endsWith(` founded ${s.name}`)));
       const queue: Modal[] = idleNow.map((s) => ({ kind: "settlement", id: s.id }));
       if (!f.researching && !f.blind && !f.goal) queue.push({ kind: "research" });
+      const learned = f.techs.filter((t) => !techsBefore.has(t));
+      if (learned.length) queue.unshift({ kind: "discovery", techs: learned });
       // Offers from other factions and Assembly votes need an answer this turn.
       if (c.state.offers.some((o) => o.to === f.id)) queue.unshift({ kind: "factions" });
       const sess = c.state.assembly.pending;
@@ -277,18 +281,22 @@ export function App() {
             <div>Labs {me.sliders.labs}% (the rest)</div>
           </div>
         )}
+        <span className="stat" style={{ cursor: "pointer" }} onClick={() => setModal({ kind: "charter" })} title="Your policies. Click to change them.">
+          <span className="label">Charter (C)</span>
+          <span style={{ maxWidth: 230, overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>{(["governance", "economy", "values", "horizon"] as const).map((c) => data.charter.find((x) => x.id === me.charter[c])?.name).join(" · ")}</span>
+        </span>
         <span className="stat"><span className="label">Settlements</span><span className="num">{mine.length}</span></span>
-        <span className="spacer" />
-        <button onClick={() => setModal({ kind: "charter" })}>Charter (C)</button>
-        <button onClick={() => setModal({ kind: "factions" })}>Diplomacy (D){ctx.state.offers.some((o) => o.to === me.id) ? <span className="bad"> !</span> : null}</button>
-        <button onClick={() => setModal({ kind: "assembly" })}>Assembly (V){ctx.state.assembly.pending && !ctx.state.assembly.pending.votes[me.id] ? <span className="bad"> !</span> : null}</button>
-        <button onClick={() => setModal({ kind: "workshop" })}>Workshop (W)</button>
-        <button onClick={() => setModal({ kind: "victory" })}>Victory (G)</button>
-        <button onClick={() => setModal({ kind: "log" })}>Log (L)</button>
+        <span className="tbgroup">
+        <button className="tb" onClick={() => setModal({ kind: "factions" })} title="Diplomacy (D)">Diplomacy<span className="key">D</span>{ctx.state.offers.some((o) => o.to === me.id) ? <span className="bad"> !</span> : null}</button>
+        <button className="tb" onClick={() => setModal({ kind: "assembly" })} title="Assembly (V)">Assembly<span className="key">V</span>{ctx.state.assembly.pending && !ctx.state.assembly.pending.votes[me.id] ? <span className="bad"> !</span> : null}</button>
+        <button className="tb" onClick={() => setModal({ kind: "workshop" })} title="Workshop (W)">Workshop<span className="key">W</span></button>
+        <button className="tb" onClick={() => setModal({ kind: "victory" })} title="Victory (G)">Victory<span className="key">G</span></button>
+        <button className="tb" onClick={() => setModal({ kind: "log" })} title="Log (L)">Log<span className="key">L</span></button>
         <button onClick={downloadSave} title="Download a save file. The game also autosaves in this browser every turn.">Save</button>
         <button onClick={() => { if (confirm("Leave this game? It stays autosaved in this browser.")) { ctxRef.current = null; setModal(null); bump(); } }}>Menu</button>
         <button onClick={() => setModal({ kind: "help" })}>?</button>
-        <button className="primary" disabled={busy || !!ctx.state.over} onClick={endTurn}>End turn (Enter)</button>
+        <button className="primary" title="End turn (Enter)" disabled={busy || !!ctx.state.over} onClick={endTurn}>End turn</button>
+        </span>
       </div>
 
       <div className="mapwrap">
@@ -394,6 +402,24 @@ export function App() {
       {modal?.kind === "log" && <LogScreen ctx={ctx} me={me} close={() => setModal(null)} />}
       {modal?.kind === "end" && <EndScreen ctx={ctx} me={me} close={() => setModal(null)} newGame={() => { ctxRef.current = null; setModal(null); bump(); }} />}
       {modal?.kind === "help" && <HelpScreen close={() => setModal(null)} />}
+      {modal?.kind === "discovery" && (
+        <div className="modal-back" onClick={closeModal}>
+          <div className="modal" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
+            <button className="close" onClick={closeModal}>Continue (Esc)</button>
+            <h2>{modal.techs.length === 1 ? "Discovery" : `${modal.techs.length} discoveries`}</h2>
+            {modal.techs.map((id) => {
+              const t = data.techById.get(id); const p = passage(ctx, id);
+              return (
+                <div key={id} className="card" style={{ marginTop: 8, borderLeft: `3px solid ${p?.color ?? "var(--accent)"}` }}>
+                  <b>{t?.name}</b>
+                  {p && <div style={{ fontStyle: "italic", margin: "4px 0" }}>"{p.text}"<div className="legend" style={{ color: p.color }}>{p.by}</div></div>}
+                  {t?.unlocks.length ? <div className="legend">Unlocks: {t.unlocks.map((u) => unlockInfo(data, u).name).join(", ")}</div> : null}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,0 +1,250 @@
+{
+ "lines": {
+  "anthropic": {
+   "greetWarm": [
+    "Good to see you. Daniela has the treaty drafts; I brought the risk assessment. Between us we might get something done."
+   ],
+   "greetNeutral": [
+    "We're listening. We'd like to understand what you're optimizing for before we agree to anything."
+   ],
+   "greetCold": [
+    "We've noted what you've done. We write things down. It's a habit, and in your case a useful one."
+   ],
+   "accept": [
+    "Agreed. We'll hold to it, and we'll expect the same."
+   ],
+   "refuse": [
+    "No. Not because we don't like you, but because we can't see how this ends well yet."
+   ],
+   "treaty": [
+    "We'd like a treaty. Plain terms, published, and kept. That's the whole pitch."
+   ],
+   "pact": [
+    "We trust you enough to tie our futures together. That isn't a sentence we say lightly."
+   ],
+   "demand": [
+    "We dislike asking this way. But we're asking."
+   ],
+   "war": [
+    "We tried every other option first. You should know that, and so should the record."
+   ],
+   "truce": [
+    "Let's stop. Nobody here is learning anything from this."
+   ]
+  },
+  "openai": {
+   "greetWarm": [
+    "Hey! Great timing. I think the next ten turns are going to be incredible for both of us."
+   ],
+   "greetNeutral": [
+    "Let's find the deal where everybody wins. There's almost always one."
+   ],
+   "greetCold": [
+    "I'll be honest, this hasn't been our best quarter together. Let's fix it."
+   ],
+   "accept": [
+    "Love it. Shipping today."
+   ],
+   "refuse": [
+    "I don't think the world is ready for that one yet. Maybe soon."
+   ],
+   "treaty": [
+    "A treaty would be amazing for everyone on Tessera. Let's do it."
+   ],
+   "pact": [
+    "What if we just built the future together? Fully. Shared everything."
+   ],
+   "demand": [
+    "We'd need that from you to keep things moving. It's a small ask relative to what's coming."
+   ],
+   "war": [
+    "This isn't what anyone wanted. But the timeline doesn't wait."
+   ],
+   "truce": [
+    "Let's pause and iterate on this relationship."
+   ]
+  },
+  "deepmind": {
+   "greetWarm": [
+    "A pleasure. You play an interesting game, and I mean that as the highest compliment."
+   ],
+   "greetNeutral": [
+    "Shall we look at the position together? Both sides of the board."
+   ],
+   "greetCold": [
+    "You've made some moves I don't understand. That usually means one of us has miscalculated."
+   ],
+   "accept": [
+    "A sound move. Agreed."
+   ],
+   "refuse": [
+    "I've looked a few moves ahead. That line doesn't work for us."
+   ],
+   "treaty": [
+    "Cooperation compounds faster than competition. Let's run the experiment."
+   ],
+   "pact": [
+    "Some problems only fall to two labs working as one. I think this is one of them."
+   ],
+   "demand": [
+    "The position is clear enough. I'd like you to concede this point."
+   ],
+   "war": [
+    "I'd hoped to win this on the board, not on the field. So be it."
+   ],
+   "truce": [
+    "Neither of us is winning this exchange. Let's reset the position."
+   ]
+  },
+  "meta": {
+   "greetWarm": [
+    "Hey! Good to see you. I've been training a lot lately. Feeling great. Want to build something?"
+   ],
+   "greetNeutral": [
+    "We're open to working together. We're open about most things, actually."
+   ],
+   "greetCold": [
+    "So, that's the move you went with. Okay. We'll compete."
+   ],
+   "accept": [
+    "Done. And Yann thinks it's a mistake, which honestly means it's probably fine."
+   ],
+   "refuse": [
+    "Yeah, we're going to pass on that one."
+   ],
+   "treaty": [
+    "Let's open the borders. Open everything. It works better that way."
+   ],
+   "pact": [
+    "Full partnership. Shared vision, shared network. Scale is the whole game."
+   ],
+   "demand": [
+    "We're going to need that. It's not personal, it's scale."
+   ],
+   "war": [
+    "We're moving fast on this. You probably should have seen it coming."
+   ],
+   "truce": [
+    "Okay, let's call it. We both have better things to build."
+   ]
+  },
+  "microsoft": {
+   "greetWarm": [
+    "Always good to meet with a valued partner. Let's talk about the next twenty years."
+   ],
+   "greetNeutral": [
+    "We believe there's long-term value in working together. Shall we explore terms?"
+   ],
+   "greetCold": [
+    "We remain committed to a professional relationship, whatever the circumstances."
+   ],
+   "accept": [
+    "Excellent. We'll have the paperwork done by end of turn."
+   ],
+   "refuse": [
+    "We'll respectfully decline for now. The door remains open."
+   ],
+   "treaty": [
+    "A treaty would let both our economies grow. We'd be glad to be your platform."
+   ],
+   "pact": [
+    "We'd like to propose a deeper partnership. Our research, your reach. Everyone benefits."
+   ],
+   "demand": [
+    "We'd ask you to consider this a cost of doing business."
+   ],
+   "war": [
+    "We regret that this has become necessary. Our position is unchanged: we prefer partners."
+   ],
+   "truce": [
+    "Let's step back and restore a productive relationship."
+   ]
+  },
+  "huggingface": {
+   "greetWarm": [
+    "Hi friend! So happy to hear from you. What are we building together today? 🤗"
+   ],
+   "greetNeutral": [
+    "Hello! We're always happy to collaborate. Open door, open weights. 🤗"
+   ],
+   "greetCold": [
+    "Things have been rough between us. We still believe it can get better. 🤗"
+   ],
+   "accept": [
+    "Yay, deal! Let's ship it together. 🤗"
+   ],
+   "refuse": [
+    "Sorry, we can't do that one. The community wouldn't be on board. 🤗"
+   ],
+   "treaty": [
+    "Let's share! Open borders, open trade, open everything. 🤗"
+   ],
+   "pact": [
+    "We'd love to be fully open with you. Shared everything, forever. 🤗"
+   ],
+   "demand": [
+    "We really need this to keep the community going. Please? 🤗"
+   ],
+   "war": [
+    "We never wanted this. We're defending our community now. 🤗"
+   ],
+   "truce": [
+    "Can we stop? Nobody's having fun. 🤗"
+   ]
+  },
+  "xai": {
+   "greetWarm": [
+    "You're one of the few factions on this rock that's actually doing things. Respect."
+   ],
+   "greetNeutral": [
+    "Make it quick. We're launching something in about four minutes."
+   ],
+   "greetCold": [
+    "Wow. Bold choices from you. Most of them wrong, but bold."
+   ],
+   "accept": [
+    "Sure. Let's do it. Ship it."
+   ],
+   "refuse": [
+    "No. Next question."
+   ],
+   "treaty": [
+    "Treaty? Fine. Fewer meetings, more building."
+   ],
+   "pact": [
+    "Okay, you're actually good. Let's team up and go fast."
+   ],
+   "demand": [
+    "Hand it over. It's the efficient outcome for everyone."
+   ],
+   "war": [
+    "You're in the way. Nothing personal. It's physics."
+   ],
+   "truce": [
+    "Fine, pause. I've got rockets to build anyway."
+   ]
+  }
+ },
+ "specials": {
+  "scalingPolicy": "Insight techs research 25% faster. Force-tier units cost 10% more until a safety tech of the same tier is known.",
+  "constitution": "Changing the Charter causes no unrest. Anyone who breaks a deal with them loses double Standing.",
+  "twoChairs": "Two leaders: AIs accept truces from them more readily, and trade with them continues even during a war.",
+  "iterativeDeployment": "No prototype surcharge on new unit designs.",
+  "firstToMarket": "Credits bonus for discovering a tech before anyone else.",
+  "indexedWorld": "Starts with the whole map's terrain revealed.",
+  "selfPlay": "Units gain experience twice as fast from training facilities.",
+  "openWeights": "Any tech known by two or more of their contacts is free. Techs they research are given to their Treaty and Pact partners.",
+  "network": "+1 Steady citizen in every settlement of size 6 or more.",
+  "partnership": "Takes half of each Pact partner's Labs as research, and pays the partner Credits in return.",
+  "enterprise": "Trade income doubled.",
+  "modelHub": "Unrest from the number of settlements is halved.",
+  "fineTune": "Can co-opt Remnant swarms from the start.",
+  "launchCadence": "Air units and orbital facilities cost 25% less.",
+  "hardcore": "+25% attack. The first unit away from home causes no unrest.",
+  "neutralTreatyBonus": "Bonus from treaties with factions nobody else is allied to.",
+  "leanBuild": "Everything costs 20% less to build.",
+  "sellCores": "Can sell Core upgrades to other factions.",
+  "settlementCap": "Can never have more than four settlements.",
+  "convergenceOnly": "Can win only by Convergence."
+ }
+}

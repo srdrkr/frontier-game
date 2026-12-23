@@ -16,12 +16,18 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 - Landmarks: race, completion, most effects; Convergence victory via the Keystone. Dominion and time victories.
 - Human player (phase 4): command API in `src/engine/player.ts` (orders, found, terraform, automation, build queue and governor, research goals, charter, sliders, war and truce), fog of war, start-of-turn processing, save and load (`src/engine/save.ts`).
 - Simple AI: charter choice by faction weights, sliders, builds, settling, terraforming, garrisons, Remnant hunting, war and truce.
-- Faction specials wired: Constitution, Scaling Policy, Iterative Deployment, First to Market, Self-Play, Open Weights, Network, Model Hub, Fine-Tune, Launch Cadence, Hardcore, Lean Build.
+- Faction specials wired: Constitution, Scaling Policy, Iterative Deployment, First to Market, Self-Play, Open Weights, Network, Model Hub, Fine-Tune, Launch Cadence, Hardcore, Lean Build. Phase 6 added Two Chairs (truce bonus, trade during war), Indexed World (map terrain known from turn 1; matters for the human, since AIs don't use fog), Partnership (Microsoft gets half its Pact partners' Labs and pays them half that in credits), and Open Weights now shares Meta's research with Treaty and Pact partners. Orbital builds take Launch Cadence; Hardcore pays for one unit abroad.
+- Faction writing (phase 6): `src/data/passages.json` holds an in-voice passage for every tech and charter choice, `src/data/voices.json` holds leader lines for diplomacy and special descriptions. `app/text.ts` reads both.
+- Charter forecast (phase 6, `charterForecast` in `player.ts`): per-turn totals under any choice, shown on the Charter screen.
 
 - Diplomacy (phase 5, `diplomacy.ts`): relation states, Mood with reasons and memory, Standing, Strength, treachery and notice, trade income, deals (truce, treaty, pact, tech and credit trades, gifts, demands, joint war, submission), AI diplomacy and offers to the human. Microsoft's Partnership and Enterprise and Anthropic's Constitution use it.
 - Assembly (`assembly.ts`): founding, sessions, population votes, Chair, Supreme Chair (Mandate), the other proposals, AI voting and calling.
 - Victory (`victory.ts`): Dominion (elimination or submission), Market (Compute Corner), Convergence, Mandate, shared victory for Pact partners, time.
 - Intrusion (`intrusion.ts`) and the workshop (`workshop.ts`).
+
+## Phase 6 balance
+
+100 games, 500 turns: every faction wins 9% to 19% (docs/balance/README.md). Start sites are shuffled; they used to go best-first in faction order.
 
 ## Victory mix (phase 5 sims)
 
@@ -32,7 +38,7 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 - Sea and air AI, transports, artillery, air refuel rules, zone of control. Dominion needs cross-water invasion, so the AI almost never wins by it yet.
 - Atrocities (the ban proposals only flip a flag).
 - Climate (warming, sea level): phase 5.
-- Two Chairs, Indexed World (fog of war exists for the human player only), sell Cores, settlement cap, convergence-only: phase 6.
+- Sell Cores, settlement cap, convergence-only rules: not built yet.
 
 ## First balance observations (for phase 3)
 
