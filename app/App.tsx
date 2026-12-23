@@ -14,7 +14,8 @@ import { tileYield } from "../src/engine/yields";
 import {
   canFoundHere, disband, holdUnit, humanFaction, idleUnits, orderFound, orderMove, setAuto, setSliders, terraform, terraformOptions,
 } from "../src/engine/player";
-import { MapView, unitLetter, type Camera } from "./MapView";
+import { MapView } from "./MapView";
+import { has3D, MAX_ZOOM, MIN_ZOOM, panScreen, unitLetter, YIELD_COLORS, type Camera, type YieldMode } from "./mapShared";
 import { SettlementScreen } from "./SettlementScreen";
 import { ResearchScreen } from "./ResearchScreen";
 import { CharterScreen } from "./CharterScreen";
@@ -52,6 +53,7 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [events, setEvents] = useState<string[]>([]);
   const [skipped, setSkipped] = useState<Set<number>>(new Set());
+  const [yields, setYields] = useState<YieldMode>("auto");
   const [showSliders, setShowSliders] = useState(false);
 
   const ctx = ctxRef.current;
@@ -166,15 +168,17 @@ export function App() {
       const k = e.key;
       if (k === "Escape") { if (modal) closeModal(); else { setSelUnit(null); setShowSliders(false); } return; }
       if (modal) return;
-      const pan = 3 / camera.zoom;
-      if (k === "ArrowLeft") setCamera((cm) => ({ ...cm, cx: cm.cx - pan }));
-      else if (k === "ArrowRight") setCamera((cm) => ({ ...cm, cx: cm.cx + pan }));
-      else if (k === "ArrowUp") setCamera((cm) => ({ ...cm, cy: Math.max(0, cm.cy - pan) }));
-      else if (k === "ArrowDown") setCamera((cm) => ({ ...cm, cy: Math.min(c.state.map.height, cm.cy + pan) }));
-      else if (k === "+" || k === "=") setCamera((cm) => ({ ...cm, zoom: Math.min(2.5, cm.zoom * 1.15) }));
-      else if (k === "-") setCamera((cm) => ({ ...cm, zoom: Math.max(0.35, cm.zoom / 1.15) }));
+      const pan = (right: number, down: number) => setCamera((cm) => (has3D() ? panScreen(cm, (3 * right) / cm.zoom, (3 * down) / cm.zoom, c.state.map.width, c.state.map.height)
+        : { ...cm, cx: cm.cx + (3 * right) / cm.zoom, cy: Math.max(0, Math.min(c.state.map.height, cm.cy + (3 * down) / cm.zoom)) }));
+      if (k === "ArrowLeft") pan(-1, 0);
+      else if (k === "ArrowRight") pan(1, 0);
+      else if (k === "ArrowUp") pan(0, -1);
+      else if (k === "ArrowDown") pan(0, 1);
+      else if (k === "+" || k === "=") setCamera((cm) => ({ ...cm, zoom: Math.min(MAX_ZOOM, cm.zoom * 1.15) }));
+      else if (k === "-") setCamera((cm) => ({ ...cm, zoom: Math.max(MIN_ZOOM, cm.zoom / 1.15) }));
       else if (k === "Enter") { e.preventDefault(); endTurn(); }
       else if (k === "n" || k === "Tab") { e.preventDefault(); nextUnit(selUnit ?? undefined); }
+      else if (k === "y") setYields((v) => (v === "auto" ? "all" : v === "all" ? "off" : "auto"));
       else if (k === "r") setModal({ kind: "research" });
       else if (k === "c") setModal({ kind: "charter" });
       else if (k === "d") setModal({ kind: "factions" });
@@ -200,7 +204,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selUnit, selTile, modal, camera.zoom, endTurn, nextUnit, bump, say]);
+  }, [selUnit, selTile, modal, endTurn, nextUnit, bump, say]);
 
   if (!ctx || !me) {
     return <NewGameScreen data={data} onStart={onStart} onLoad={onLoadFile} hasSave={!!storageGet()} onContinue={onContinue} />;
@@ -260,7 +264,7 @@ export function App() {
   const cap = sliderCap(ctx, me);
 
   return (
-    <div className="app">
+    <div className="app" style={{ "--accent": me.def.color } as React.CSSProperties}>
       <div className="topbar">
         <span className="faction"><span className="swatch" style={{ background: me.def.color }} />{me.def.name}</span>
         <span className="stat"><span className="label">Year</span><span className="num">{year(ctx)} <span className="dim">T{ctx.state.turn}</span></span></span>
@@ -301,13 +305,23 @@ export function App() {
 
       <div className="mapwrap">
         <MapView ctx={ctx} me={me} version={version} camera={camera} setCamera={setCamera}
-          selectedUnit={selUnit} selectedTile={selTile} onTileClick={onTileClick} onTileDoubleClick={onTileDouble} onHover={setHoverTile} />
-        {hoverTile && me.explored?.[hoverTile.y * ctx.state.map.width + hoverTile.x] ? (
-          <div className="toast" style={{ left: "auto", right: 12, bottom: 12, fontSize: 12 }}>
-            {terrainName(hoverTile)}{hoverTile.cover !== "none" ? `, ${hoverTile.cover}` : ""}{hoverTile.river ? ", river" : ""}
-            {hoverTile.resource !== "none" ? `, ${hoverTile.resource} bonus` : ""}
-          </div>
-        ) : null}
+          selectedUnit={selUnit} selectedTile={selTile} yields={yields} onTileClick={onTileClick} onTileDoubleClick={onTileDouble} onHover={setHoverTile} />
+        <div className="mapcorner">
+          {hoverTile && me.explored?.[hoverTile.y * ctx.state.map.width + hoverTile.x] ? (() => {
+            const y = tileYield(ctx, me, hoverTile, null);
+            return (
+              <div className="hovercard">
+                <div>{terrainName(hoverTile)}{hoverTile.cover !== "none" ? `, ${hoverTile.cover}` : ""}{hoverTile.river ? ", river" : ""}{hoverTile.resource !== "none" ? `, ${hoverTile.resource} bonus` : ""}</div>
+                <div className="num yl">
+                  <span style={{ color: YIELD_COLORS.nutrients }}>● {y.nutrients} nutrients</span>
+                  <span style={{ color: YIELD_COLORS.materials }}>■ {y.materials} materials</span>
+                  <span style={{ color: YIELD_COLORS.power }}>▲ {y.power} power</span>
+                </div>
+              </div>
+            );
+          })() : null}
+          <button className="tb" onClick={() => setYields((v) => (v === "auto" ? "all" : v === "all" ? "off" : "auto"))} title="Show tile yields: where they help, on every known tile, or never (Y)">Yields: {yields}<span className="key">Y</span></button>
+        </div>
         {toast && <div className="toast" onClick={() => setToast(null)} style={{ cursor: "pointer" }}>{toast}</div>}
         {busy && <div className="busy">The other factions are moving...</div>}
       </div>
@@ -377,7 +391,7 @@ export function App() {
               {tile.feature !== "none" && <span className="tag">{tile.feature === "arbiterWreck" ? "arbiter wreck" : tile.feature}</span>}
               {tile.improvements.map((i) => <span key={i} className="tag">{data.improvements.find((x) => x.id === i)?.name}</span>)}
             </div>
-            {(() => { const y = tileYield(ctx, me, tile, null); return <div className="num" style={{ marginTop: 4 }}><span style={{ color: "#9fe08a" }}>{y.nutrients}n</span> <span style={{ color: "#f0a070" }}>{y.materials}m</span> <span style={{ color: "#f2d04a" }}>{y.power}p</span></div>; })()}
+            {(() => { const y = tileYield(ctx, me, tile, null); return <div className="num" style={{ marginTop: 4 }}><span style={{ color: YIELD_COLORS.nutrients }}>● {y.nutrients}</span> <span style={{ color: YIELD_COLORS.materials }}>■ {y.materials}</span> <span style={{ color: YIELD_COLORS.power }}>▲ {y.power}</span></div>; })()}
             {tile.owner && <div className="legend">Territory of {ctx.state.factions.find((f) => f.id === tile.owner)?.def.name}</div>}
           </div>
         ) : null}
@@ -494,7 +508,8 @@ function HelpScreen({ close }: { close: () => void }) {
     ["Click", "Select a unit or tile. With a unit selected, click another tile to move there (or attack)."],
     ["Right-click or Shift-click", "Move the selected unit even onto a tile with your own units"],
     ["Double-click a settlement", "Open it"],
-    ["Drag, arrows, mouse wheel, + and -", "Pan and zoom"],
+    ["Drag, arrows, mouse wheel, + and -", "Pan and zoom. Click the small map to jump."],
+    ["Y", "Tile yields: where they help, on every known tile, or never"],
     ["Enter", "End turn"],
     ["N or Tab", "Next unit that needs orders"],
     ["F / A / H / Space", "Found, automate, hold, skip the selected unit"],
@@ -510,7 +525,8 @@ function HelpScreen({ close }: { close: () => void }) {
         <h2>Controls</h2>
         <table><tbody>{rows.map(([k, v]) => <tr key={k}><td className="num" style={{ whiteSpace: "nowrap" }}>{k}</td><td>{v}</td></tr>)}</tbody></table>
         <h3>Map key</h3>
-        <p className="dim">Letters on units: S settler, T shapers, E explorer, D defender, A attacker, I intrusion team, R Remnant swarm. Number on a settlement is its size; a red dot means it has nothing to build. Cyan-violet glass is Remnant lattice. Diamonds in a tile corner are resource bonuses (green nutrients, orange materials, yellow power). ◆ supply cache, ▲ obelisk, ✕ arbiter wreck.</p>
+        <p className="dim">Units stand on a base ringed in their faction's color, and the figure is built from the design's parts. Zoomed out they carry a letter: S settler, T shapers, E explorer, D defender, A attacker, I intrusion team, R Remnant. A label shows a settlement's size, ▲ units inside, ★ the Seat, and a red ! when it has nothing to build.</p>
+        <p className="dim"><span style={{ color: YIELD_COLORS.nutrients }}>●</span> nutrients, <span style={{ color: YIELD_COLORS.materials }}>■</span> materials, <span style={{ color: YIELD_COLORS.power }}>▲</span> power. Resource bonuses are the bright green pods, orange crystals and yellow orbs. Cyan and violet glass is Remnant lattice. A yellow beam marks a supply cache, a black spire an obelisk, a broken ring the arbiter wreck.</p>
         <p className="dim">The game autosaves in this browser after every turn. Use Save to download a file you can load from the start screen.</p>
       </div>
     </div>

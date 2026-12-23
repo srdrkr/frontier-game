@@ -44,7 +44,7 @@ Carried forward from the playtest: the map and menus need to be more visually di
 
 - Sea and air AI and transports. You can build sea and air units, but the AI doesn't use them yet. In sims the AI rarely wins by Dominion because it can't invade across water.
 - Atrocities (lattice warheads, compliance implants) aren't in yet, so the atrocity ban proposals have no effect beyond the flag.
-- Leader dialogue and tech passages (phase 6). Art and sound (phases 7 and 8): the map is flat colored tiles and letters.
+- Phase 7 replaced the flat map with the 3D one (see [art.md](art.md)). Leader portraits, sound and the restyled menus are phase 8.
 - Manual tile assignment and specialist choice: the governor works tiles for you.
 
 ## Notes on the build
