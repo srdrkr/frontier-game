@@ -3,6 +3,7 @@ import { availableTechs, techCost } from "../src/engine/research";
 import { setBlind, setResearch } from "../src/engine/player";
 import { unlockInfo } from "./describe";
 import { passage } from "./text";
+import { Ring, Screen } from "./ui";
 
 interface Props { ctx: Ctx; me: FactionState; labsPerTurn: number; bump: () => void; close: () => void }
 
@@ -23,30 +24,27 @@ export function ResearchScreen({ ctx, me, labsPerTurn, bump, close }: Props) {
   const flavor = (t: (typeof d.techs)[number]) => FLAVORS.filter((f) => t.flavor[f] >= 3).map((f) => FLAVOR_NAME[f]).join(" / ") || "Mixed";
 
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>Research <span className="dim num">{me.techs.length} of {d.techs.length} known</span></h2>
-        <div className="card" style={{ marginBottom: 10 }}>
-          {cur ? (
-            <>
-              Researching <b>{cur.name}</b>
-              {me.goal && me.goal !== cur.id && <> toward <b>{d.techById.get(me.goal)?.name}</b></>}
-              <div className="bar"><div style={{ width: `${Math.min(100, (100 * me.labsBox) / cost)}%` }} /></div>
-              <span className="num dim">{me.labsBox} / {cost} Labs, {labsPerTurn > 0 ? `${Math.max(1, Math.ceil((cost - me.labsBox) / labsPerTurn))} turns` : "no Labs coming in"}</span>
-            </>
-          ) : (
-            <span className="bad">Nothing selected. Labs are stored until you pick.</span>
-          )}
-          <label style={{ display: "block", marginTop: 6 }}>
-            <input type="checkbox" checked={!!me.blind} onChange={(e) => { setBlind(ctx, me, e.target.checked); if (e.target.checked && !me.researching) setResearch(ctx, me, null); bump(); }} />
-            {" "}Blind research: the lab picks for you, {Math.round(d.rules.research.blindBonus * 100)}% faster
-          </label>
+    <Screen id="research" close={close} title="Research" sub={`${me.techs.length} of ${d.techs.length} techs known. ${labsPerTurn} Labs a turn.`}>
+        <div className="now">
+          <Ring value={cur ? me.labsBox / cost : 0} size={92}><b className="num">{cur && labsPerTurn > 0 ? Math.max(1, Math.ceil((cost - me.labsBox) / labsPerTurn)) : "-"}</b><i>turns</i></Ring>
+          <div>
+            {cur ? (
+              <>
+                <div className="legend">Working on{me.goal && me.goal !== cur.id ? `, toward ${d.techById.get(me.goal)?.name}` : ""}</div>
+                <div className="big">{cur.name}</div>
+                <div className="num dim">{me.labsBox} / {cost} Labs{labsPerTurn > 0 ? "" : ", no Labs coming in"}</div>
+              </>
+            ) : <div className="bad big">Nothing selected. Labs are stored until you pick.</div>}
+            <label style={{ display: "block", marginTop: 6 }}>
+              <input type="checkbox" checked={!!me.blind} onChange={(e) => { setBlind(ctx, me, e.target.checked); if (e.target.checked && !me.researching) setResearch(ctx, me, null); bump(); }} />
+              {" "}Blind research: the lab picks for you, {Math.round(d.rules.research.blindBonus * 100)}% faster
+            </label>
+          </div>
         </div>
         <h3>Available now</h3>
         <div className="cols" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 8 }}>
           {avail.map((t) => (
-            <div key={t.id} className={`card selectable ${t.id === me.researching ? "active" : ""}`} onClick={() => { setResearch(ctx, me, t.id); bump(); }}>
+            <div key={t.id} className={`card selectable tech f-${FLAVORS.find((f) => t.flavor[f] >= 3) ?? "mixed"} ${t.id === me.researching ? "active" : ""}`} onClick={() => { setResearch(ctx, me, t.id); bump(); }}>
               <b>{t.name}</b> <span className="dim num" style={{ float: "right" }}>{techCost(ctx, me, t.id)}</span>
               <div className="legend">{flavor(t)}, tier {t.tier}</div>
               {(() => { const p = passage(ctx, t.id); return p ? <div className="legend" style={{ fontStyle: "italic", marginTop: 3 }}>"{p.text}" <span style={{ color: p.color }}>{p.by}</span></div> : null; })()}
@@ -57,10 +55,10 @@ export function ResearchScreen({ ctx, me, labsPerTurn, bump, close }: Props) {
           ))}
         </div>
         <h3>All techs <span className="legend">(click a locked tech to set it as a goal)</span></h3>
-        <div style={{ display: "flex", gap: 6, overflowX: "auto" }}>
+        <div className="tiers">
           {[...tiers.keys()].sort((a, b) => a - b).map((k) => (
-            <div key={k} style={{ display: "flex", flexDirection: "column", gap: 3, minWidth: 150 }}>
-              <div className="legend">Tier {k}</div>
+            <div key={k} className="tier">
+              <div className="tierno">{k}</div>
               {tiers.get(k)!.map((t) => {
                 const known = me.techs.includes(t.id);
                 const can = avail.some((a) => a.id === t.id);
@@ -75,7 +73,6 @@ export function ResearchScreen({ ctx, me, labsPerTurn, bump, close }: Props) {
             </div>
           ))}
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }

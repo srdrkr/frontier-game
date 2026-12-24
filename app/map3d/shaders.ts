@@ -139,14 +139,53 @@ const WORLD_SET = /* glsl */ `
 type Shader = Parameters<THREE.Material["onBeforeCompile"]>[0];
 const bind = (s: Shader, u: Shared) => { for (const [k, v] of Object.entries(u)) s.uniforms[k] = v; };
 
-/** Painted-miniature material: vertex colors, with a per-vertex glow for lights and signals. */
+/** Lit windows, worked out per pixel from the `win` attribute: cell coordinates, then shape * 8 + light color + a random fraction. */
+const WINDOWS = /* glsl */ `
+varying vec3 vWin; varying vec3 vObj;
+float gWin; vec3 gWinLight;
+void windows(inout vec3 c) {
+  gWin = 0.0; gWinLight = vec3(0.0);
+  if (vWin.z < 0.5) return;
+  float code = floor(vWin.z), seed = fract(vWin.z), kind = floor(code / 8.0), hue = code - kind * 8.0;
+  vec2 fill = kind < 0.5 ? vec2(0.56, 0.54) : kind < 1.5 ? vec2(0.90, 0.42) : vec2(0.46, 0.90);
+  vec2 id = floor(vWin.xy), f = abs(fract(vWin.xy) - 0.5) * 2.0, aa = fwidth(vWin.xy) * 1.4;
+  vec2 m = 1.0 - smoothstep(fill - aa, fill + aa, f);
+  // Too small to tell apart: fade to the average.
+  float far = smoothstep(0.45, 1.1, max(aa.x, aa.y));
+  float mask = mix(m.x * m.y, fill.x * fill.y, far);
+  float r = h21(id + seed * 131.0);
+  float on = step(0.34, fract(r + floor(uTime * 0.09 + r * 9.0) * 0.137));
+  on = mix(on * (0.55 + 0.75 * h21(id.yx + seed * 57.0)), 0.6, far);
+  vec3 light = hue < 1.5 ? vec3(1.0, 0.62, 0.26) : hue < 2.5 ? vec3(0.36, 0.86, 1.0) : hue < 3.5 ? vec3(0.08, 0.72, 0.42) : hue < 4.5 ? vec3(0.92, 0.95, 1.0) : hue < 5.5 ? vec3(0.22, 0.52, 1.0) : vec3(1.0, 0.80, 0.22);
+  c = mix(c, c * 0.24 + vec3(0.02, 0.035, 0.06), mask * 0.92);
+  gWin = mask; gWinLight = light * on * mask;
+}
+`;
+
+const SPIN = /* glsl */ `
+attribute vec4 spin;
+vec3 spun(vec3 p, bool point) {
+  if (spin.x == 0.0) return p;
+  bool wheel = spin.x > 50.0;
+  float a = uTime * (wheel ? spin.x - 100.0 : spin.x), c = cos(a), s = sin(a);
+  vec3 o = point ? spin.yzw : vec3(0.0); p -= o;
+  p = wheel ? vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z) : vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+  return p + o;
+}
+`;
+
+/** Painted-miniature material: vertex colors, glowing lights, lit windows and turning parts. */
 export function toyMaterial(u: Shared, kind: "toy" | "plant" | "glass" = "toy"): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "glass" ? 0.18 : 0.62, metalness: kind === "glass" ? 0.1 : 0.04 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "glass" ? 0.18 : 0.6, metalness: kind === "glass" ? 0.1 : 0.04 });
   m.onBeforeCompile = (s) => {
     bind(s, u);
-    s.vertexShader = `attribute float glow; varying float vGlow; uniform float uTime;\n${WORLD_VARY}` + s.vertexShader
+    s.vertexShader = `attribute float glow; attribute vec3 win; varying float vGlow; varying vec3 vWin; varying vec3 vObj; uniform float uTime;\n${WORLD_VARY}${SPIN}` + s.vertexShader
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\nobjectNormal = spun(objectNormal, false);`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
-        vGlow = glow;
+        transformed = spun(transformed, true);
+        vGlow = glow; vWin = win; vObj = position;
+        // Lights marked to blink do so out of step with each other.
+        if (glow > 9.5) vGlow = (glow - 10.0) * smoothstep(0.1, 0.6, sin(uTime * 2.6 + dot(floor(position * 9.0), vec3(1.7, 2.9, 4.3))));
         ${kind === "plant" ? `
         #ifdef USE_INSTANCING
         float ph_ = instanceMatrix[3].x * 1.7 + instanceMatrix[3].z * 2.3;
@@ -154,9 +193,14 @@ export function toyMaterial(u: Shared, kind: "toy" | "plant" | "glass" = "toy"):
         transformed.z += cos(uTime * 1.1 + ph_) * 0.04 * position.y;
         #endif` : ""}`)
       .replace("#include <project_vertex>", `#include <project_vertex>\n${WORLD_SET}`);
-    s.fragmentShader = `varying float vGlow;\n${WORLD_VARY}${COMMON}` + s.fragmentShader
+    s.fragmentShader = `varying float vGlow;\n${WORLD_VARY}${COMMON}${WINDOWS}` + s.fragmentShader
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        // Brushwork: faint wear so large faces are never one flat tone.
+        diffuseColor.rgb *= 0.92 + 0.16 * grain(vObj.xz + vObj.yy * vec2(0.83, 1.27), 26.0);
+        windows(diffuseColor.rgb);`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, gWin);`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vColor.rgb * vGlow;
+        totalEmissiveRadiance += vColor.rgb * vGlow + gWinLight * 1.15;
         ${kind === "glass" ? `
         // The Remnant is the only thing on Tessera that shimmers.
         float fres_ = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 1.6);
@@ -166,7 +210,11 @@ export function toyMaterial(u: Shared, kind: "toy" | "plant" | "glass" = "toy"):
         diffuseColor.rgb = mix(diffuseColor.rgb, irid_ * 0.55, 0.65);
         float pulse_ = 0.55 + 0.45 * sin(uTime * 1.1 + dot(vWXZ, vec2(0.9, 1.3)));
         totalEmissiveRadiance += irid_ * (0.16 + fres_ * 0.75 + pulse_ * 0.14);` : ""}`)
-      .replace("#include <opaque_fragment>", `outgoingLight = applyFow(outgoingLight, vWXZ, ${kind === "toy" ? "1.0" : "0.2"});\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `
+        ${kind === "toy" ? `// A cool edge light lifts figures off the ground.
+        float rim_ = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
+        outgoingLight += diffuseColor.rgb * vec3(0.55, 0.72, 1.0) * rim_ * 0.7;` : ""}
+        outgoingLight = applyFow(outgoingLight, vWXZ, ${kind === "toy" ? "1.0" : "0.2"});\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `fi-${kind}`;
   return m;

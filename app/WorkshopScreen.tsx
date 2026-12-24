@@ -3,6 +3,8 @@ import type { Ctx, FactionState } from "../src/engine/state";
 import { designStats, previewDesign, retireDesign, saveDesign, validateDesign, workshopParts, type DesignSpec } from "../src/engine/workshop";
 import { unitCostMaterials } from "../src/engine/units";
 import { describeEffects } from "./describe";
+import { UnitPortrait } from "./Model";
+import { Screen } from "./ui";
 
 export function WorkshopScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: FactionState; bump: () => void; close: () => void; say: (s: string) => void }) {
   const P = useMemo(() => workshopParts(ctx, me), [ctx, me]);
@@ -25,20 +27,16 @@ export function WorkshopScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
   const toggleModule = (id: string) => setSpec((s) => ({ ...s, modules: s.modules.includes(id) ? s.modules.filter((m) => m !== id) : [...s.modules, id] }));
   const modInfo = (id: string) => ctx.data.modules.find((m) => m.id === id);
   const sel = (label: string, k: keyof DesignSpec, opts: { id: string; name: string; extra: string }[]) => (
-    <label style={{ display: "block", marginTop: 6 }}>
-      <span className="legend" style={{ display: "inline-block", width: 70 }}>{label}</span>
+    <label className="slot">
+      <span className="legend">{label}</span>
       <select value={spec[k] as string} onChange={(e) => set(k, e.target.value)}>
         {opts.map((o) => <option key={o.id} value={o.id}>{o.name} ({o.extra})</option>)}
       </select>
     </label>
   );
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>Workshop</h2>
-        <div className="legend">Combine a frame, payload, shielding, core and up to two modules. New combat designs pay a one-time prototype surcharge the first time you build them.</div>
-        <div className="cols" style={{ gridTemplateColumns: "1fr 1fr", marginTop: 8 }}>
+    <Screen id="workshop" close={close} title="Workshop" sub="Combine a frame, payload, shielding, core and up to two modules. A new combat design costs extra the first time you build it.">
+        <div className="cols" style={{ gridTemplateColumns: "1fr 1fr" }}>
           <div>
             {sel("Frame", "frame", P.frames.map((f) => ({ id: f.id, name: f.name, extra: `${f.domain}, ${f.moves} moves` })))}
             {sel("Payload", "payload", P.payloads.map((p) => ({ id: p.id, name: p.name, extra: p.kind === "combat" ? `attack ${p.attack}` : p.kind })))}
@@ -54,12 +52,13 @@ export function WorkshopScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
             ))}
           </div>
           <div>
-            <div className="card">
-              <b>{name.trim() || st.name}</b>
+            <div className="card blueprint">
+              <UnitPortrait design={d} color={me.def.color} className="draft" />
+              <div className="big">{name.trim() || st.name}</div>
+              <div className="stats">
+                <span><b>{st.attack}</b>attack</span><span><b>{st.defense}</b>defense</span><span><b>{st.moves}</b>moves, {st.domain}</span><span><b>{st.health}</b>health</span>
+              </div>
               <div className="kv num" style={{ marginTop: 6 }}>
-                <span>Attack / defense</span><span>{st.attack} / {st.defense}</span>
-                <span>Moves</span><span>{st.moves} ({st.domain})</span>
-                <span>Health</span><span>{st.health}</span>
                 <span>Cost</span><span>{cost} Materials{seat ? ` at ${seat.name}` : ""}{proto ? " (includes prototype surcharge)" : ""}</span>
               </div>
               {errs.map((e) => <div key={e} className="bad">{e}</div>)}
@@ -76,7 +75,7 @@ export function WorkshopScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
                   const s2 = designStats(ctx, x);
                   return (
                     <tr key={x.id}>
-                      <td>{x.name}{x.custom ? <span className="tag" style={{ marginLeft: 4 }}>yours</span> : null}</td>
+                      <td><UnitPortrait design={x} color={me.def.color} still className="thumb" />{x.name}{x.custom ? <span className="tag" style={{ marginLeft: 4 }}>yours</span> : null}</td>
                       <td className="num">{s2.attack}/{s2.defense}</td><td className="num">{s2.moves}</td>
                       <td className="num">{seat ? unitCostMaterials(ctx, me, seat, x) : s2.materials}</td>
                       <td><button className="small" onClick={() => { if (retireDesign(ctx, me, x.id)) { me.retiredDesigns = [...(me.retiredDesigns ?? []), x.id]; bump(); } else say("You need at least one design of that kind."); }}>Retire</button></td>
@@ -87,7 +86,6 @@ export function WorkshopScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
             </table>
           </div>
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }
