@@ -2,7 +2,7 @@ import type { Ctx, FactionState, Tile, Unit } from "../src/engine/state";
 
 export interface Camera { cx: number; cy: number; zoom: number }
 export const MIN_ZOOM = 0.35;
-export const MAX_ZOOM = 3;
+export const MAX_ZOOM = 5;
 
 /** How tile yields are drawn: only where they help, on every known tile, or never. */
 export type YieldMode = "auto" | "all" | "off";

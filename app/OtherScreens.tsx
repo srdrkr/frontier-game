@@ -1,9 +1,12 @@
 import { useState } from "react";
+import type React from "react";
 import type { Ctx, FactionState } from "../src/engine/state";
 import type { GameData } from "../src/data";
 import type { Faction } from "../spec/schema";
 import { score } from "../src/engine/turn";
 import { specialText, voice } from "./text";
+import { CityPortrait } from "./Model";
+import { Crest, Screen } from "./ui";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const specialName = (hook: string) => cap(hook.replace(/([A-Z])/g, " $1").toLowerCase());
@@ -11,15 +14,11 @@ const specialName = (hook: string) => cap(hook.replace(/([A-Z])/g, " $1").toLowe
 export function LogScreen({ ctx, me, close }: { ctx: Ctx; me: FactionState; close: () => void }) {
   const entries = ctx.state.log.filter((e) => !e.faction || e.faction === me.id || me.contacts.includes(e.faction)).slice(-400).reverse();
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>Event log</h2>
+    <Screen id="log" close={close} width={820} title="Event log" sub="Everything you have seen happen, newest first.">
         <div className="events">
           {entries.map((e, i) => <div key={i}><span className="num dim">{e.turn}</span> {e.text}</div>)}
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }
 
@@ -28,9 +27,7 @@ export function EndScreen({ ctx, me, close, newGame }: { ctx: Ctx; me: FactionSt
   const winner = ctx.state.factions.find((f) => f.id === over.winner);
   const rows = [...ctx.state.factions].sort((a, b) => score(ctx, b) - score(ctx, a));
   return (
-    <div className="modal-back">
-      <div className="modal" style={{ maxWidth: 640 }}>
-        <h2>{winner?.id === me.id ? "Victory" : "Game over"}</h2>
+    <Screen id="end" width={640} title={winner?.id === me.id ? "Victory" : "Game over"}>
         <p>{winner ? <><b style={{ color: winner.def.color }}>{winner.def.name}</b> wins by {over.kind}{over.allies?.length ? `, sharing victory with ${over.allies.map((id) => ctx.state.factions.find((f) => f.id === id)?.def.name).join(", ")}` : ""}</> : "No winner"} in {ctx.data.rules.game.startYear + ctx.state.turn - 1}.</p>
         <table>
           <thead><tr><th>Faction</th><th className="num">Score</th><th className="num">Settlements</th><th className="num">Techs</th></tr></thead>
@@ -45,8 +42,7 @@ export function EndScreen({ ctx, me, close, newGame }: { ctx: Ctx; me: FactionSt
           <button onClick={close}>Keep looking at the map</button>
           <button className="primary" onClick={newGame}>New game</button>
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }
 
@@ -60,16 +56,17 @@ export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { 
   const [turnLimit, setTurnLimit] = useState(350);
   const f = data.factions.find((x) => x.id === faction)!;
   return (
-    <div style={{ maxWidth: 1100, margin: "0 auto", padding: 24 }}>
-      <h1 style={{ fontSize: 26, letterSpacing: "0.06em" }}>FRONTIER INTELLIGENCE</h1>
+    <div className="start" style={{ "--accent": f.color } as React.CSSProperties}>
+      <CityPortrait key={f.id} className="stage" half={0.66} y={0.16} look={{ faction: f.id, color: f.color, tier: 4, walls: false, seat: true }} />
+      <h1>Frontier Intelligence</h1>
       <p className="dim">Tessera, 2526. The arbiter went silent on arrival. Seven labs landed where they could.</p>
       {hasSave && <div className="actions" style={{ marginBottom: 12 }}><button className="primary" onClick={onContinue}>Continue saved game</button></div>}
       <h3>Choose a faction</h3>
-      <div className="cols" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 8 }}>
+      <div className="picks">
         {data.factions.map((x) => (
-          <div key={x.id} className={`card selectable ${x.id === faction ? "active" : ""}`} onClick={() => setFaction(x.id)} style={{ borderTop: `3px solid ${x.color}` }}>
-            <b>{x.name}</b>
-            <div className="legend">{x.leaders.map((l) => l.name).join(" and ")}</div>
+          <div key={x.id} className={`card selectable rival ${x.id === faction ? "active" : ""}`} onClick={() => setFaction(x.id)}>
+            <Crest faction={x.id} color={x.color} />
+            <div><b>{x.name}</b><div className="legend">{x.leaders.map((l) => l.name).join(" and ")}</div></div>
           </div>
         ))}
       </div>

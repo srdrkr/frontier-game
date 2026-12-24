@@ -7,6 +7,7 @@ import { adoptCharter, charterForecast, type EmpireTotals } from "../src/engine/
 import { useMemo } from "react";
 import { describeEffects } from "./describe";
 import { passage } from "./text";
+import { Screen } from "./ui";
 
 interface Props { ctx: Ctx; me: FactionState; bump: () => void; close: () => void }
 
@@ -55,19 +56,16 @@ export function CharterScreen({ ctx, me, bump, close }: Props) {
   };
 
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>Charter: your policies</h2>
-        <div className="legend">Four policy choices set your faction's ratings. Every choice helps some ratings and hurts others. Green and red numbers under a choice show what your settlements would produce each turn under it, compared with now.</div>
+    <Screen id="charter" close={close} title="Charter" sub="Your policies. Each choice helps some ratings and hurts others. The green and red numbers show what your settlements would make each turn under it, compared with now.">
         <div className="legend" style={{ marginBottom: 8 }}>
           Favors <b>{d.charter.find((c) => c.id === me.def.favored)?.name}</b> (+1 on its first bonus). Can never adopt <b>{d.charter.find((c) => c.id === me.def.hated)?.name}</b>.
           {me.charterSwitchTurns > 0 && <span className="bad"> Settling in from a recent change: {me.charterSwitchTurns} turns.</span>}
         </div>
         <div className="cols" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
           {CATS.map((cat) => (
-            <div key={cat}>
+            <div key={cat} className={`policy p-${cat}`}>
               <h3>{cap(cat)}</h3>
+              <div className="big">{d.charter.find((c) => c.id === me.charter[cat])?.name}</div>
               <div className="legend" style={{ marginBottom: 6, minHeight: 32 }}>{CAT_TEXT[cat]}</div>
               {d.charter.filter((c) => c.category === cat).map((c) => {
                 const ok = charterChoiceAvailable(ctx, me, c.id);
@@ -125,7 +123,6 @@ export function CharterScreen({ ctx, me, bump, close }: Props) {
             })}
           </tbody>
         </table>
-      </div>
-    </div>
+    </Screen>
   );
 }

@@ -10,7 +10,9 @@ import { isMilitary } from "../../src/engine/settlement";
 import { tileYield } from "../../src/engine/yields";
 import { factionColor, unitLetter, YIELD_COLORS, type Camera, type MapProps } from "../mapShared";
 import { Heightfield, SUB, tileHash } from "./heightfield";
-import { remnantModel, settlementModel, settlementTier, TILE_IMPROVEMENTS, tileModel, unitKey, unitModel } from "./models";
+import { settlementModel, type CityLook, settlementTier, VISIBLE_FACILITIES } from "./cities";
+import { propModel, TILE_IMPROVEMENTS } from "./props";
+import { remnantModel, unitKey, unitModel } from "./units";
 import { MAX_OWNERS, sharedUniforms, SUN, terrainDepthMaterial, terrainMaterial, toyMaterial, waterMaterial, type Shared } from "./shaders";
 
 /** Screen pixels per tile edge at zoom 1. */
@@ -18,13 +20,14 @@ export const TILE_PX = 58;
 const YAW = Math.PI / 4;
 const PITCH = (40 * Math.PI) / 180;
 const CHUNK = 10;
+const REGION = 14; // tiles per side of a block of scenery that is drawn or skipped together
 const DECAL = 20; // painted-line texture pixels per tile
 
 const VIEW = new THREE.Vector3(Math.cos(PITCH) * Math.sin(YAW), Math.sin(PITCH), Math.cos(PITCH) * Math.cos(YAW));
 
 export type MapState = Pick<MapProps, "selectedUnit" | "selectedTile" | "yields">;
 
-interface UnitView { mesh: THREE.Mesh; x: number; z: number; from: THREE.Vector3; to: THREE.Vector3; t: number; key: string; floats: boolean }
+interface UnitView { mesh: THREE.Mesh; x: number; z: number; from: THREE.Vector3; to: THREE.Vector3; t: number; key: string; floats: boolean; shape: () => THREE.BufferGeometry }
 interface Label { el: HTMLElement; at: THREE.Vector3; html: string; unit?: number }
 
 /** Draws the world once per visible copy, so the map wraps around in x with no seam. */
@@ -52,7 +55,9 @@ export class MapScene {
   private readonly mats;
   private readonly chunks: { mesh: THREE.Mesh; cx: number; cz: number }[] = [];
   private readonly statics = new THREE.Group();
-  private readonly settlements = new Map<number, { mesh: THREE.Mesh; key: string }>();
+  private readonly settlements = new Map<number, { mesh: THREE.Mesh; key: string; look: CityLook }>();
+  /** Close up, everything uses its detailed model. */
+  private near = true;
   private readonly units = new Map<number, UnitView>();
   private readonly geoCache = new Map<string, THREE.BufferGeometry>();
   private readonly labelViews = new Map<string, Label>();
@@ -429,13 +434,14 @@ export class MapScene {
   private buildStatics(explored: number[]) {
     for (const o of [...this.statics.children]) { this.statics.remove(o); (o as THREE.InstancedMesh).dispose(); }
     const { map } = this.ctx.state;
-    const put = new Map<string, THREE.Matrix4[]>();
+    const put = new Map<string, { id: string; at: THREE.Matrix4[] }>();
     const e = new THREE.Euler(), q = new THREE.Quaternion();
     const add = (id: string, x: number, z: number, o: { y?: number; rot?: number; tiltX?: number; tiltZ?: number; s?: number; sy?: number; sz?: number } = {}) => {
-      if (!put.has(id)) put.set(id, []);
+      const key = `${id}|${Math.floor(x / REGION)}|${Math.floor(z / REGION)}`;
+      if (!put.has(key)) put.set(key, { id, at: [] });
       const s = o.s ?? 1;
       q.setFromEuler(e.set(o.tiltX ?? 0, o.rot ?? 0, o.tiltZ ?? 0, "YXZ"));
-      put.get(id)!.push(new THREE.Matrix4().compose(new THREE.Vector3(x, o.y ?? Math.max(0, this.heights.at(x, z)) - 0.01, z), q, new THREE.Vector3(s, o.sy ?? s, o.sz ?? s)));
+      put.get(key)!.at.push(new THREE.Matrix4().compose(new THREE.Vector3(x, o.y ?? Math.max(0, this.heights.at(x, z)) - 0.01, z), q, new THREE.Vector3(s, o.sy ?? s, o.sz ?? s)));
     };
     const railish = (n: Tile) => n.improvements.includes("imp_rail");
 
@@ -443,18 +449,18 @@ export class MapScene {
       if (!explored[i]) return;
       const cx = t.x + 0.5, cz = t.y + 0.5, r = (k: number) => tileHash(t.x, t.y, 100 + k);
       const sea = isSea(t), busy = t.settlement !== null;
-      const big = t.improvements.find((id) => id !== "imp_farm" && id !== "imp_road" && id !== "imp_rail" && id !== "imp_enricher" && id !== "imp_kelp_bed" && tileModel(id));
+      const big = t.improvements.find((id) => id !== "imp_farm" && id !== "imp_road" && id !== "imp_rail" && id !== "imp_enricher" && id !== "imp_kelp_bed" && TILE_IMPROVEMENTS.includes(id));
       if (t.cover === "grove" && !busy) for (let k = 0; k < 11; k++) {
         const x = t.x + 0.08 + r(k) * 0.84, z = t.y + 0.08 + r(k + 20) * 0.84;
-        add("tree", x, z, { rot: r(k + 40) * 6, s: 0.85 + r(k + 60) * 0.85 });
+        add(`tree${Math.floor(r(k + 80) * 3)}`, x, z, { rot: r(k + 40) * 6, s: 0.85 + r(k + 60) * 0.85 });
       }
       if (!sea && t.rockiness === 2 && !busy && t.cover === "none") for (let k = 0; k < 4; k++) {
         const x = t.x + 0.1 + r(k) * 0.8, z = t.y + 0.1 + r(k + 20) * 0.8;
-        add("rock", x, z, { rot: r(k + 40) * 6, s: 0.5 + r(k + 60) * 0.9 });
+        add(`rock${k % 2}`, x, z, { rot: r(k + 40) * 6, s: 0.5 + r(k + 60) * 0.9 });
       }
       if (t.cover === "lattice" && !busy) for (let k = 0; k < (sea ? 5 : 8); k++) {
         const x = t.x + 0.06 + r(k) * 0.88, z = t.y + 0.06 + r(k + 20) * 0.88, s = 0.5 + r(k + 60) ** 2 * 1.5;
-        add("shard", x, z, { rot: r(k + 40) * 6, tiltX: (r(k + 80) - 0.5) * 0.9, tiltZ: (r(k + 90) - 0.5) * 0.9, s, sy: s * (sea ? 0.7 : 1) });
+        add(`shard${k % 3 ? 0 : 1}`, x, z, { rot: r(k + 40) * 6, tiltX: (r(k + 80) - 0.5) * 0.9, tiltZ: (r(k + 90) - 0.5) * 0.9, s, sy: s * (sea ? 0.7 : 1) });
       }
       if (t.resource !== "none") {
         // On a built-up tile the marker moves to the back corner so both stay readable.
@@ -463,8 +469,8 @@ export class MapScene {
       }
       if (t.feature !== "none" && !busy) add(`feat_${t.feature}`, cx, cz, { rot: t.feature === "obelisk" ? 0.4 : r(2) * 6 });
       for (const id of t.improvements) if (TILE_IMPROVEMENTS.includes(id) && !busy) {
-        const y = sea ? 0 : this.heights.stand(cx, cz, 0.16) - 0.03;
-        add(id, cx, cz, { y: id === "imp_farm" ? Math.max(0, this.heights.at(cx + 0.3, cz - 0.3)) : y, rot: id === "imp_airstrip" ? 0 : 0 });
+        const y = sea ? 0 : this.heights.stand(cx, cz, id === "imp_airstrip" ? 0.4 : 0.2) - 0.03;
+        add(id, cx, cz, { s: id === "imp_farm" || id === "imp_kelp_bed" || id === "imp_airstrip" ? 1 : id === "imp_enricher" || id === "imp_collector" ? 1.1 : 1.3, y: id === "imp_farm" ? Math.max(0, this.heights.at(cx + 0.3, cz - 0.3)) : y });
       }
       if (railish(t)) {
         const y0 = this.heights.stand(cx, cz, 0.1);
@@ -479,13 +485,13 @@ export class MapScene {
     for (const s of this.ctx.state.settlements) if (s.landmarksHere.length && explored[s.y * this.W + s.x])
       s.landmarksHere.slice(0, 4).forEach((_, k) => { const x = s.x + 0.5 + [0.44, -0.44, 0.44, -0.44][k]!, z = s.y + 0.5 + [-0.44, 0.44, 0.44, -0.44][k]!; add("landmark", x, z, { y: this.heights.stand(x, z, 0.05) }); });
 
-    for (const [id, ms] of put) {
-      const g = tileModel(id);
+    for (const { id, at } of put.values()) {
+      const g = propModel(id, this.near);
       if (!g) continue;
-      const mesh = new THREE.InstancedMesh(g, id === "shard" ? this.mats.glass : id === "tree" || id === "imp_kelp_bed" ? this.mats.plant : this.mats.toy, ms.length);
-      ms.forEach((m, k) => mesh.setMatrixAt(k, m));
+      const mesh = new THREE.InstancedMesh(g, id.startsWith("shard") ? this.mats.glass : id.startsWith("tree") || id === "imp_kelp_bed" ? this.mats.plant : this.mats.toy, at.length);
+      at.forEach((m, k) => mesh.setMatrixAt(k, m));
+      mesh.name = id;
       mesh.castShadow = mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
       this.statics.add(mesh);
     }
   }
@@ -500,20 +506,23 @@ export class MapScene {
       if (!explored[i]) continue;
       alive.add(s.id);
       const color = factionColor(ctx, s.owner), tier = settlementTier(s.size);
-      const walls = s.facilities.includes("fac_perimeter_wall");
-      const key = `city|${s.owner}|${tier}|${walls}`;
+      const look: CityLook = {
+        faction: s.owner, color, tier, walls: s.facilities.includes("fac_perimeter_wall"),
+        facilities: VISIBLE_FACILITIES.filter((id) => s.facilities.includes(id)), seat: s.id === ctx.state.factions.find((f) => f.id === s.owner)?.seatId,
+      };
+      const key = `city|${s.owner}|${tier}|${look.walls}|${look.seat}|${look.facilities!.join()}`;
       let v = this.settlements.get(s.id);
       if (!v || v.key !== key) {
         if (v) this.scene.remove(v.mesh);
-        const mesh = new THREE.Mesh(this.geometry(key, () => settlementModel(s.owner, color, tier, walls)), this.mats.toy);
+        const mesh = new THREE.Mesh(this.cityShape(key, look), this.mats.toy);
         mesh.castShadow = mesh.receiveShadow = true;
-        v = { mesh, key };
+        v = { mesh, key, look };
         this.settlements.set(s.id, v);
         this.scene.add(mesh);
       }
       const y = this.heights.stand(s.x + 0.5, s.y + 0.5, 0.3);
       v.mesh.position.set(s.x + 0.5, y, s.y + 0.5);
-      v.mesh.scale.setScalar(1.22);
+      v.mesh.scale.setScalar(1.24);
       const mine = s.owner === me.id;
       const idle = mine && s.build.kind === "stockpile" && !s.queue?.length && !s.autoBuild;
       const guard = garrison.get(i) ?? 0;
@@ -522,6 +531,17 @@ export class MapScene {
       this.labelViews.get(`s${s.id}`)!.el.style.setProperty("--fc", color);
     }
     for (const [id, v] of this.settlements) if (!alive.has(id)) { this.scene.remove(v.mesh); this.settlements.delete(id); this.dropLabel(`s${id}`); }
+  }
+
+  private cityShape(key: string, look: CityLook) { return this.geometry(`${key}|${this.near}`, () => settlementModel(look, this.near)); }
+
+  /** Swaps detailed and simple models as the camera pulls back. */
+  private setNear(near: boolean) {
+    if (near === this.near) return;
+    this.near = near;
+    for (const v of this.settlements.values()) v.mesh.geometry = this.cityShape(v.key, v.look);
+    for (const v of this.units.values()) v.mesh.geometry = v.shape();
+    for (const m of this.statics.children as THREE.InstancedMesh[]) m.geometry = propModel(m.name, near)!;
   }
 
   private geometry(key: string, make: () => THREE.BufferGeometry): THREE.BufferGeometry {
@@ -558,12 +578,14 @@ export class MapScene {
       let v = this.units.get(top.id);
       if (v && v.key !== key) { this.scene.remove(v.mesh); this.units.delete(top.id); v = undefined; }
       if (!v) {
-        const mesh = new THREE.Mesh(this.geometry(key, () => (remnant ? remnantModel(top.design.name) : unitModel(top.design, color))), this.mats.toy);
+        const { design } = top;
+        const shape = () => this.geometry(`${key}|${this.near}`, () => (remnant ? remnantModel(design.name, this.near) : unitModel(design, color, this.near)));
+        const mesh = new THREE.Mesh(shape(), this.mats.toy);
         mesh.castShadow = true; mesh.receiveShadow = true;
         mesh.position.copy(to); mesh.rotation.y = 0.6;
-        mesh.scale.setScalar(remnant ? 1.3 : 1.42);
+        mesh.scale.setScalar(remnant ? 1.25 : 1.2);
         this.scene.add(mesh);
-        v = { mesh, x: t.x, z: t.y, from: to.clone(), to, t: 1, key, floats: remnant };
+        v = { mesh, x: t.x, z: t.y, from: to.clone(), to, t: 1, key, floats: remnant, shape };
         this.units.set(top.id, v);
       } else if (v.x !== t.x || v.z !== t.y || !v.to.equals(to)) {
         const dx = this.wrapDelta(to.x - v.mesh.position.x);
@@ -712,11 +734,12 @@ export class MapScene {
   /** Steps quality down when the machine can't keep up. */
   private watchSpeed(dt: number) {
     this.slow = this.slow * 0.95 + (dt > 42 ? 0.05 : 0);
-    if (this.slow < 0.8 || this.tier >= 3) return;
+    if (this.slow < 0.8 || this.tier >= 4) return;
     this.slow = 0; this.tier++;
     if (this.tier === 1) this.renderer.setPixelRatio(1);
-    if (this.tier === 2) this.bloom.enabled = false;
-    if (this.tier === 3) this.sun.castShadow = false;
+    // From step 2 on, setNear keeps the plain models.
+    if (this.tier === 3) this.bloom.enabled = false;
+    if (this.tier === 4) this.sun.castShadow = false;
     this.resize(this.size.w, this.size.h);
   }
 
@@ -729,6 +752,8 @@ export class MapScene {
     this.now.cx = ((this.now.cx % this.W) + this.W) % this.W;
     this.now.cy += (this.want.cy - this.now.cy) * k;
     this.now.zoom += (this.want.zoom - this.now.zoom) * k;
+    // Two thresholds, so a zoom resting near one doesn't flicker between models.
+    this.setNear(this.tier < 2 && this.now.zoom > (this.near ? 0.62 : 0.7));
     this.u.uPx.value = this.px * this.renderer.getPixelRatio() * 0.85;
 
     if (this.fogBusy) {

@@ -1,6 +1,7 @@
 import type { Ctx, FactionState } from "../src/engine/state";
 import { callSession, castVote, PROPOSAL_TEXT, proposalName, proposalOptions, tally, totalVotes, votesOf } from "../src/engine/assembly";
 import { canStartComputeCorner, startComputeCorner, victoryPaths } from "../src/engine/victory";
+import { Hemicycle, Ring, Screen } from "./ui";
 
 const fname = (ctx: Ctx, id: string) => ctx.state.factions.find((f) => f.id === id)?.def.name ?? id;
 
@@ -12,16 +13,13 @@ export function AssemblyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
   const opts = proposalOptions(ctx, me);
   const voteLabel = (v: string) => v === "yes" ? "Yes" : v === "no" ? "No" : v === "abstain" ? "Abstain" : fname(ctx, v);
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>Planetary Assembly</h2>
+    <Screen id="assembly" close={close} title="Planetary Assembly" sub={a.founded === null ? "Not founded yet." : `Founded turn ${a.founded}. Votes come from population, and the Chair gets +${Math.round(ctx.data.rules.assembly.chairVoteBonus * 100)}%.`}>
         {a.founded === null ? (
           <p className="dim">Not founded yet. It convenes once any faction learns {ctx.data.techById.get(ctx.data.rules.assembly.foundingTech)?.name} and at least {ctx.data.rules.assembly.minContacts} factions have met someone.</p>
         ) : (
           <div className="legend">
-            Founded turn {a.founded}. Chair: <b>{a.chair ? fname(ctx, a.chair) : "none"}</b>. Trade: {a.trade === 1 ? "Free Trade Compact (doubled)" : a.trade === -1 ? "repealed (halved)" : "normal"}.
-            Atrocity ban: {a.banLifted ? "lifted" : "in force"}. Votes come from population; the Chair gets +{Math.round(ctx.data.rules.assembly.chairVoteBonus * 100)}%.
+            Chair: <b>{a.chair ? fname(ctx, a.chair) : "none"}</b>. Trade: {a.trade === 1 ? "Free Trade Compact (doubled)" : a.trade === -1 ? "repealed (halved)" : "normal"}.
+            Atrocity ban: {a.banLifted ? "lifted" : "in force"}.
           </div>
         )}
         <div className="cols" style={{ gridTemplateColumns: "1fr 1fr", marginTop: 10 }}>
@@ -65,7 +63,7 @@ export function AssemblyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
             )}
           </div>
           <div>
-            <h3 style={{ marginTop: 0 }}>Votes</h3>
+            <Hemicycle votes={ctx.state.factions.filter((f) => f.alive).map((f) => ({ color: f.def.color, name: f.def.name, votes: votesOf(ctx, f) })).sort((x, y) => y.votes - x.votes)} />
             <table>
               <thead><tr><th>Faction</th><th className="num">Votes</th><th className="num">Share</th></tr></thead>
               <tbody>
@@ -79,8 +77,7 @@ export function AssemblyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
             {a.history.slice().reverse().slice(0, 12).map((h, i) => <div key={i} className="events"><span className="num dim">{h.turn}</span> {h.text}</div>)}
           </div>
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }
 
@@ -94,16 +91,14 @@ export function VictoryScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fac
     Convergence: "Research to the end of the tree and complete the Keystone. Building it wakes the Remnant.",
   };
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" style={{ maxWidth: 760 }} onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>Paths to victory</h2>
-        <div className="legend">Pact partners share a victory. At turn {ctx.state.turnLimit ?? ctx.data.rules.game.turnLimit} the highest score wins.</div>
+    <Screen id="victory" close={close} width={860} title="Paths to victory" sub={`Pact partners share a victory. At turn ${ctx.state.turnLimit ?? ctx.data.rules.game.turnLimit} the highest score wins.`}>
+      <div className="paths">
         {paths.map((p) => (
-          <div key={p.kind} className="card" style={{ marginTop: 8 }}>
-            <b>{p.kind}</b> <span className="legend">{HOW[p.kind]}</span>
-            <div className="bar"><div style={{ width: `${Math.round(p.progress * 100)}%`, background: p.leader && p.leader !== me.id ? "var(--bad)" : undefined }} /></div>
-            <div>{p.status}</div>
+          <div key={p.kind} className="card path">
+            <Ring value={p.progress} color={p.leader && p.leader !== me.id ? "var(--bad)" : undefined}><b className="num">{Math.round(p.progress * 100)}%</b></Ring>
+            <div className="big">{p.kind}</div>
+            <div className="legend">{HOW[p.kind]}</div>
+            <div style={{ marginTop: 6 }}>{p.status}</div>
             {p.kind === "Market" && !ctx.state.market && (
               <div className="actions">
                 <button className="small" disabled={!corner.ok} onClick={() => { if (confirm(`Spend ${corner.price} Credits to begin the Compute Corner? Every faction outside your Pact will turn on you.`) && startComputeCorner(ctx, me)) { say("The Compute Corner is under way. Hold your Seat for 20 turns."); bump(); } }}>
@@ -115,6 +110,6 @@ export function VictoryScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fac
           </div>
         ))}
       </div>
-    </div>
+    </Screen>
   );
 }

@@ -7,6 +7,7 @@ import {
 import { score } from "../src/engine/turn";
 import { hasSpecial } from "../src/engine/state";
 import { greetingKey, voice, type VoiceKey } from "./text";
+import { Crest, Screen } from "./ui";
 
 const OFFER_VOICE: Partial<Record<string, VoiceKey>> = { treaty: "treaty", pact: "pact", demand: "demand", truce: "truce", submit: "demand" };
 const offerVoice = (from: string, kind: string) => (OFFER_VOICE[kind] ? voice(from, OFFER_VOICE[kind]!) : "");
@@ -19,11 +20,7 @@ export function DiplomacyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: F
   const offers = ctx.state.offers.filter((o) => o.to === me.id);
   const other = met.find((f) => f.id === sel);
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>Diplomacy</h2>
-        <div className="legend">Your Standing: <b>{STANDING[me.standing]}</b>. Breaking a Treaty or Pact without notice, or being caught spying on a partner, lowers it with everyone.</div>
+    <Screen id="diplomacy" close={close} title="Diplomacy" sub={<>Your Standing: <b>{STANDING[me.standing]}</b>. Breaking a Treaty or Pact without notice, or being caught spying on a partner, lowers it with everyone.</>}>
         {offers.length > 0 && (
           <div className="card" style={{ marginTop: 8, borderColor: "var(--accent)" }}>
             <h3 style={{ marginTop: 0 }}>Waiting for your answer</h3>
@@ -39,28 +36,22 @@ export function DiplomacyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: F
         )}
         <div className="cols" style={{ gridTemplateColumns: "320px 1fr", marginTop: 10 }}>
           <div>
-            <table>
-              <thead><tr><th>Faction</th><th>Status</th><th>Mood</th></tr></thead>
-              <tbody>
-                {ctx.state.factions.filter((f) => f !== me).map((f) => {
-                  const known = me.contacts.includes(f.id);
-                  const m = known && f.alive ? mood(ctx, f, me) : null;
-                  const st = relState(ctx, me.id, f.id);
-                  return (
-                    <tr key={f.id} onClick={() => known && f.alive && setSel(f.id)} style={{ cursor: known ? "pointer" : "default", opacity: f.alive ? 1 : 0.4, background: f.id === sel ? "var(--panel-2)" : undefined }}>
-                      <td><span className="swatch" style={{ background: f.def.color }} /> {known ? f.def.name : "Unknown faction"}</td>
-                      <td className={st === "war" ? "bad" : st === "pact" || st === "treaty" ? "good" : ""}>{!f.alive ? "Eliminated" : REL_NAMES[st]}</td>
-                      <td style={{ color: m ? MOOD_COLOR[m.step] : undefined }}>{m?.name ?? ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            {ctx.state.factions.filter((f) => f !== me).map((f) => {
+              const known = me.contacts.includes(f.id), open = known && f.alive, m = open ? mood(ctx, f, me) : null, st = relState(ctx, me.id, f.id);
+              return (
+                <div key={f.id} className={`card rival ${open ? "selectable" : "disabled"} ${f.id === sel ? "active" : ""}`} onClick={() => open && setSel(f.id)}>
+                  <Crest faction={known ? f.id : ""} color={known ? f.def.color : "#59606f"} />
+                  <div>
+                    <b>{known ? f.def.name : "Unknown faction"}</b>
+                    <div className="legend"><span className={st === "war" ? "bad" : st === "pact" || st === "treaty" ? "good" : ""}>{!f.alive ? "Eliminated" : known ? REL_NAMES[st] : "Not met"}</span>{m ? <span style={{ color: MOOD_COLOR[m.step] }}> · {m.name}</span> : null}</div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
           {other ? <FactionDetail ctx={ctx} me={me} o={other} bump={bump} say={say} /> : <div className="dim">You haven't met anyone yet. Explore to make contact.</div>}
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }
 
@@ -97,9 +88,9 @@ function FactionDetail({ ctx, me, o, bump, say }: { ctx: Ctx; me: FactionState; 
   const war = canDeclareWar(ctx, me, o.id);
   return (
     <div>
-      <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-        <h2 style={{ color: o.def.color, margin: 0 }}>{o.def.name}</h2>
-        <span className="dim">{leader}</span>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Crest faction={o.id} color={o.def.color} size={54} />
+        <div><div className="big" style={{ color: o.def.color }}>{o.def.name}</div><span className="dim">{leader}</span></div>
       </div>
       <div className="card" style={{ marginTop: 6, fontStyle: "italic", borderLeft: `3px solid ${o.def.color}` }}>"{voice(o.id, st === "war" ? "greetCold" : greetingKey(m.step), ctx.state.turn)}"</div>
       <div className="kv num" style={{ marginTop: 6 }}>

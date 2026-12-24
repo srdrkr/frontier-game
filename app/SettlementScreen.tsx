@@ -5,6 +5,10 @@ import { tileYield } from "../src/engine/yields";
 import { buildOptions, dequeue, enqueue, retoolLoss, rush, rushPrice, setAutoBuild, setBuild, type BuildOption } from "../src/engine/player";
 import { describeEffects, itemName } from "./describe";
 import { attackValue, defenseValue, parts } from "../src/engine/units";
+import { settlementTier, VISIBLE_FACILITIES } from "./map3d/cities";
+import { YIELD_COLORS } from "./mapShared";
+import { CityPortrait, UnitPortrait } from "./Model";
+import { Screen } from "./ui";
 
 interface Props { ctx: Ctx; me: FactionState; s: Settlement; bump: () => void; close: () => void }
 
@@ -45,10 +49,17 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
   };
 
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close (Esc)</button>
-        <h2>{s.name} <span className="dim num">size {s.size} / {cap}</span>{s.id === me.seatId && <span className="tag" style={{ marginLeft: 8 }}>Seat</span>}</h2>
+    <Screen id="settlement" close={close} title={s.name} sub={<>Size {s.size} of {cap}{s.id === me.seatId ? ". Your Seat" : ""}</>} hero={
+      <>
+        <CityPortrait className="vista" look={{ faction: s.owner, color: me.def.color, tier: settlementTier(s.size), walls: s.facilities.includes("fac_perimeter_wall"), facilities: VISIBLE_FACILITIES.filter((id) => s.facilities.includes(id)), seat: s.id === me.seatId }} />
+        <div className="chips">
+          <span style={{ color: YIELD_COLORS.nutrients }}><b>{L.nutrients}</b>nutrients</span>
+          <span style={{ color: YIELD_COLORS.materials }}><b>{L.materials}</b>materials</span>
+          <span style={{ color: YIELD_COLORS.power }}><b>{L.power}</b>power</span>
+          <span><b>{L.credits}</b>credits</span>
+          <span><b>{L.labs}</b>labs</span>
+        </div>
+      </>}>
         <div className="cols" style={{ gridTemplateColumns: "1fr 1fr 1.4fr" }}>
           <div>
             <h3>Yields</h3>
@@ -122,6 +133,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
                     const turns = o.cost && L.materials > 0 ? Math.ceil(o.cost / L.materials) : null;
                     return (
                       <div key={g + i} className="card selectable" style={{ padding: "3px 8px", marginTop: 2 }} title={tip(o)} onClick={(e) => pick(o, e)}>
+                        {o.item.kind === "unit" && <UnitPortrait design={o.item.design} color={me.def.color} still className="thumb" />}
                         <span>{o.name}</span>
                         <span className="dim num" style={{ float: "right" }}>{o.cost ? `${o.cost}m${turns ? ` · ${turns}t` : ""}` : ""}{o.note ? ` · ${o.note}` : ""}</span>
                         <div className="legend">{tip(o)}</div>
@@ -133,8 +145,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
             })}
           </div>
         </div>
-      </div>
-    </div>
+    </Screen>
   );
 }
 

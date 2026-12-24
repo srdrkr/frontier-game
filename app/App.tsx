@@ -26,6 +26,8 @@ import { WorkshopScreen } from "./WorkshopScreen";
 import { intrusionOptions, intrusionTargets, isIntrusionTeam, performIntrusion } from "../src/engine/intrusion";
 import { IMPROVEMENT_TEXT, itemName, terrainName, unlockInfo, year, yieldsText } from "./describe";
 import { passage } from "./text";
+import { UnitPortrait } from "./Model";
+import { Icon, Screen, SCREENS, type ScreenId } from "./ui";
 
 const SAVE_KEY = "frontier-intelligence-save";
 
@@ -270,7 +272,7 @@ export function App() {
         <span className="stat"><span className="label">Year</span><span className="num">{year(ctx)} <span className="dim">T{ctx.state.turn}</span></span></span>
         <span className="stat"><span className="label">Credits</span><span className="num">{me.credits} <span className={creditsPerTurn >= 0 ? "good" : "bad"}>{creditsPerTurn >= 0 ? "+" : ""}{creditsPerTurn}</span></span></span>
         <span className="stat" style={{ cursor: "pointer", minWidth: 170 }} onClick={() => setModal({ kind: "research" })}>
-          <span className="label">Research (R)</span>
+          <span className="label" style={{ color: SCREENS.research.hue }}><Icon of="research" size={11} /> Research (R)</span>
           <span>{cur ? cur.name : me.blind ? "Blind" : <span className="bad">Pick a tech</span>} <span className="num dim">{cur && labsPerTurn > 0 ? `${Math.max(1, Math.ceil((curCost - me.labsBox) / labsPerTurn))}t` : ""}</span></span>
         </span>
         <span className="stat" style={{ cursor: "pointer", position: "relative" }} onClick={() => setShowSliders((v) => !v)}>
@@ -286,16 +288,14 @@ export function App() {
           </div>
         )}
         <span className="stat" style={{ cursor: "pointer" }} onClick={() => setModal({ kind: "charter" })} title="Your policies. Click to change them.">
-          <span className="label">Charter (C)</span>
+          <span className="label" style={{ color: SCREENS.charter.hue }}><Icon of="charter" size={11} /> Charter (C)</span>
           <span style={{ maxWidth: 230, overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>{(["governance", "economy", "values", "horizon"] as const).map((c) => data.charter.find((x) => x.id === me.charter[c])?.name).join(" · ")}</span>
         </span>
         <span className="stat"><span className="label">Settlements</span><span className="num">{mine.length}</span></span>
         <span className="tbgroup">
-        <button className="tb" onClick={() => setModal({ kind: "factions" })} title="Diplomacy (D)">Diplomacy<span className="key">D</span>{ctx.state.offers.some((o) => o.to === me.id) ? <span className="bad"> !</span> : null}</button>
-        <button className="tb" onClick={() => setModal({ kind: "assembly" })} title="Assembly (V)">Assembly<span className="key">V</span>{ctx.state.assembly.pending && !ctx.state.assembly.pending.votes[me.id] ? <span className="bad"> !</span> : null}</button>
-        <button className="tb" onClick={() => setModal({ kind: "workshop" })} title="Workshop (W)">Workshop<span className="key">W</span></button>
-        <button className="tb" onClick={() => setModal({ kind: "victory" })} title="Victory (G)">Victory<span className="key">G</span></button>
-        <button className="tb" onClick={() => setModal({ kind: "log" })} title="Log (L)">Log<span className="key">L</span></button>
+        {([["diplomacy", "factions", "Diplomacy", "D", ctx.state.offers.some((o) => o.to === me.id)], ["assembly", "assembly", "Assembly", "V", !!ctx.state.assembly.pending && !ctx.state.assembly.pending.votes[me.id]], ["workshop", "workshop", "Workshop", "W", false], ["victory", "victory", "Victory", "G", false], ["log", "log", "Log", "L", false]] as [ScreenId, "factions" | "assembly" | "workshop" | "victory" | "log", string, string, boolean][]).map(([id, kind, label, key, waiting]) => (
+          <button key={id} className="tb nav" style={{ "--hue": SCREENS[id].hue } as React.CSSProperties} onClick={() => setModal({ kind })} title={`${label} (${key})`}><Icon of={id} size={15} />{label}<span className="key">{key}</span>{waiting && <span className="alert" />}</button>
+        ))}
         <button onClick={downloadSave} title="Download a save file. The game also autosaves in this browser every turn.">Save</button>
         <button onClick={() => { if (confirm("Leave this game? It stays autosaved in this browser.")) { ctxRef.current = null; setModal(null); bump(); } }}>Menu</button>
         <button onClick={() => setModal({ kind: "help" })}>?</button>
@@ -417,10 +417,7 @@ export function App() {
       {modal?.kind === "end" && <EndScreen ctx={ctx} me={me} close={() => setModal(null)} newGame={() => { ctxRef.current = null; setModal(null); bump(); }} />}
       {modal?.kind === "help" && <HelpScreen close={() => setModal(null)} />}
       {modal?.kind === "discovery" && (
-        <div className="modal-back" onClick={closeModal}>
-          <div className="modal" style={{ maxWidth: 620 }} onClick={(e) => e.stopPropagation()}>
-            <button className="close" onClick={closeModal}>Continue (Esc)</button>
-            <h2>{modal.techs.length === 1 ? "Discovery" : `${modal.techs.length} discoveries`}</h2>
+        <Screen id="discovery" width={620} close={closeModal} closeLabel="Continue" title={modal.techs.length === 1 ? "Discovery" : `${modal.techs.length} discoveries`}>
             {modal.techs.map((id) => {
               const t = data.techById.get(id); const p = passage(ctx, id);
               return (
@@ -431,8 +428,7 @@ export function App() {
                 </div>
               );
             })}
-          </div>
-        </div>
+        </Screen>
       )}
     </div>
   );
@@ -460,7 +456,8 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
   );
   return (
     <div>
-      <b>{u.design.name}</b> <span className="dim">{owner}</span>
+      {u.owner !== "remnant" && <UnitPortrait design={u.design} color={ctx.state.factions.find((f) => f.id === u.owner)?.def.color ?? "#888"} className="figure" />}
+      <div className="big">{u.design.name}</div><span className="dim">{owner}</span>
       {own && role && <div className="legend" style={{ marginTop: 2 }}>{role}</div>}
       <div className="kv num" style={{ marginTop: 4 }}>
         <span>Attack / defense</span><span>{String(attackValue(ctx, u.design))} / {String(defenseValue(ctx, u.design))}</span>
@@ -519,16 +516,12 @@ function HelpScreen({ close }: { close: () => void }) {
     ["Esc", "Close a screen or deselect"],
   ];
   return (
-    <div className="modal-back" onClick={close}>
-      <div className="modal" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={close}>Close</button>
-        <h2>Controls</h2>
+    <Screen id="help" width={680} close={close} title="Controls">
         <table><tbody>{rows.map(([k, v]) => <tr key={k}><td className="num" style={{ whiteSpace: "nowrap" }}>{k}</td><td>{v}</td></tr>)}</tbody></table>
         <h3>Map key</h3>
         <p className="dim">Units stand on a base ringed in their faction's color, and the figure is built from the design's parts. Zoomed out they carry a letter: S settler, T shapers, E explorer, D defender, A attacker, I intrusion team, R Remnant. A label shows a settlement's size, ▲ units inside, ★ the Seat, and a red ! when it has nothing to build.</p>
         <p className="dim"><span style={{ color: YIELD_COLORS.nutrients }}>●</span> nutrients, <span style={{ color: YIELD_COLORS.materials }}>■</span> materials, <span style={{ color: YIELD_COLORS.power }}>▲</span> power. Resource bonuses are the bright green pods, orange crystals and yellow orbs. Cyan and violet glass is Remnant lattice. A yellow beam marks a supply cache, a black spire an obelisk, a broken ring the arbiter wreck.</p>
         <p className="dim">The game autosaves in this browser after every turn. Use Save to download a file you can load from the start screen.</p>
-      </div>
-    </div>
+    </Screen>
   );
 }
