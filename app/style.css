@@ -82,3 +82,34 @@ select, input[type="number"], input[type="text"] { background: var(--panel-2); c
 button.tb { padding: 4px 8px; }
 button .key { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-left: 5px; }
 .tbgroup { display: flex; gap: 6px; margin-left: auto; align-items: center; }
+
+/* map */
+.map3d { position: absolute; inset: 0; cursor: crosshair; touch-action: none; user-select: none; }
+.maplabels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lb { position: absolute; left: 0; top: 0; white-space: nowrap; will-change: transform; line-height: 1; }
+.lb.city {
+  display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 2px; font-weight: 600; font-size: 12px; color: #fff;
+  background: rgba(9, 11, 20, 0.82); border: 1px solid var(--fc); border-radius: 11px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); z-index: 2;
+}
+.lb .sz { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; color: #0a0c14; font: 700 12px var(--mono); }
+.lb .gd { color: #b9c3d6; font: 600 10px var(--mono); }
+.lb .st { color: #ffd34d; font-size: 11px; }
+.lb .idle { background: #ff4a3d; color: #fff; border-radius: 50%; width: 14px; height: 14px; display: grid; place-items: center; font-size: 11px; }
+.lb.unit { display: none; align-items: center; gap: 3px; font: 700 11px var(--mono); color: #fff; }
+.lb.unit.info { display: flex; }
+.lb.unit .lt { display: none; min-width: 16px; height: 16px; border-radius: 4px; place-items: center; color: #0a0c14; border: 1px solid #0a0c14; }
+.lb.unit .ct { background: rgba(9, 11, 20, 0.85); border-radius: 7px; padding: 2px 5px; }
+.lb .hp { display: block; width: 32px; height: 5px; background: #14080a; border: 1px solid #05060a; border-radius: 2px; overflow: hidden; }
+.lb .hp > i { display: block; height: 100%; }
+.lb.path b { background: #fff; color: #0a0c14; padding: 3px 7px; border-radius: 9px; font-size: 12px; }
+.far .lb.unit { display: flex; }
+.far .lb.unit .lt { display: grid; }
+.far .lb.unit.sel .lt { outline: 2px solid #fff; }
+.tiny .lb.city .nm, .tiny .lb.city .gd, .tiny .lb.unit .ct, .tiny .lb .hp { display: none; }
+.tiny .lb.city { padding: 1px; }
+.minimap { position: absolute; left: 12px; bottom: 12px; padding: 3px; background: rgba(9, 11, 20, 0.85); border: 1px solid var(--rule); border-top: 2px solid var(--accent); border-radius: 4px; line-height: 0; cursor: pointer; }
+.mapcorner { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.mapcorner button { pointer-events: auto; background: rgba(9, 11, 20, 0.85); }
+.hovercard { background: rgba(9, 11, 20, 0.88); border: 1px solid var(--rule); border-radius: 4px; padding: 6px 10px; font-size: 12px; }
+.hovercard .yl { display: flex; gap: 12px; margin-top: 3px; font-weight: 600; }
+.mapwrap > .toast { left: 50%; bottom: 16px; transform: translateX(-50%); }

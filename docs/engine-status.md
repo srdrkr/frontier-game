@@ -46,3 +46,7 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 - Anthropic underperforms in 2 of 3 seeds (-1 Growth and -1 Industry hurt early expansion).
 - Bloom frequency swings hard with small stress-tolerance changes.
 - No faction reaches the Keystone by turn 300 yet (best: about 70 of 88 techs).
+
+## 3D map (phase 7)
+
+The map view is three.js now. See [art.md](art.md). The engine didn't change.
