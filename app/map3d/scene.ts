@@ -9,11 +9,12 @@ import { visibleSet } from "../../src/engine/player";
 import { isMilitary } from "../../src/engine/settlement";
 import { tileYield } from "../../src/engine/yields";
 import { factionColor, unitLetter, YIELD_COLORS, type Camera, type MapProps } from "../mapShared";
+import { ContactShade } from "./ao";
 import { Heightfield, SUB, tileHash } from "./heightfield";
 import { settlementModel, type CityLook, settlementTier, VISIBLE_FACILITIES } from "./cities";
 import { propModel, TILE_IMPROVEMENTS } from "./props";
 import { remnantModel, unitKey, unitModel } from "./units";
-import { MAX_OWNERS, sharedUniforms, SUN, terrainDepthMaterial, terrainMaterial, toyMaterial, waterMaterial, type Shared } from "./shaders";
+import { MAX_OWNERS, sharedUniforms, SUN, terrainDepthMaterial, terrainMaterial, skyMap, toyMaterial, waterMaterial, type Shared } from "./shaders";
 
 /** Screen pixels per tile edge at zoom 1. */
 export const TILE_PX = 58;
@@ -48,6 +49,8 @@ export class MapScene {
   private readonly sun = new THREE.DirectionalLight("#ffdcb0", 3.0);
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
+  private readonly shade: ContactShade;
+  private readonly sky: THREE.Texture;
   private readonly labels: HTMLDivElement;
   private readonly u: Shared;
   private readonly W: number;
@@ -136,9 +139,12 @@ export class MapScene {
       ground: terrainMaterial(this.u), depth: terrainDepthMaterial(this.u), water: waterMaterial(this.u),
     };
 
+    this.sky = skyMap(this.renderer);
+    for (const m of [this.mats.toy, this.mats.spent, this.mats.plant, this.mats.glass]) m.envMap = this.sky;
+
     // light: one low warm sun and a cool sky
     this.sun.castShadow = true;
-    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.mapSize.set(4096, 4096);
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.035;
     this.sun.shadow.radius = 2.5;
@@ -158,9 +164,11 @@ export class MapScene {
     this.scene.add(this.pips, this.path, this.marker);
 
     // post
-    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new WorldPass((t) => this.drawWorld(t)));
+    this.shade = new ContactShade(this.cam);
+    this.composer.addPass(this.shade);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.38, 0.55, 1.0);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -175,6 +183,7 @@ export class MapScene {
     for (const g of this.geoCache.values()) g.dispose();
     for (const m of Object.values(this.mats)) m.dispose();
     for (const t of [this.fogTex, this.tileTex, this.ownerTex, this.heightTex, this.decalTex]) t.dispose();
+    this.sky.dispose(); this.shade.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -738,6 +747,7 @@ export class MapScene {
     this.slow = 0; this.tier++;
     if (this.tier === 1) this.renderer.setPixelRatio(1);
     // From step 2 on, setNear keeps the plain models.
+    if (this.tier === 2) this.shade.enabled = false;
     if (this.tier === 3) this.bloom.enabled = false;
     if (this.tier === 4) this.sun.castShadow = false;
     this.resize(this.size.w, this.size.h);
@@ -787,6 +797,7 @@ export class MapScene {
       if (b.t >= 1) { this.scene.remove(b.mesh); (b.mesh.material as THREE.Material).dispose(); this.bursts.splice(this.bursts.indexOf(b), 1); }
       this.wake();
     }
+    this.shade.px = this.px;
     this.composer.render(dt);
     this.placeLabels();
   }

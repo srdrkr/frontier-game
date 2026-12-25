@@ -74,19 +74,21 @@ function honeycomb(R: number, tier: number): Plan {
 interface Site { w: number; d: number; h: number; t: number; i: number; r: Rand; color: string }
 
 function tree(b: Builder, x: number, z: number, s: number, y = 0) {
-  b.cyl(0.004 * s, 0.003 * s, 0.022 * s, { at: [x, y, z], color: "#7a4c2e" }, 5);
-  b.ball(0.017 * s, { at: [x, y + 0.032 * s, z], scale: [1, 1.15, 1], color: s > 1 ? LEAF : LEAF2, shade: 0.45 }, 8);
+  const k = Math.round((x * 7 + z * 13) * 100) & 3;
+  b.cyl(0.0042 * s, 0.0026 * s, 0.024 * s, { at: [x, y, z], color: "#7a4c2e", surface: "matte" }, 5);
+  if (k === 3) b.skirt(0.017 * s, 0.03 * s, 9, { at: [x, y + 0.014 * s, z], color: LEAF2 }).skirt(0.0135 * s, 0.028 * s, 8, { at: [x, y + 0.029 * s, z], rot: [0, 0.6, 0], color: LEAF });
+  else b.bush(0.0195 * s, k, { at: [x, y + 0.035 * s, z], scale: [1, 1.1, 1], rot: [0, x * 90, 0], color: s > 1 ? LEAF : LEAF2 });
 }
 function park(b: Builder, l: Lot, r: Rand) {
   b.slab(l.outline.map(([x, z]): P2 => [x * 0.86, z * 0.86]), 0.011, { color: LAWN });
   const pond = r() < 0.4;
-  if (pond) b.cyl(l.w * 0.24, l.w * 0.24, 0.0125, { at: [l.w * 0.12, 0, 0], color: "#3fb8dd", glow: 0.25 }, 14);
+  if (pond) b.cyl(l.w * 0.24, l.w * 0.24, 0.0125, { at: [l.w * 0.12, 0, 0], color: "#3fb8dd", glow: 0.2, surface: "glass" }, 14);
   for (let k = 0; k < (b.fine ? 7 : 3); k++) { const x = (r() - 0.5) * l.w * 0.8, z = (r() - 0.5) * l.d * 0.7; if (!pond || Math.hypot(x - l.w * 0.12, z) > l.w * 0.28) tree(b, x, z, 0.8 + r() * 0.7, 0.01); }
 }
 function roofClutter(b: Builder, w: number, d: number, y: number, r: Rand) {
   b.detail(() => {
     const n = 2 + Math.floor(r() * 3);
-    for (let k = 0; k < n; k++) b.block(0.01 + r() * 0.012, 0.006 + r() * 0.01, 0.01 + r() * 0.008, { at: [(r() - 0.5) * w * 0.6, y, (r() - 0.5) * d * 0.6], color: k % 2 ? STEEL : "#6b7180" }, 0.002);
+    for (let k = 0; k < n; k++) b.block(0.01 + r() * 0.012, 0.006 + r() * 0.01, 0.01 + r() * 0.008, { at: [(r() - 0.5) * w * 0.6, y - 0.0065, (r() - 0.5) * d * 0.6], color: k % 2 ? STEEL : "#6b7180" }, 0.002);
     if (r() < 0.4) mast(b, (r() - 0.5) * w * 0.5, y, (r() - 0.5) * d * 0.5, 0.05 + r() * 0.05);
   });
 }
@@ -101,9 +103,25 @@ function pad(b: Builder, l: Site) {
 }
 function shuttle(b: Builder, at: V3, rot: number, color: string) {
   b.group(at, rot, () => {
-    b.ball(0.02, { at: [0, 0, 0], scale: [0.5, 0.42, 1.25], color: "#f4f6fa" }, 10).box(0.044, 0.003, 0.014, { at: [0, 0, -0.008], color }).gem(0.006, { at: [0, 0, -0.026], color: "#ffb347", glow: 2.5 });
-    b.box(0.009, 0.006, 0.012, { at: [0, 0.006, 0.012], color: "#24364f" });
+    b.loft([{ z: -0.026, w: 0.006, h: 0.005 }, { z: -0.016, w: 0.011, h: 0.009 }, { z: 0.006, w: 0.0095, h: 0.0085 }, { z: 0.027, w: 0.002, h: 0.002, y: -0.002 }], { color: "#f4f6fa", surface: "smooth" }, 10);
+    for (const x of [-1, 1]) b.limb([x * 0.006, -0.001, -0.004], [x * 0.027, 0.001, -0.018], [[0, 0.013, 0.002], [1, 0.005, 0.0008]], { color }, { n: 2, seg: 6 });
+    b.gem(0.006, { at: [0, 0, -0.027], color: "#ffb347", glow: 2.5 }).ball(0.0065, { at: [0, 0.0055, 0.01], scale: [0.8, 0.6, 1.4], color: "#24506f", surface: "glass" }, 8);
   });
+}
+
+/** Upright fins standing off the faces of a square tower, for real depth on the walls. `taper` matches the tower's. */
+function fins(b: Builder, w: number, d: number, h: number, y: number, n: number, color: string, taper = 1) {
+  b.detail(() => {
+    const T = 0.0032;
+    for (let f = 0; f < 4; f++) {
+      const across = f % 2 ? d : w, out = f % 2 ? w : d;
+      b.group([0, y, 0], (f * PI) / 2, () => { for (let k = 0; k <= n; k++) { const x = (k / n - 0.5) * (across - 0.004); b.rod([x, 0, out / 2], [x * taper, h, (out / 2) * taper], k % n ? T * 0.6 : T, { color, surface: "smooth" }, 4); } });
+    }
+  });
+}
+/** Thin slabs that ring a tower between floors. */
+function ledges(b: Builder, w: number, d: number, h: number, y: number, n: number, color: string, taper = 1) {
+  b.detail(() => { for (let k = 1; k <= n; k++) { const t = k / (n + 1), q = 1 + (taper - 1) * t; b.box(w * q + 0.007, 0.0035, d * q + 0.007, { at: [0, y + h * t, 0], color, surface: "smooth" }); } });
 }
 
 // ------------------------------------------------------------------ faction kits
@@ -132,11 +150,12 @@ const anthropic: Kit = {
     // campanile
     const w = 0.082 + tier * 0.004;
     b.block(w * 1.25, 0.05, w * 1.25, { at: [0, 0.01, 0], color: SAND }).block(w, h, w, { at: [0, 0.055, 0], color: CREAM, win: WARM + FIN }, 0.008, 0.86);
+    fins(b, w, w, h, 0.055, 3, "#fff3e0", 0.86); ledges(b, w, w, h, 0.055, 2, CLAY, 0.86);
     const top = 0.055 + h;
     b.block(w * 1.08, 0.014, w * 1.08, { at: [0, top - 0.004, 0], color: CLAY });
     for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) b.block(w * 0.2, 0.05, w * 0.2, { at: [x * w * 0.34, top + 0.01, z * w * 0.34], color: CREAM }, 0.002);
     b.gem(w * 0.2, { at: [0, top + 0.034, 0], color: "#ffd9a0", glow: 2 });
-    b.block(w * 1.06, 0.012, w * 1.06, { at: [0, top + 0.06, 0], color: CLAY }).lathe([[w * 0.46, 0], [w * 0.46, 0.012], [w * 0.38, 0.045], [w * 0.2, 0.075], [0, 0.092]], { at: [0, top + 0.072, 0], color, glow: 0.12 }, 18, true);
+    b.block(w * 1.06, 0.012, w * 1.06, { at: [0, top + 0.06, 0], color: CLAY }).lathe([[w * 0.46, 0], [w * 0.46, 0.012], [w * 0.38, 0.045], [w * 0.2, 0.075], [0, 0.092]], { at: [0, top + 0.072, 0], color, glow: 0.1, surface: "smooth" }, 18, true);
     // a small sunburst on the finial
     b.group([0, top + 0.19, 0], FRONT, () => { for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2 + 0.2, l = k % 2 ? 0.024 : 0.034; b.rod([0, 0, 0], [Math.cos(a) * l, Math.sin(a) * l, 0], 0.0032, { color: "#ffb48a", glow: 1.3 }, 4); } });
     b.rod([0, top + 0.15, 0], [0, top + 0.19, 0], 0.003, { color: CLAY });
@@ -147,7 +166,7 @@ const anthropic: Kit = {
       const n = 3 + Math.floor(s.r() * 2), h = s.h / n;
       for (let k = 0; k < n; k++) {
         const w = s.w * (0.9 - k * 0.17), d = s.d * (0.9 - k * 0.17), y = k * h;
-        b.block(w, h, d, { at: [0, y, 0], color: k % 2 ? SAND : CREAM, win: WARM }).block(w * 1.03, 0.006, d * 1.03, { at: [0, y + h - 0.005, 0], color: CLAY }, 0.002);
+        b.block(w, h, d, { at: [0, y, 0], color: k % 2 ? SAND : CREAM, win: WARM }).block(w * 1.03, 0.006, d * 1.03, { at: [0, y + h - 0.005, 0], color: CLAY }, 0.002); fins(b, w, d, h - 0.006, y, 2, "#fbeedd");
         if (k < n - 1) b.detail(() => { for (const [x, z] of [[0.42, 0.42], [-0.42, 0.42], [0.42, -0.42], [0, 0.44]] as const) b.ball(0.009, { at: [x * w, y + h + 0.005, z * d], color: LEAF, shade: 0.4 }, 7); });
       }
       b.dome(s.w * 0.17, { at: [0, s.h, 0], color: s.color, glow: 0.08 }, 14);
@@ -155,13 +174,18 @@ const anthropic: Kit = {
     (b, s) => { // round tower with a lantern
       const r = Math.min(s.w, s.d) * 0.38;
       b.lathe([[r * 1.12, 0], [r * 1.12, 0.022], [r, 0.026], [r * 0.9, s.h], [r * 1.02, s.h + 0.004], [r * 1.02, s.h + 0.014], [r * 0.8, s.h + 0.014]], { color: s.i % 2 ? CREAM : SAND, win: WARM }, 18);
-      b.dome(r * 0.9, { at: [0, s.h + 0.012, 0], scale: [1, 0.95, 1], color: CLAY, glow: 0.05 }, 16).cyl(r * 0.18, r * 0.18, 0.018, { at: [0, s.h + 0.01 + r * 0.8, 0], color: "#ffe0b0", glow: 1.2 }, 8).dome(r * 0.2, { at: [0, s.h + 0.028 + r * 0.8, 0], color: CLAY }, 8);
+      b.detail(() => {
+        const at = (t: number) => r * (1 - 0.1 * t);
+        for (const t of [0.34, 0.68]) b.lathe([[at(t), -0.002], [at(t) + 0.0045, 0.001], [at(t) + 0.0045, 0.0045], [at(t), 0.007]], { at: [0, 0.026 + (s.h - 0.026) * t, 0], color: CLAY }, 18);
+        for (let k = 0; k < 8; k++) b.group([0, s.h + 0.012, 0], (k / 8) * PI * 2, () => b.tube([[r * 0.9, 0, 0], [r * 0.65, r * 0.6, 0], [r * 0.2, r * 0.84, 0]], 0.0018, { color: "#f0b48f" }, false, 9));
+      });
+      b.dome(r * 0.9, { at: [0, s.h + 0.012, 0], scale: [1, 0.95, 1], color: CLAY, glow: 0.05, surface: "smooth" }, 18).cyl(r * 0.18, r * 0.18, 0.018, { at: [0, s.h + 0.01 + r * 0.8, 0], color: "#ffe0b0", glow: 1.2 }, 8).dome(r * 0.2, { at: [0, s.h + 0.028 + r * 0.8, 0], color: CLAY }, 8);
     },
   ],
   low: [
     (b, s) => { // dome hall
       const r = Math.min(s.w, s.d) * 0.4, h = s.h * 0.35 + 0.02;
-      b.block(s.w * 0.88, h * 0.6, s.d * 0.86, { color: SAND, win: WARM }).cyl(r, r * 0.97, h, { color: CREAM, win: WARM + FIN }, 20).dome(r, { at: [0, h, 0], scale: [1, 0.85, 1], color: s.i % 2 ? CLAY : "#eab08a" }, 20).hoop(r * 1.01, 0.003, { at: [0, h, 0], color: "#ffdcae", glow: 0.7 });
+      b.block(s.w * 0.88, h * 0.6, s.d * 0.86, { color: SAND, win: WARM }).cyl(r, r * 0.97, h, { color: CREAM, win: WARM + FIN }, 20).dome(r, { at: [0, h, 0], scale: [1, 0.85, 1], color: s.i % 2 ? CLAY : "#eab08a", surface: "smooth" }, 22).hoop(r * 1.01, 0.003, { at: [0, h, 0], color: "#ffdcae", glow: 0.7 });
     },
     (b, s) => { // vaulted studio
       const h = s.h * 0.4 + 0.02, w = s.w * 0.86, d = s.d * 0.66;
@@ -177,6 +201,10 @@ const anthropic: Kit = {
   ],
 };
 
+/** Slim ribs that climb the corners of a twisting tower. */
+function ribs(b: Builder, sides: number, r0: number, r1: number, h: number, y: number, twist: number, color: string, w = 0.0032) {
+  b.detail(() => { for (let k = 0; k < sides; k++) { const path = Array.from({ length: twist ? 6 : 2 }, (_, i, a = 0): V3 => { const t = i / (twist ? 5 : 1); a = twist * t - (k / sides) * PI * 2; const r = (r0 + (r1 - r0) * t) * 1.02; return [Math.cos(a) * r, y + h * t, Math.sin(a) * r]; }); for (let i = 1; i < path.length; i++) b.rod(path[i - 1]!, path[i]!, w, { color, surface: "smooth" }, 5); } });
+}
 const MINT = "#d9ebe3", CHALK = "#fbfcfb";
 /** White hexagons around a green light. */
 const openai: Kit = {
@@ -186,7 +214,7 @@ const openai: Kit = {
     b.prism(6, 0.03, 0.02, h * 1.05, { at: [0, 0.016, 0], color: "#2dffb4", glow: 1.1 }, 0.8);
     for (let k = 0; k < 6; k++) b.group([0, 0.016, 0], (k / 6) * PI * 2, () => {
       // six blades wrap the core, each leaning on the next
-      b.group([0.022, 0, 0.052], [-0.06, 0.32, 0], () => b.slab([[-0.036, -0.007], [0.04, -0.007], [0.046, 0], [0.04, 0.007], [-0.036, 0.007]], h * (1.18 - (k % 2) * 0.16), { color: k % 2 ? MINT : CHALK, win: GREEN + RIBBON }, 0.004, 0.42));
+      b.group([0.022, 0, 0.052], [-0.06, 0.32, 0], () => b.slab([[-0.036, -0.007], [0.04, -0.007], [0.046, 0], [0.04, 0.007], [-0.036, 0.007]], h * (1.18 - (k % 2) * 0.16), { color: k % 2 ? MINT : CHALK, win: GREEN + RIBBON }, 0.004, 0.42).detail(() => { for (const x of [-0.036, 0.046]) b.rod([x, 0, 0], [x * 0.42, h * (1.18 - (k % 2) * 0.16), 0], 0.0042, { color: CHALK, surface: "smooth" }, 6); }));
     });
     b.turn(0, 0, 0, 0.35, () => { b.hoop(r * 0.86, 0.006, { at: [0, h * 0.42, 0], color: CHALK }, PI * 2, 48); for (let k = 0; k < 6; k++) b.gem(0.012, { at: [Math.cos((k / 6) * PI * 2) * r * 0.86, h * 0.42, Math.sin((k / 6) * PI * 2) * r * 0.86], color: "#6dffd0", glow: 1.6 }); });
     for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2 + PI / 6; b.rod([Math.cos(a) * r * 0.92, 0.01, Math.sin(a) * r * 0.92], [Math.cos(a) * r * 0.86, h * 0.42, Math.sin(a) * r * 0.86], 0.004, { color: "#b9cfc6" }); }
@@ -196,20 +224,22 @@ const openai: Kit = {
     (b, s) => { // twisting tower
       const r = s.w * 0.44;
       b.prism(6, r * 1.1, r * 1.1, 0.02, { color: MINT, win: GREEN }).prism(6, r, r * 0.66, s.h, { at: [0, 0.018, 0], color: s.i % 3 ? CHALK : MINT, win: GREEN + RIBBON }, 0.75 * (s.i % 2 ? 1 : -1));
+      ribs(b, 6, r, r * 0.66, s.h, 0.018, 0.75 * (s.i % 2 ? 1 : -1), CHALK);
+      b.prism(6, r * 0.72, r * 0.72, 0.005, { at: [0, s.h + 0.014, 0], rot: [0, -0.75 * (s.i % 2 ? 1 : -1), 0], color: CHALK });
       b.prism(6, r * 0.5, r * 0.3, 0.02, { at: [0, s.h + 0.018, 0], color: s.color, glow: 0.5 });
       if (s.i % 2) mast(b, 0, s.h + 0.03, 0, 0.06, "#5dffc8");
     },
     (b, s) => { // cluster of three shafts
       for (const [a, k] of [[0.3, 1], [2.4, 0.76], [4.5, 0.58]] as const) {
         const x = Math.cos(a) * s.w * 0.23, z = Math.sin(a) * s.w * 0.23, r = s.w * 0.25;
-        b.prism(6, r, r, s.h * k, { at: [x, 0, z], rot: [0, PI / 6, 0], color: k === 1 ? CHALK : MINT, win: GREEN }).prism(6, r * 0.8, r * 0.55, 0.012, { at: [x, s.h * k, z], rot: [0, PI / 6, 0], color: k === 1 ? s.color : "#eafff6", glow: k === 1 ? 0.6 : 0.3 });
+        b.prism(6, r, r, s.h * k, { at: [x, 0, z], rot: [0, PI / 6, 0], color: k === 1 ? CHALK : MINT, win: GREEN }).group([x, 0, z], PI / 6, () => ribs(b, 6, r, r, s.h * k, 0, 0, CHALK, 0.0026)).prism(6, r * 0.8, r * 0.55, 0.012, { at: [x, s.h * k, z], rot: [0, PI / 6, 0], color: k === 1 ? s.color : "#eafff6", glow: k === 1 ? 0.6 : 0.3 });
       }
     },
   ],
   low: [
     (b, s) => { // glasshouse
       const r = s.w * 0.48;
-      b.prism(6, r, r, 0.022, { color: MINT, win: GREEN }).prism(6, r * 0.9, r * 0.42, s.h * 0.28 + 0.02, { at: [0, 0.022, 0], color: "#62d6ab", glow: 0.35 });
+      b.prism(6, r, r, 0.022, { color: MINT, win: GREEN }).prism(6, r * 0.9, r * 0.42, s.h * 0.28 + 0.02, { at: [0, 0.022, 0], color: "#62d6ab", glow: 0.3, surface: "glass" });
       b.detail(() => { for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2, h = s.h * 0.28 + 0.042; b.rod([Math.cos(a) * r * 0.91, 0.02, Math.sin(a) * r * 0.91], [Math.cos(a) * r * 0.43, h, Math.sin(a) * r * 0.43], 0.0026, { color: CHALK }, 4); } });
       b.prism(6, r * 0.44, r * 0.44, 0.005, { at: [0, s.h * 0.28 + 0.042, 0], color: CHALK });
     },
@@ -233,7 +263,7 @@ const deepmind: Kit = {
       b.lathe([[w * 0.8, 0], [w * 1.04, 0.003], [w * 1.04, step * 0.3], [w * 0.8, step * 0.4], [0, step * 0.4]], { at: [0, 0.014 + k * step + step * 0.6, 0], color: IVORY, shade: 0.1 }, 26);
     }
     const y = h + 0.05;
-    b.ball(0.038 + tier * 0.002, { at: [0, y, 0], color, glow: 0.7 }, 22);
+    b.ball(0.038 + tier * 0.002, { at: [0, y, 0], color, glow: 0.55, surface: "glass" }, 22);
     b.turn(0, 0, 0, 0.5, () => b.hoop(0.075, 0.004, { at: [0, y, 0], rot: [0.45, 0, 0], color: IVORY, glow: 0.35 }, PI * 2, 44).ball(0.009, { at: [0, y + 0.0325, -0.0675], color: "#ffffff", glow: 1.4 }, 8));
     b.turn(0, 0, 0, -0.32, () => b.hoop(0.1, 0.003, { at: [0, y, 0], rot: [0, 0, 0.7], color: "#9cc4ff", glow: 0.9 }, PI * 2, 48));
   },
@@ -241,11 +271,11 @@ const deepmind: Kit = {
     (b, s) => { // stacked plates
       const n = Math.max(3, Math.round(s.h / 0.045)), st = s.h / n, r = Math.min(s.w, s.d) * 0.42;
       for (let k = 0; k < n; k++) { const w = r * (1 - k * 0.035), x = Math.sin(k * 0.9 + s.i) * 0.004; b.cyl(w * 0.86, w * 0.86, st * 0.66, { at: [x, k * st, 0], color: INK, win: COOL }, 20).cyl(w, w, st * 0.34, { at: [x, (k + 0.66) * st, 0], color: k % 4 === 3 ? s.color : IVORY, shade: 0.05 }, 22); }
-      if (s.i % 2) b.ball(r * 0.42, { at: [0, s.h + r * 0.36, 0], color: "#b7d5ff", glow: 0.5 }, 14); else roofClutter(b, r, r, s.h, s.r);
+      if (s.i % 2) b.ball(r * 0.42, { at: [0, s.h + r * 0.36, 0], color: "#b7d5ff", glow: 0.35, surface: "glass" }, 14); else roofClutter(b, r, r, s.h, s.r);
     },
     (b, s) => { // sphere on a stem
       const r = Math.min(s.w, s.d) * 0.43, y = s.h * 0.8;
-      b.cyl(r * 0.8, r * 0.7, 0.02, { color: IVORY, win: COOL }, 18).cyl(r * 0.3, r * 0.24, y, { color: INK, win: BLUE + FIN }, 12).ball(r, { at: [0, y, 0], color: s.i % 2 ? IVORY : s.color, glow: 0.06 }, 22);
+      b.cyl(r * 0.8, r * 0.7, 0.02, { color: IVORY, win: COOL }, 18).cyl(r * 0.3, r * 0.24, y, { color: INK, win: BLUE + FIN }, 12).ball(r, { at: [0, y, 0], color: s.i % 2 ? IVORY : s.color, glow: 0.06, surface: "smooth" }, 26);
       b.hoop(r * 1.02, r * 0.09, { at: [0, y, 0], color: INK }).hoop(r * 1.1, 0.003, { at: [0, y, 0], color: "#a9cdff", glow: 1.4 });
     },
   ],
@@ -258,7 +288,7 @@ const deepmind: Kit = {
     },
     (b, s) => { // domed lab
       const r = Math.min(s.w, s.d) * 0.42;
-      b.cyl(r, r, 0.03, { color: IVORY, win: COOL }, 22).dome(r * 0.88, { at: [0, 0.03, 0], scale: [1, 0.75, 1], color: "#8db9f5", glow: 0.3 }, 20);
+      b.cyl(r, r, 0.03, { color: IVORY, win: COOL }, 22).dome(r * 0.88, { at: [0, 0.03, 0], scale: [1, 0.75, 1], color: "#8db9f5", glow: 0.25, surface: "glass" }, 20);
       b.detail(() => { for (let k = 0; k < 4; k++) b.hoop(r * 0.89, 0.0022, { at: [0, 0.03, 0], rot: [-PI / 2, 0, 0], scale: [1, 1, 0.75], color: IVORY }, PI, 20).group([0, 0, 0], (k * PI) / 4, () => b.hoop(r * 0.89, 0.0022, { at: [0, 0.03, 0], rot: [-PI / 2, 0, 0], scale: [1, 1, 0.75], color: IVORY }, PI, 20)); });
     },
     (b, s) => { // three offset discs
@@ -273,10 +303,10 @@ const FROST = "#e9f0ff", PALE = "#a9c4ee";
 const meta: Kit = {
   plan: "grid", paving: "#c3cee2", street: "#5a6784", lamp: "#7fb8ff", core: () => 0.15,
   center(b, h, r, _tier, color) {
-    b.slab(rect(r * 1.75, r * 1.75, 0.03), 0.014, { color: FROST }).block(r * 1.3, 0.012, r * 1.3, { at: [0, 0.014, 0], color: "#4fb6e8", glow: 0.2 });
+    b.slab(rect(r * 1.75, r * 1.75, 0.03), 0.014, { color: FROST }).block(r * 1.3, 0.012, r * 1.3, { at: [0, 0.014, 0], color: "#4fb6e8", glow: 0.2, surface: "glass" });
     b.group([0, 0.03, 0], FRONT, () => {
       const a = r * 1.12, up = h * 0.42 + 0.05, path = Array.from({ length: 24 }, (_, k): V3 => { const t = (k / 24) * PI * 2; return [Math.cos(t) * a, up + Math.sin(2 * t) * h * 0.4, Math.sin(t) * 0.03]; });
-      b.tube(path, 0.026, { color, glow: 0.42 }, true, 88);
+      b.tube(path, 0.026, { color, glow: 0.3, surface: "smooth" }, true, 88);
       b.detail(() => b.tube(path.map(([x, y, z]): V3 => [x * 1.0, y, z + 0.027]), 0.004, { color: "#cfe4ff", glow: 1.5 }, true, 88));
       for (const x of [-0.62, 0.62]) b.rod([x * a, 0, 0], [x * a, up - h * 0.36, 0], 0.011, { color: FROST }, 10);
       b.rod([0, 0, 0], [0, up, 0], 0.013, { color: FROST }, 10).ball(0.03, { at: [0, up, 0], color: FROST }, 14);
@@ -285,13 +315,14 @@ const meta: Kit = {
   tall: [
     (b, s) => { // twin slabs joined by bridges
       const w = s.w * 0.34, d = s.d * 0.86, k = 0.72 + s.r() * 0.2;
-      for (const [x, m] of [[-1, 1], [1, k]] as const) { b.block(w, s.h * m, d, { at: [x * s.w * 0.27, 0, 0], color: x < 0 ? FROST : PALE, win: BLUE + RIBBON }).block(w * 0.8, 0.005, d * 0.9, { at: [x * s.w * 0.27, s.h * m, 0], color: x < 0 ? s.color : LAWN, glow: x < 0 ? 0.3 : 0 }, 0.002); }
+      for (const [x, m] of [[-1, 1], [1, k]] as const) { b.block(w, s.h * m, d, { at: [x * s.w * 0.27, 0, 0], color: x < 0 ? FROST : PALE, win: BLUE + RIBBON }).group([x * s.w * 0.27, 0, 0], 0, () => fins(b, w, d, s.h * m, 0, 2, "#ffffff")).block(w * 0.8, 0.005, d * 0.9, { at: [x * s.w * 0.27, s.h * m, 0], color: x < 0 ? s.color : LAWN, glow: x < 0 ? 0.3 : 0 }, 0.002); }
       for (const y of [0.4, 0.66]) b.box(s.w * 0.24, 0.016, 0.018, { at: [0, s.h * y, y === 0.4 ? 0.02 : -0.02], color: "#6fc2ff", glow: 0.7 });
     },
     (b, s) => { // sail: a curved slab
       const n = 8, R = s.w * 0.62, out: P2[] = [];
       for (let k = 0; k <= n; k++) { const a = -0.85 + (k / n) * 1.7; out.push([Math.sin(a) * R, Math.cos(a) * R - R * 0.78]); }
       for (let k = n; k >= 0; k--) { const a = -0.8 + (k / n) * 1.6; out.push([Math.sin(a) * R * 0.66, Math.cos(a) * R * 0.66 - R * 0.78]); }
+      b.detail(() => { for (let k = 0; k <= n; k += 2) b.rod([out[k]![0], 0, out[k]![1]], [out[k]![0], s.h + 0.008, out[k]![1]], 0.0026, { color: "#ffffff", surface: "smooth" }, 5); });
       b.slab(out, s.h, { color: FROST, win: BLUE }, 0.004).slab(out.map(([x, z]): P2 => [x * 0.94, z * 0.94]), 0.005, { at: [0, s.h, 0], color: s.color, glow: 0.25 });
       b.block(s.w * 0.5, s.h * 0.42, s.d * 0.32, { at: [0, 0, -s.d * 0.26], color: PALE, win: COOL });
     },
@@ -320,20 +351,26 @@ const microsoft: Kit = {
     const w = r * 0.66;
     [[-1, -1, 1], [1, -1, 0.84], [-1, 1, 0.7], [1, 1, 0.54]].forEach(([x, z, k], i) => {
       const c = PANES[i]!, y = h * k! * 1.12, X = x! * (w / 2 + 0.006), Z = z! * (w / 2 + 0.006);
-      b.block(w, y, w, { at: [X, 0.016, Z], color: PLASTER, win: COOL + RIBBON }, 0.006);
+      b.block(w, y, w, { at: [X, 0.016, Z], color: PLASTER, win: COOL + RIBBON }, 0.012);
+      b.group([X, 0, Z], 0, () => { fins(b, w, w, y - w * 0.4, 0.016, 3, "#ffffff"); b.block(w * 1.12, 0.022, w * 1.12, { at: [0, 0.014, 0], color: SILVER, win: WARM }, 0.004); });
       // each tower wears its pane as a crown
-      b.block(w * 1.03, w * 0.86, w * 1.03, { at: [X, 0.016 + y - w * 0.4, Z], color: c, glow: 0.42 }, 0.008).block(w * 0.7, 0.006, w * 0.7, { at: [X, 0.016 + y + w * 0.46, Z], color: "#ffffff" }, 0.002);
+      b.block(w * 1.03, w * 0.86, w * 1.03, { at: [X, 0.016 + y - w * 0.4, Z], color: c, glow: 0.3, surface: "glass" }, 0.012).detail(() => {
+        // muntins, so every face reads as a window
+        const cy = 0.016 + y + w * 0.03; for (let f = 0; f < 4; f++) b.group([X, cy, Z], (f * PI) / 2, () => b.box(0.0036, w * 0.8, 0.004, { at: [0, 0, w * 0.516], color: "#ffffff" }).box(w * 0.98, 0.0036, 0.004, { at: [0, 0, w * 0.516], color: "#ffffff" }));
+        b.block(w * 1.07, 0.007, w * 1.07, { at: [X, cy - w * 0.45, Z], color: "#ffffff" }, 0.003);
+      }).block(w * 0.7, 0.006, w * 0.7, { at: [X, 0.016 + y + w * 0.46, Z], color: "#ffffff" }, 0.002);
       if (!i) mast(b, X, 0.02 + y + w * 0.46, Z, 0.08);
     });
   },
   tall: [
     (b, s) => { // office tower
       const w = s.w * 0.7, c = PANES[s.i % 4]!;
-      b.block(s.w * 0.92, 0.026, s.d * 0.92, { color: SILVER, win: WARM }).block(w, s.h, w, { at: [0, 0.024, 0], color: s.i % 3 ? PLASTER : SILVER, win: COOL + RIBBON }).block(w * 1.04, 0.016, w * 1.04, { at: [0, 0.024 + s.h * 0.86, 0], color: c, glow: 0.5 }, 0.002);
+      b.block(s.w * 0.92, 0.026, s.d * 0.92, { color: SILVER, win: WARM }).block(w, s.h, w, { at: [0, 0.024, 0], color: s.i % 3 ? PLASTER : SILVER, win: COOL + RIBBON }, 0.01).group([0, 0, 0], 0, () => fins(b, w, w, s.h, 0.024, 3, s.i % 3 ? "#ffffff" : "#dfe7ef")).block(w * 1.04, 0.016, w * 1.04, { at: [0, 0.024 + s.h * 0.86, 0], color: c, glow: 0.5 }, 0.002);
       roofClutter(b, w, w, 0.024 + s.h, s.r);
     },
     (b, s) => { // two-part tower with setback
       const w = s.w * 0.8, c = PANES[(s.i + 1) % 4]!;
+      ledges(b, w, w, s.h * 0.6, 0, 3, PLASTER);
       b.block(w, s.h * 0.6, w, { color: SILVER, win: COOL }).block(w * 0.68, s.h * 0.42, w * 0.68, { at: [-w * 0.1, s.h * 0.6, -w * 0.1], color: PLASTER, win: COOL }).block(w * 0.1, s.h * 0.98, w * 0.3, { at: [w * 0.5, 0, 0], color: c, glow: 0.35 }, 0.002);
       roofClutter(b, w * 0.6, w * 0.6, s.h * 1.02, s.r);
     },
@@ -366,7 +403,7 @@ const huggingface: Kit = {
     b.cyl(r, r, 0.014, { color: MILK }, 30);
     b.group([0, 0.014, 0], FRONT, () => {
       const R = r * 0.84, flat = 0.98;
-      b.ball(R, { at: [0, R * 0.72, 0], scale: [1, flat, 1], color: SUNNY, glow: 0.2 }, 34);
+      b.ball(R, { at: [0, R * 0.72, 0], scale: [1, flat, 1], color: SUNNY, glow: 0.2, surface: "smooth" }, 34);
       const on = (az: number, el: number, out = 1): V3 => [Math.sin(az) * Math.cos(el) * R * out, R * 0.72 + Math.sin(el) * R * flat * out, Math.cos(az) * Math.cos(el) * R * out];
       for (const x of [-0.42, 0.42]) { b.ball(R * 0.13, { at: on(x, 0.34, 0.96), scale: [0.8, 1.15, 0.7], color: "#3a2a1c" }, 14).ball(R * 0.035, { at: on(x + 0.03, 0.42, 1.06), color: "#ffffff", glow: 1.2 }, 8); }
       for (const x of [-0.8, 0.8]) b.ball(R * 0.12, { at: on(x, 0.12, 0.93), color: "#ff8a5c", glow: 0.15 }, 12);
@@ -374,8 +411,8 @@ const huggingface: Kit = {
       b.tube(smile, R * 0.045, { color: "#3a2a1c" }, false, 24);
       // two hands held out in front
       for (const x of [-1, 1]) b.group([x * R * 0.72, R * 0.16, R * 0.78], [0, x * 0.35, -x * 0.35], () => {
-        b.ball(R * 0.24, { scale: [1, 0.8, 0.6], color: HONEY, glow: 0.12 }, 14);
-        for (let k = 0; k < 4; k++) b.ball(R * 0.085, { at: [(k - 1.5) * R * 0.115, R * 0.2, 0], scale: [0.8, 1.5, 0.8], color: HONEY, glow: 0.12 }, 9);
+        b.ball(R * 0.24, { scale: [1, 0.8, 0.6], color: HONEY, glow: 0.12, surface: "smooth" }, 14);
+        for (let k = 0; k < 4; k++) b.ball(R * 0.085, { at: [(k - 1.5) * R * 0.115, R * 0.2, 0], scale: [0.8, 1.5, 0.8], color: HONEY, glow: 0.12, surface: "smooth" }, 9);
       });
       b.rod([0, R * 1.68, 0], [0, R * 2.0, 0], 0.004, { color: "#ffffff" }).ball(0.013, { at: [0, R * 2.05, 0], color: CORAL, glow: BLINK + 2 }, 10);
     });
@@ -386,7 +423,7 @@ const huggingface: Kit = {
       b.cyl(r * 0.5, r * 0.4, r * (0.75 + (n - 1) * 1.28), { color: MILK }, 10);
       for (let k = 0; k < n; k++) {
         const q = r * (1 - k * 0.09), y = r * 0.75 + k * r * 1.28;
-        b.ball(q, { at: [0, y, 0], scale: [1, 0.74, 1], color: [SUNNY, HONEY, MILK, CORAL][(k + s.i) % 4]!, glow: 0.1 }, 20).lathe([[q * 1.005, -0.007], [q * 1.02, 0], [q * 1.005, 0.007]], { at: [0, y, 0], color: MILK, win: GOLD }, 20);
+        b.ball(q, { at: [0, y, 0], scale: [1, 0.74, 1], color: [SUNNY, HONEY, MILK, CORAL][(k + s.i) % 4]!, glow: 0.1, surface: "smooth" }, 22).lathe([[q * 1.005, -0.007], [q * 1.02, 0], [q * 1.005, 0.007]], { at: [0, y, 0], color: MILK, win: GOLD }, 20);
       }
       const y = r * (0.75 + (n - 1) * 1.28 + 0.7);
       b.rod([0, y - 0.03, 0], [0, y + 0.05, 0], 0.0025, { color: "#fff" }).ball(0.011, { at: [0, y + 0.055, 0], color: CORAL, glow: 0.8 }, 8);
@@ -400,16 +437,16 @@ const huggingface: Kit = {
   low: [
     (b, s) => { // hut with a porthole
       const r = Math.min(s.w, s.d) * 0.44, c = [SUNNY, HONEY, CORAL, MILK][s.i % 4]!;
-      b.dome(r, { scale: [1, 0.95, 1], color: c, glow: 0.08 }, 22).hoop(r * 1.0, 0.004, { at: [0, 0.004, 0], color: MILK });
+      b.dome(r, { scale: [1, 0.95, 1], color: c, glow: 0.08, surface: "smooth" }, 22).hoop(r * 1.0, 0.004, { at: [0, 0.004, 0], color: MILK });
       b.group([0, 0, 0], FRONT - 0.3 + s.r() * 0.6, () => b.cyl(r * 0.26, r * 0.26, 0.012, { at: [0, r * 0.42, r * 0.84], rot: [PI / 2 - 0.45, 0, 0], color: "#fff" }, 14).cyl(r * 0.19, r * 0.19, 0.014, { at: [0, r * 0.42, r * 0.84], rot: [PI / 2 - 0.45, 0, 0], color: "#ffd98a", glow: 1.2 }, 12));
     },
     (b, s) => { // mushrooms
-      for (const [x, z, k] of [[-0.2, -0.16, 1.2], [0.22, 0, 0.85], [-0.06, 0.26, 0.6]] as const) { const h = (s.h * 0.3 + 0.03) * k, r = s.w * 0.26 * (0.6 + k * 0.4); b.cyl(r * 0.42, r * 0.34, h, { at: [x * s.w, 0, z * s.d], color: MILK, win: GOLD }, 12).dome(r, { at: [x * s.w, h - 0.004, z * s.d], scale: [1, 0.7, 1], color: k > 1 ? CORAL : k > 0.7 ? SUNNY : HONEY, glow: 0.08 }, 18); }
+      for (const [x, z, k] of [[-0.2, -0.16, 1.2], [0.22, 0, 0.85], [-0.06, 0.26, 0.6]] as const) { const h = (s.h * 0.3 + 0.03) * k, r = s.w * 0.26 * (0.6 + k * 0.4); b.cyl(r * 0.42, r * 0.34, h, { at: [x * s.w, 0, z * s.d], color: MILK, win: GOLD }, 12).dome(r, { at: [x * s.w, h - 0.004, z * s.d], scale: [1, 0.7, 1], color: k > 1 ? CORAL : k > 0.7 ? SUNNY : HONEY, glow: 0.08, surface: "smooth" }, 18); }
     },
     (b, s) => { // balloon over a stage
       const r = Math.min(s.w, s.d) * 0.3, y = 0.13 + s.h * 0.4;
       b.cyl(r * 1.3, r * 1.3, 0.014, { color: HONEY }, 20).cyl(r * 0.9, r * 0.9, 0.018, { color: MILK }, 18);
-      b.ball(r, { at: [0, y, 0], scale: [1, 1.12, 1], color: s.i % 2 ? CORAL : SUNNY, glow: 0.18 }, 18).hoop(r * 1.0, 0.003, { at: [0, y, 0], color: MILK, glow: 0.6 });
+      b.ball(r, { at: [0, y, 0], scale: [1, 1.12, 1], color: s.i % 2 ? CORAL : SUNNY, glow: 0.18, surface: "smooth" }, 18).hoop(r * 1.0, 0.003, { at: [0, y, 0], color: MILK, glow: 0.6 });
       for (const a of [0.8, 2.9, 5]) b.rod([Math.cos(a) * r, 0.014, Math.sin(a) * r], [Math.cos(a) * r * 0.4, y - r, Math.sin(a) * r * 0.4], 0.0014, { color: "#fff" }, 3);
       b.block(0.018, 0.012, 0.018, { at: [0, y - r * 1.12 - 0.014, 0], color: "#a9713a" }, 0.002);
     },
@@ -423,7 +460,7 @@ const xai: Kit = {
   center(b, h, r) {
     b.slab(rect(r * 1.75, r * 1.75, 0.05), 0.02, { color: "#5a5f6b" }).cyl(0.07, 0.07, 0.022, { color: COAL }, 20).hoop(0.075, 0.004, { at: [0, 0.022, 0], color: FLAME, glow: 1.4 });
     const H = h * 0.86, q = 0.04;
-    b.lathe([[q * 0.8, 0], [q, 0.012], [q, H * 0.72], [q * 0.94, H * 0.78], [q * 0.74, H * 0.88], [q * 0.4, H * 0.96], [0, H]], { at: [0, 0.05, 0], color: BONE, shade: 0.1 }, 22, true);
+    b.lathe([[q * 0.8, 0], [q, 0.012], [q, H * 0.72], [q * 0.94, H * 0.78], [q * 0.74, H * 0.88], [q * 0.4, H * 0.96], [0, H]], { at: [0, 0.05, 0], color: BONE, shade: 0.1, surface: "smooth" }, 28, true);
     b.detail(() => { for (const y of [0.2, 0.38, 0.52]) b.hoop(q * 1.0, 0.0014, { at: [0, 0.05 + H * y, 0], color: "#a8adb8" }); });
     b.cyl(q * 1.02, q * 1.02, H * 0.06, { at: [0, 0.05 + H * 0.5, 0], color: COAL }, 22).hoop(q * 1.02, 0.003, { at: [0, 0.05 + H * 0.57, 0], color: FLAME, glow: 1 });
     for (let k = 0; k < 4; k++) { const a = (k / 4) * PI * 2; b.group([0, 0, 0], a, () => { b.group([q * 0.95, 0.05, 0], [PI / 2, 0, 0], () => b.slab([[0, 0], [0.034, 0.01], [0.034, -0.02], [0, -0.09]], 0.006, { color: COAL }, 0.001)); if (k < 3) b.group([q * 0.9, 0.05 + H * 0.74, 0], [PI / 2, 0, 0], () => b.slab([[0, 0.02], [0.02, 0.014], [0.012, -0.02], [0, -0.03]], 0.004, { color: COAL }, 0.001)); }); }
@@ -573,14 +610,30 @@ export function settlementModel(look: CityLook, fine = true): THREE.BufferGeomet
   const core = plan.core ?? kit.core(tier);
   const grow = (k: number) => plan.rim.map(([x, z]): P2 => [x * k, z * k]);
 
+  /** Steps, planters and a lit doorway on the street side of a building. */
+  const forecourt = (l: Lot) => b.detail(() => {
+    const z = l.d * 0.47, w = Math.min(0.03, l.w * 0.3);
+    b.block(w, 0.0035, 0.014, { at: [0, 0, z - 0.002], color: kit.paving }, 0.001).pool(0.02, kit.paving, { at: [0, 0.0042, z - 0.003], color: kit.lamp, glow: 0.5 }, 8);
+    for (const x of [-1, 1]) if (l.w > 0.075) b.block(0.013, 0.006, 0.008, { at: [x * l.w * 0.33, 0, z], color: "#8a8791" }, 0.0015).ball(0.0062, { at: [x * l.w * 0.33, 0.008, z], scale: [1.1, 0.8, 0.8], color: LEAF, shade: 0.4 }, 7);
+  });
+
   // plinth with a skirt that reaches down into uneven ground
-  b.slab(grow(1.13), 0.1, { at: [0, -0.1, 0], color: "#4a4350" }, 0.006, 0.97);
-  b.slab(grow(1.07), 0.036, { color: "#7c7480" }, 0.008).slab(grow(1.0), 0.05, { color: kit.street, shade: 0 }, 0.004);
+  b.slab(grow(1.13), 0.1, { at: [0, -0.1, 0], color: "#4a4350", surface: "matte" }, 0.006, 0.97);
+  b.slab(grow(1.07), 0.036, { color: "#7c7480", surface: "matte" }, 0.008).slab(grow(1.0), 0.05, { color: kit.street, shade: 0, surface: "matte" }, 0.004);
+  // lit portholes and braces around the skirt
+  b.detail(() => plan.rim.forEach((p, i) => {
+    const q = plan.rim[(i + 1) % plan.rim.length]!, len = Math.hypot(q[0] - p[0], q[1] - p[1]) * 1.13, n = Math.max(1, Math.round(len / 0.1)), a = Math.atan2(q[0] - p[0], q[1] - p[1]) - PI / 2;
+    for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = p[0] + (q[0] - p[0]) * t, z = p[1] + (q[1] - p[1]) * t; b.block(0.024, 0.05, 0.02, { at: [x * 1.11, -0.062, z * 1.11], rot: [0, a, 0], color: "#5d5665" }, 0.003); if (k % 2 === i % 2) b.box(0.012, 0.006, 0.0225, { at: [x * 1.11, -0.03, z * 1.11], rot: [0, a, 0], color: kit.lamp, glow: 1.2 }); }
+  }));
   const edge = plan.rim.map(([x, z]): V3 => [x * 1.045, 0.038, z * 1.045]);
   edge.forEach((p, i) => b.rod(p, edge[(i + 1) % edge.length]!, 0.0075, { color, glow: 0.95 }, 5));
 
   b.group([0, 0.05, 0], 0, () => {
     b.detail(() => { for (const [x, z, a] of plan.lamps) if (Math.hypot(x, z) > core) b.box(0.012, 0.0022, 0.0034, { at: [x, 0.0012, z], rot: [0, a + PI / 2, 0], color: kit.lamp, glow: 1.1 }); });
+    // every few lamps, a post with a pool of light under it
+    b.detail(() => plan.lamps.forEach(([x, z], i) => { if (i % 5 !== 2 || Math.hypot(x, z) <= core) return; b.pool(0.032, kit.street, { at: [x, 0.0006 + (i % 3) * 0.0002, z], color: kit.lamp, glow: 0.55 }).rod([x, 0, z], [x, 0.026, z], 0.0013, { color: DARK }, 4).gem(0.0042, { at: [x, 0.027, z], color: kit.lamp, glow: 2.2 }); }));
+    // parked and passing cars where streets are straight
+    if (kit.plan !== "radial") b.detail(() => plan.lamps.forEach(([x, z, a], i) => { if (i % 6 !== 4 || Math.hypot(x, z) <= core * 1.1) return; b.group([x, 0, z], a + PI / 2, () => b.block(0.0165, 0.0055, 0.0085, { at: [0, 0.0015, 0.0052], color: ["#ffffff", color, "#d7dbe4", "#f0b64a"][(i / 6 | 0) % 4]! }, 0.0015).block(0.009, 0.004, 0.0072, { at: [-0.0005, 0.0068, 0.0052], color: "#24364f" }, 0.0014)); }));
     const H = [0.17, 0.26, 0.35, 0.43, 0.5][tier - 1]!;
     kit.center(b, H * 1.18, core * 0.92, tier, color, r);
 
@@ -596,12 +649,12 @@ export function settlementModel(look: CityLook, fine = true): THREE.BufferGeomet
       // Buildings step down toward the rim and toward the viewer, so the centerpiece stays in sight.
       const near = Math.max(0, (l.x + l.z) / (R * 1.2)), s: Site = { w: l.w, d: l.d, t: l.t, i, r, color, h: H * (1 - 0.55 * l.t) * (1 - 0.6 * near) * (0.72 + r() * 0.5) };
       b.group([l.x, 0, l.z], l.rot, () => {
-        b.slab(l.outline, 0.006, { color: kit.paving, shade: 0 }, 0.002);
+        b.slab(l.outline, 0.006, { color: kit.paving, shade: 0, surface: "matte" }, 0.002);
         b.group([0, 0.006, 0], 0, () => {
           const own = special.get(i), pick = r();
           if (own) own(s);
           else if (l.t > 0.3 && pick < 0.17) park(b, l, r);
-          else { const set = pick < 0.9 - 0.7 * l.t - 0.45 * near ? kit.tall : kit.low; set[Math.floor(r() * set.length)]!(b, s); }
+          else { const set = pick < 0.9 - 0.7 * l.t - 0.45 * near ? kit.tall : kit.low; set[Math.floor(r() * set.length)]!(b, s); forecourt(l); }
         });
       });
     });

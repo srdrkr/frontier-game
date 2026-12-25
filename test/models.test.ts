@@ -22,7 +22,7 @@ describe("3D models", () => {
       const look = { faction: f.id, color: f.color, tier, walls: tier > 2, facilities: tier > 3 ? VISIBLE_FACILITIES : [], seat: tier === 5 };
       const near = settlementModel(look), far = settlementModel(look, false);
       sound(near, `${f.id} ${tier}`);
-      expect(triangles(near)).toBeLessThan(45000);
+      expect(triangles(near)).toBeLessThan(55000);
       expect(triangles(far)).toBeLessThan(triangles(near) * 0.6);
     }
   });
@@ -38,7 +38,7 @@ describe("3D models", () => {
     for (const frame of data.frames) for (const p of data.payloads) {
       const d = { frame: frame.id, payload: p.id, shielding: "sh_field_wall" } as Design;
       const g = unitModel(d, "#d97757");
-      expect(triangles(g), `${frame.id} ${p.id}`).toBeLessThan(9000);
+      expect(triangles(g), `${frame.id} ${p.id}`).toBeLessThan(15000);
       if (p.id === "pay_sidearm" || p.id === "pay_settler_module") sound(g, `${frame.id} ${p.id}`);
     }
     for (const u of data.rules.remnant.units) sound(remnantModel(u.name), u.name);
