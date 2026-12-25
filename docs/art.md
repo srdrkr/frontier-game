@@ -29,6 +29,8 @@ Painted busts, never photo-real: a few strong features each (hair, glasses, brow
 - `app/map3d/sculptor.ts`: a worker that sculpts in the background, one to several seconds a leader. Without workers the page does it.
 - `app/Leader.tsx`: `LeaderPortrait` (live ones blink, breathe, watch the cursor and nod when `cue` changes) and `Face` for lists. The faction crest shows until a face is ready.
 
+Eyes: keep the lids resting on the iris and little white showing. Wide open lids are what made the first version look bug eyed.
+
 To add a leader, add an entry to `BUSTS` under the `portrait` id from `factions.json`.
 
 ## Sound
@@ -54,6 +56,7 @@ Every sound is worked out as it plays. No recordings, no files.
 - `app/map3d/units.ts`: units and the Remnant. Frame, payload and shielding each add their own parts.
 - `app/map3d/props.ts`: improvements, resources, features, trees, rocks and lattice glass.
 - `app/map3d/studio.ts`, `app/Model.tsx`: the turning 3D portraits in menus.
+- `app/map3d/emblems.ts`: one emblem per research path, with parts added at each step. `app/signs.tsx`: flat signs for paths and abilities.
 - `app/ui.tsx`: the shared screen frame. `SCREENS` gives each menu its color and sign; its backdrop is in `style.css`.
 
 To restyle a faction's settlements, edit its kit in `cities.ts`. To add an improvement model, add its id to `PROPS` in `props.ts`. To make a facility visible, add it to `FACILITY` in `cities.ts`.
