@@ -11,7 +11,7 @@ import { answerIncident, rollIncident } from "./incidents";
 import { checkSparks } from "./sparks";
 import { addLabs, spreadTech } from "./research";
 import { processSettlement } from "./settlement";
-import { Ctx, dist, FactionState, finalBid, hasSpecial, log, specialParam } from "./state";
+import { Ctx, dist, FactionState, finalBid, hasSpecial, log, rivalEdge, specialParam } from "./state";
 
 function updateContacts(ctx: Ctx) {
   const { map, factions, settlements, units } = ctx.state;
@@ -60,7 +60,7 @@ function factionEconomy(ctx: Ctx, f: FactionState) {
     }
   }
   checkSparks(ctx, f);
-  addLabs(ctx, f, labs);
+  addLabs(ctx, f, f.human ? labs : Math.round(labs * (rivalEdge(ctx)?.aiLabs ?? 1)));
   spreadTech(ctx, f);
 }
 
@@ -110,9 +110,9 @@ export function runTurn(ctx: Ctx) {
     if (ctx.state.over) return announceIfOver(ctx);
   }
   const bid = finalBid(ctx);
-  if (bid?.what === "Keystone" && ctx.state.keystoneAt !== bid.settlement) {
+  if (bid?.what === "Keystone" && !ctx.state.waking && ctx.state.keystoneAt !== bid.settlement) {
     ctx.state.keystoneAt = bid.settlement;
-    log(ctx, "keystone", `${ctx.state.factions.find((f) => f.id === bid.faction)!.def.name} has begun the Keystone at ${ctx.state.settlements.find((s) => s.id === bid.settlement)!.name}. If it's finished, they win`, bid.faction);
+    log(ctx, "keystone", `${ctx.state.factions.find((f) => f.id === bid.faction)!.def.name} has begun the Keystone at ${ctx.state.settlements.find((s) => s.id === bid.settlement)!.name}. Once it's up, whoever holds it can win`, bid.faction);
   }
   remnantTurn(ctx);
   updateContacts(ctx);

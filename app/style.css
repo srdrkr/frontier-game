@@ -161,7 +161,7 @@ button .key { font-family: var(--mono); font-size: 10px; color: var(--dim); marg
 }
 .lb .sz { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; color: #0a0c14; font: 700 12px var(--mono); }
 .lb .gd { color: #b9c3d6; font: 600 10px var(--mono); }
-.lb .st { color: #ffd34d; font-size: 11px; }
+.lb .st { color: #ffd34d; font-size: 11px; } .lb .st.old { color: #ff8f7a; }
 .lb .idle { background: #ff4a3d; color: #fff; border-radius: 50%; width: 14px; height: 14px; display: grid; place-items: center; font-size: 11px; }
 .lb.unit { display: none; align-items: center; gap: 3px; font: 700 11px var(--mono); color: #fff; }
 .lb.unit.info { display: flex; }
@@ -357,3 +357,17 @@ button .key { font-family: var(--mono); font-size: 10px; color: var(--dim); marg
 .choice { display: grid; gap: 3px; padding: 12px 16px; text-align: left; border-radius: 11px; border-color: color-mix(in srgb, var(--hue) 45%, #262d3b); background: color-mix(in srgb, var(--hue) 8%, #161b28); } .choice b { font-size: 16px; } .choice i { font-style: normal; color: #cfd6e4; margin-right: 4px; }
 .choice:hover:not(:disabled) { border-color: var(--hue); background: color-mix(in srgb, var(--hue) 17%, #161b28); }
 .storyend { display: grid; gap: 12px; justify-items: start; border-top: 1px solid color-mix(in srgb, var(--hue) 40%, #262d3b); padding-top: 16px; } .storyend .then { font-size: 18px; color: #fff; } .storyend button.primary { background: var(--hue); border-color: var(--hue); }
+
+/* attacks and the Keystone's clock */
+.alarms { top: 18px; z-index: 5; }
+.alarms button { border-color: #ff5b4d; background: linear-gradient(100deg, #54140ff2, #11151ff2 75%); box-shadow: 0 0 44px #ff3d2e66; } .alarms i { color: #ffd2c9; font-style: normal; } .alarms b { font-size: 18px; }
+.alarms .held { border-color: #5dff9b; background: linear-gradient(100deg, #0d4a2bf2, #11151ff2 75%); box-shadow: 0 0 44px #3dff8b55; } .alarms .held i { color: #cdf7dc; }
+.threats button { position: relative; overflow: hidden; display: flex; width: 100%; align-items: center; gap: 10px; margin-bottom: 5px; padding: 7px 10px; text-align: left; border-color: #ff5b4d; background: linear-gradient(100deg, #471511, #161b28); }
+.threats b, .threats .legend { display: block; } .threats .legend { color: #d9c3c0; }
+.threats .waking { border-color: var(--hue); background: linear-gradient(100deg, color-mix(in srgb, var(--hue) 34%, #11151f), #161b28); } .threats .waking > .num { font-size: 27px; font-weight: 700; color: #fff; min-width: 30px; text-align: center; }
+.threats .waking > i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--hue); }
+.ev-dominion { color: #ffd34d; } .ev-invasion { color: #ff8f7a; } .ev-repelled { color: #7dffae; } .ev-capture, .ev-destroyed { color: #ffb86b; }
+.again { align-self: start; padding: 2px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--hue); background: color-mix(in srgb, var(--hue) 20%, #131722); margin-bottom: -6px; }
+.leader.sitting, .leader.sitting canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.closing { font-size: 17px; line-height: 1.55; margin: 14px 0 6px; }
+.told { display: grid; gap: 7px; margin: 6px 0 4px; } .told > div { display: grid; grid-template-columns: 52px 1fr; gap: 10px; } .told .num { color: var(--dim, #8b93a7); }

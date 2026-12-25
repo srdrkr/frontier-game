@@ -87,7 +87,7 @@ export function VictoryScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fac
   const paths = victoryPaths(ctx, me);
   const corner = canStartComputeCorner(ctx, me);
   const HOW: Record<string, string> = {
-    Dominion: "Eliminate every faction outside your Pact, or bring them into Submission to you or a Pact partner.",
+    Dominion: "Hold most of the first Seats, the settlements where each faction began, for 10 turns. Or leave nobody outside your Pact standing free.",
     Mandate: "Be elected Supreme Chair in the Assembly with a majority of every vote on the planet.",
     Market: "Pay for the Compute Corner (the sum of every rival settlement's value) and hold your Seat for 20 turns.",
     Convergence: "Research to the end of the tree and complete the Keystone. Building it wakes the Remnant.",

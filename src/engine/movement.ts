@@ -1,8 +1,12 @@
 import { effectsOf } from "./ratings";
 import { Ctx, dist, GameMap, isSea, neighbors, Tile, tileAt, Unit } from "./state";
+import { unitMoves } from "./units";
 import { factionEffects } from "./yields";
 
-const carries = (ctx: Ctx, u: Unit, hook: string) => u.design.modules.some((m) => ctx.data.modules.find((x) => x.id === m)?.effects.some((e) => e.kind === "ruleHook" && e.hook === hook));
+/** Tiles a land unit sails in a turn, whatever its frame. */
+export const SAIL = 3;
+
+export const carries = (ctx: Ctx, u: Unit, hook: string) => u.design.modules.some((m) => ctx.data.modules.find((x) => x.id === m)?.effects.some((e) => e.kind === "ruleHook" && e.hook === hook));
 
 /** Settlements this unit can jump to from where it stands: Gate to Gate, or anywhere of ours with a drop rig. */
 function jumps(ctx: Ctx, u: Unit, from: Tile): Tile[] {
@@ -20,12 +24,22 @@ export function domainOf(ctx: Ctx, u: Unit): "land" | "sea" | "air" {
   return ctx.data.frames.find((f) => f.id === u.design.frame)?.domain ?? "land";
 }
 
+/** How far out a faction's land units can sail on their own rafts: 0 not at all, 1 the shallows, 2 open sea. */
+export function sailing(ctx: Ctx, owner: string): 0 | 1 | 2 {
+  const f = ctx.state.factions.find((x) => x.id === owner);
+  if (!f) return 0;
+  return f.techs.includes(ctx.data.requires.get("pay_transport_bay") ?? "") ? 2 : f.techs.includes(ctx.data.requires.get("frame_skiff") ?? "") ? 1 : 0;
+}
+
+/** Is this a land unit out on the water? */
+export const afloat = (ctx: Ctx, u: Unit): boolean => domainOf(ctx, u) === "land" && isSea(tileAt(ctx.state.map, u.x, u.y)!);
+
 /** Can this unit stand on the tile at all? */
-export function passable(ctx: Ctx, u: Unit, t: Tile): boolean {
+export function passable(ctx: Ctx, u: Unit, t: Tile, sail = isSea(t) ? sailing(ctx, u.owner) : 0): boolean {
   const d = domainOf(ctx, u);
   if (d === "air") return true;
   if (d === "sea") return isSea(t) || (t.settlement !== null && ctx.state.settlements.find((s) => s.id === t.settlement)?.owner === u.owner);
-  return !isSea(t);
+  return !isSea(t) || sail === 2 || (sail === 1 && t.elevation === -1);
 }
 
 /** Cost in thirds to step from a to b. */
@@ -33,6 +47,17 @@ export function stepCost(ctx: Ctx, u: Unit, a: Tile, b: Tile): number {
   const M = ctx.data.rules.movement, th = M.thirds;
   const d = domainOf(ctx, u);
   if (d !== "land") return th;
+  if (isSea(b)) {
+    const pace = unitMoves(ctx, u) / SAIL;
+    // Pushing off from open ground takes a move; from a harbor it doesn't.
+    return isSea(a) || a.settlement !== null ? pace : Math.max(th, pace);
+  }
+  if (isSea(a) && !carries(ctx, u, "amphibious")) return Math.max(th, landCost(ctx, u, a, b));
+  return landCost(ctx, u, a, b);
+}
+
+function landCost(ctx: Ctx, u: Unit, a: Tile, b: Tile): number {
+  const M = ctx.data.rules.movement, th = M.thirds;
   const road = a.improvements.includes("imp_road") && b.improvements.includes("imp_road");
   const rail = a.improvements.includes("imp_rail") && b.improvements.includes("imp_rail") && a.owner === u.owner && b.owner === u.owner;
   if (rail) return 0;
@@ -60,6 +85,9 @@ export function findPath(ctx: Ctx, u: Unit, tx: number, ty: number, maxNodes = 4
   const goal = tileAt(map, tx, ty);
   if (!goal) return null;
   const key = (t: Tile) => t.y * map.width + t.x;
+  const land = domainOf(ctx, u) === "land", sail = land ? sailing(ctx, u.owner) : 0;
+  // Land units would rather hit a settlement from the beach than from the water.
+  const beach = land && goal.settlement !== null && ctx.state.settlements.find((s) => s.id === goal.settlement)?.owner !== u.owner && !carries(ctx, u, "amphibious");
   const g = new Map<number, number>([[key(start), 0]]);
   const came = new Map<number, Tile>();
   const open = new MinHeap<Tile>();
@@ -78,8 +106,10 @@ export function findPath(ctx: Ctx, u: Unit, tx: number, ty: number, maxNodes = 4
     if (closed.has(ck)) continue;
     closed.add(ck);
     for (const nb of [...neighbors(map, cur.x, cur.y), ...jumps(ctx, u, cur)]) {
-      if (!passable(ctx, u, nb) && nb !== goal) continue;
-      const cost = (g.get(ck) ?? 0) + Math.max(1, stepCost(ctx, u, cur, nb));
+      if (!passable(ctx, u, nb, sail) && nb !== goal) continue;
+      // Rafts are easy prey, so a sea tile counts for more than its time.
+      const risk = !land || !isSea(cur) ? 0 : isSea(nb) ? 1 : beach && nb === goal ? 6 : 0;
+      const cost = (g.get(ck) ?? 0) + Math.max(1, stepCost(ctx, u, cur, nb)) + risk;
       const nk = key(nb);
       if (cost < (g.get(nk) ?? Infinity)) {
         g.set(nk, cost);

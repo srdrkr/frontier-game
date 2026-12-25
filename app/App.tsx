@@ -6,13 +6,14 @@ import { saveGame, loadGame } from "../src/engine/save";
 import type { Ctx, FactionState, Tile, Unit } from "../src/engine/state";
 import { tileAt } from "../src/engine/state";
 import { isEnemy } from "../src/engine/settlement";
+import { carries, sailing } from "../src/engine/movement";
 import { bestDefender, strengths } from "../src/engine/combat";
 import { techCost } from "../src/engine/research";
 import { sliderCap } from "../src/engine/research";
 import { attackValue, defenseValue, parts, unitMoves } from "../src/engine/units";
 import { tileYield } from "../src/engine/yields";
 import {
-  canFoundHere, disband, holdUnit, humanFaction, idleUnits, orderFound, orderMove, refreshPreviews, setAuto, setSliders, updateFog, terraform, terraformOptions,
+  board, boardable, canFoundHere, disband, holdUnit, humanFaction, idleUnits, orderFound, orderMove, refreshPreviews, setAuto, setSliders, updateFog, terraform, terraformOptions,
 } from "../src/engine/player";
 import { MapView } from "./MapView";
 import { has3D, MAX_ZOOM, MIN_ZOOM, panScreen, unitLetter, YIELD_COLORS, type Camera, type YieldMode } from "./mapShared";
@@ -33,6 +34,7 @@ import { IncidentCard } from "./IncidentCard";
 import { Bulb, Leads } from "./Leads";
 import { PowerBar } from "./PowerBar";
 import { Reveal } from "./Reveal";
+import { type Alarm, Alarms, alarmsIn, Threats } from "./Threats";
 import { PathSign } from "./signs";
 import { mood, relState } from "../src/engine/diplomacy";
 import { callSign, play, setScore, type Effect } from "./sound";
@@ -47,7 +49,7 @@ function storageGet(): string | null { try { return localStorage.getItem(SAVE_KE
 function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
 
 /** Sounds for what happened over a turn, most important first. */
-const HEARD: [string, Effect][] = [["keystone", "war"], ["capture", "combat"], ["destroyed", "combat"], ["siege", "combat"], ["mastery", "landmark"], ["landmark", "landmark"], ["pact", "treaty"], ["treaty", "treaty"], ["peace", "peace"], ["truce", "peace"], ["treachery", "alert"], ["eliminated", "lose"], ["combat", "combat"], ["starve", "alert"], ["bankrupt", "alert"], ["bloom", "alert"], ["found", "found"], ["build", "build"], ["market", "credits"]];
+const HEARD: [string, Effect][] = [["keystone", "war"], ["dominion", "war"], ["invasion", "alert"], ["repelled", "win"], ["capture", "combat"], ["destroyed", "combat"], ["siege", "combat"], ["mastery", "landmark"], ["landmark", "landmark"], ["pact", "treaty"], ["treaty", "treaty"], ["peace", "peace"], ["truce", "peace"], ["treachery", "alert"], ["eliminated", "lose"], ["combat", "combat"], ["starve", "alert"], ["bankrupt", "alert"], ["bloom", "alert"], ["found", "found"], ["build", "build"], ["market", "credits"]];
 const FIGHT = new Set(["combat", "capture", "destroyed", "siege", "war"]);
 const involves = (e: { faction?: string; text: string }, f: FactionState) => e.faction === f.id || e.text.includes(f.def.name);
 
@@ -73,6 +75,8 @@ export function App() {
   const [events, setEvents] = useState<{ text: string; kind: string }[]>([]);
   /** Sparks that just lit, shown over the map for a few seconds. */
   const [ideas, setIdeas] = useState<string[]>([]);
+  /** News about attacks, shown big over the map for a few seconds. */
+  const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [strike, setStrike] = useState<{ at: { x: number; y: number }[]; color: string; n: number } | undefined>();
   const [skipped, setSkipped] = useState<Set<number>>(new Set());
   const [yields, setYields] = useState<YieldMode>("auto");
@@ -128,6 +132,11 @@ export function App() {
   const flash = useCallback((techs: string[]) => {
     setIdeas((q) => [...q, ...techs]); play("spark", 0.5);
   }, []);
+  useEffect(() => {
+    if (!alarms.length || modal) return;
+    const id = window.setTimeout(() => setAlarms([]), 9000);
+    return () => window.clearTimeout(id);
+  }, [alarms, modal]);
   // They stay up until the map has been in view for a few seconds.
   useEffect(() => {
     if (!ideas.length || modal) return;
@@ -166,7 +175,7 @@ export function App() {
   };
 
   const onStart = (ch: NewGameChoice) => {
-    const c = newGame(data, { seed: ch.seed, mapSize: ch.mapSize, human: ch.faction, difficulty: ch.difficulty, turnLimit: ch.turnLimit });
+    const c = newGame(data, { seed: ch.seed, mapSize: ch.mapSize, islands: ch.islands, human: ch.faction, difficulty: ch.difficulty, turnLimit: ch.turnLimit });
     startWith(c);
     storageSet(saveGame(c));
     say("Found your first settlement: select the settler and press F.");
@@ -193,7 +202,7 @@ export function App() {
   const endTurn = useCallback(() => {
     const c = ctxRef.current; if (!c || c.state.over || busy) return;
     setBusy(true);
-    setIdeas([]);
+    setIdeas([]); setAlarms([]);
     play("endTurn");
     window.setTimeout(() => {
       const f = humanFaction(c)!;
@@ -201,12 +210,15 @@ export function App() {
       const start = c.state.log.length;
       const techsBefore = new Set(f.techs);
       runTurn(c);
-      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand", "breakthrough", "mastery", "power", "keystone"]), quiet = new Set(["incident"]);
+      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand", "breakthrough", "mastery", "power", "keystone", "dominion", "invasion", "destroyed"]), quiet = new Set(["incident"]);
       const fresh = c.state.log.slice(start).filter((e) => (e.faction === f.id && !quiet.has(e.kind)) || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
       setEvents(fresh.map((e) => ({ text: e.text, kind: e.kind })).slice(-40));
-      const beaten = fresh.find((e) => e.kind === "keystone" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "mastery" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "breakthrough" && e.faction !== f.id && e.text.includes("first in the world"));
-      const own = new Set(fresh.filter((e) => e.kind === "keystone" || involves(e, f)).map((e) => e.kind));
+      const beaten = fresh.find((e) => (e.kind === "keystone" || e.kind === "dominion") && e.faction !== f.id) ?? fresh.find((e) => e.kind === "mastery" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "breakthrough" && e.faction !== f.id && e.text.includes("first in the world"));
+      const own = new Set(fresh.filter((e) => e.kind === "keystone" || e.kind === "dominion" || involves(e, f)).map((e) => e.kind));
       HEARD.filter(([k]) => own.has(k)).slice(0, 2).forEach(([, fx], i) => play(fx, 0.45 + i * 0.9));
+      const news = alarmsIn(c, f, c.state.log.slice(start));
+      setAlarms(news);
+      if (news.length) setStrike((s) => ({ at: news.map((a) => a.at), color: news[0]!.kind === "held" ? "#5dff9b" : "#ff4a3d", n: (s?.n ?? 0) + 1 }));
       setToast(null);
       if (beaten) say(`${beaten.text}.`);
       setSkipped(new Set());
@@ -292,6 +304,7 @@ export function App() {
       else if (k === "?") setModal({ kind: "help" });
       else if (u && k === "f") { if (orderFound(c, u.id)) { play("found"); bump(); nextUnit(); } else { play("error"); say("Can't found a settlement here."); } }
       else if (u && k === "a") { setAuto(c, u.id, true); play("order"); bump(); nextUnit(u.id); }
+      else if (u && k === "t") { if (board(c, u.id)) { play("order"); bump(); nextUnit(u.id); } }
       else if (u && k === "h") { holdUnit(c, u.id); play("order"); bump(); nextUnit(u.id); }
       else if (u && k === " ") { e.preventDefault(); setSkipped((s) => new Set(s).add(u.id)); nextUnit(u.id); }
       else if (u && /^[1-9]$/.test(k)) {
@@ -429,7 +442,8 @@ export function App() {
           })() : null}
           <button className="tb" onClick={() => setYields((v) => (v === "auto" ? "all" : v === "all" ? "off" : "auto"))} title="Show tile yields: where they help, on every known tile, or never (Y)">Yields: {yields}<span className="key">Y</span></button>
         </div>
-        {ideas.length > 0 && !modal && (
+        {alarms.length > 0 && !modal && <Alarms ctx={ctx} list={alarms} go={(a) => { setAlarms([]); setSelUnit(null); setSelTile({ x: a.at.x, y: a.at.y }); centerOn(a.at.x, a.at.y); }} />}
+        {ideas.length > 0 && !alarms.length && !modal && (
           <div className="ideas">{ideas.slice(0, 4).map((id) => <button key={id} onClick={() => { setIdeas([]); setModal({ kind: "research" }); }}><Bulb size={26} on /><span><b>{data.techById.get(id)?.name}: {Math.round(data.rules.research.sparkDiscount * 100)}% cheaper</b><i>{data.sparks[id]?.line}</i></span></button>)}</div>
         )}
         <PowerBar ctx={ctx} me={me} use={firePower} />
@@ -445,6 +459,7 @@ export function App() {
           </div>
         </div>
 
+        <Threats ctx={ctx} me={me} go={(x, y) => { setSelUnit(null); setSelTile({ x, y }); centerOn(x, y); }} />
         {me.incident && (
           <div className="section"><button className="owed" style={{ "--hue": "#ffb86b" } as React.CSSProperties} onClick={() => setModal({ kind: "incident" })}><span><b>{data.incidents.find((i) => i.id === me.incident!.id)?.title}</b><span className="legend">Waiting for your answer</span></span></button></div>
         )}
@@ -555,9 +570,13 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
     : kind === "shapers" ? "Terraforms the tile it stands on. Move it onto a tile in your territory, then pick a job below."
     : u.role === "scout" ? "Explores. Move it into the dark, or automate it to hunt for supply caches and ruins."
     : kind === "combat" ? "Fights and keeps order. Move into an enemy to attack. In a settlement it defends and calms one Restless citizen."
+    : kind === "transport" ? `Carries up to ${ctx.data.frames.find((f) => f.id === u.design.frame)?.capacity ?? 0} land units. Stand them next to it and press T. They ride until they step off.`
+    : kind === "convoy" ? "Carries goods. At another settlement of yours it adds to what's being built. In a rival's it sells for Credits and Labs."
     : kind === "intrusion" ? "Covert team. Move it next to a rival settlement to see what it can do there, with the odds."
     : "";
   const intrusion = own && isIntrusionTeam(ctx, u) ? intrusionTargets(ctx, me, u) : [];
+  const ship = own ? boardable(ctx, u.id) : null, sail = own && p.frame.domain === "land" ? sailing(ctx, me.id) : 0, wet = p.frame.domain === "land" && tileAt(ctx.state.map, u.x, u.y)!.elevation < 0;
+  const riders = kind === "transport" ? ctx.state.units.filter((v) => v.aboard === u.id) : [];
   const act = (key: string, label: string, text: string, on: () => void, primary = false) => (
     <div className={`card selectable ${primary ? "active" : ""}`} style={{ padding: "3px 8px", marginTop: 3 }} onClick={on}>
       <span className="num" style={{ color: "var(--accent)", display: "inline-block", width: 44 }}>{key}</span><b>{label}</b>
@@ -579,6 +598,11 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
       {own && (
         <>
           <h3>Orders</h3>
+          {riders.length > 0 && <div className="legend">Aboard: {riders.map((v) => v.design.name).join(", ")}.</div>}
+          {u.aboard !== undefined ? <div className="legend">Aboard a transport. Click a land tile next to it to step off.</div>
+            : wet ? <div className="legend">On a raft: half defense, and {carries(ctx, u, "amphibious") ? "it can attack from the water at full strength" : "attacks from the water are 40% weaker. Land first if you can"}.</div>
+            : sail > 0 ? <div className="legend">Can cross {sail === 2 ? "any water" : "shallow water"} by raft, 3 tiles a turn.</div> : null}
+          {ship && act("T", "Board the transport", `Ride on ${ship.design.name}.`, () => { play(board(ctx, u.id) ? "order" : "error"); bump(); next(); }, true)}
           {kind === "settler" && (canFoundHere(ctx, u.id)
             ? act("F", "Found settlement", "Start a new settlement on this tile.", () => { play(orderFound(ctx, u.id) ? "found" : "error"); bump(); next(); }, true)
             : <div className="legend">Can't found here: too close to another settlement, or not your land. Move at least 3 tiles from other settlements.</div>)}
@@ -619,7 +643,7 @@ function HelpScreen({ close }: { close: () => void }) {
     ["Y", "Tile yields: where they help, on every known tile, or never"],
     ["Enter", "End turn"],
     ["N or Tab", "Next unit that needs orders"],
-    ["F / A / H / Space", "Found, automate, hold, skip the selected unit"],
+    ["F / A / H / T / Space", "Found, automate, hold, board a transport, skip"],
     ["Shift + 1 to 9", "Use an ability from the bar under the map"],
     ["B", "Open the selected settlement"],
     ["R / C / D / L", "Research, charter, diplomacy, log"],

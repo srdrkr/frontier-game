@@ -318,6 +318,25 @@ function walker(b: Builder, d: Design, color: string, armor: number, plate: stri
   });
 }
 
+/** What a land unit crosses water on: two floats, a plank deck and a motor. The figure's base sits on it. */
+export function raftModel(color: string, fine = true): THREE.BufferGeometry {
+  const b = new Builder(fine);
+  b.plates = 1;
+  for (const s of [-1, 1]) {
+    const float: Slice[] = [{ z: -0.43, w: 0.034, h: 0.03, y: 0 }, { z: -0.38, w: 0.066, h: 0.058, y: -0.004 }, { z: 0.22, w: 0.068, h: 0.06, y: -0.004 }, { z: 0.4, w: 0.05, h: 0.046, y: 0.018 }, { z: 0.52, w: 0.008, h: 0.008, y: 0.062 }].map((q) => ({ ...q, n: 2.4 }));
+    b.group([s * 0.27, 0, 0], 0, () => {
+      b.loft(float, { color, glow: 0.05 }, 20).loft(float, { color: HULL }, 20, [0.66, 0.84], 0.002);
+      for (const z of [-0.26, -0.02, 0.2]) b.hoop(0.066, 0.006, { at: [0, -0.004, z], rot: [PI / 2, 0, 0], color: GUN }, PI * 2, 18);
+    });
+    b.tube([[s * 0.1, -0.012, 0.5], [s * 0.27, -0.014, 0.58], [s * 0.4, -0.016, 0.3], [s * 0.44, -0.02, -0.2]], 0.011, { color: "#f4fbff", surface: "matte" }, false, 18);
+  }
+  for (let k = 0; k < 9; k++) b.block(0.56, 0.018, 0.074, { at: [0, 0.03, -0.34 + k * 0.083], color: k % 2 ? "#c9ad7f" : "#b99a6b", surface: "matte" }, 0.005);
+  for (const s of [-1, 1]) b.rod([s * 0.2, 0.05, -0.36], [s * 0.2, 0.05, 0.35], 0.012, { color: GUN }, 8);
+  b.group([0, 0.05, -0.4], 0, () => b.block(0.1, 0.1, 0.09, { color: GUN }, 0.014).block(0.086, 0.03, 0.08, { at: [0, 0.1, 0], color, glow: 0.1 }, 0.01).rod([0, 0.02, -0.04], [0, -0.12, -0.1], 0.014, { color: STEEL }, 8).ball(0.022, { at: [0, 0.06, -0.05], color: "#5fd8ff", glow: 2 }, 10));
+  b.rod([0.25, 0.04, -0.32], [0.25, 0.42, -0.34], 0.007, { color: "#ffffff" }, 6).block(0.006, 0.09, 0.15, { at: [0.25, 0.32, -0.425], color, glow: 0.4 }, 0.001).gem(0.012, { at: [0.25, 0.43, -0.34], color: "#ffe08a", glow: BLINK + 2 });
+  return b.build();
+}
+
 /** What unarmed units haul, sitting at height `y`. */
 function cargo(b: Builder, payload: string, color: string, y: number, z: number) {
   switch (payload) {

@@ -140,11 +140,14 @@ export type IncidentGain =
   | { k: "unit"; role: "scout" | "defender" | "attacker" | "swarm"; n: number }
   | { k: "boost"; name: string; turns: number; effects: Effect[] }
   | { k: "keep"; name: string; effects: Effect[] }
-  | { k: "spark" | "ready" };
+  | { k: "spark" | "ready" }
+  /** The rest are about the rival the story names: how they feel, a tech of theirs, their labs, their map, and where the two of you stand. */
+  | { k: "rivalMood" | "rivalLabs" | "rivalMap"; n: number }
+  | { k: "learn" | "war" | "truce" | "treaty" };
 /** `p` is the percent chance of the first outcome when there are two. */
-export interface IncidentOutcome { then: string; get: IncidentGain[]; p?: number }
-/** A small story with two ways out. {town} is filled in with one of the faction's settlements. */
-export interface Incident { id: Id; title: string; text: string; show: "city" | "swarm" | "scout" | "troops"; turn: number; need?: SparkNeed; options: { name: string; outcomes: IncidentOutcome[] }[] }
+export interface IncidentOutcome { then: string; get: IncidentGain[]; p?: number; /** The story comes back: another incident some turns later, with the same rival. */ next?: { id: Id; in: number } }
+/** A small story with two ways out. {town} is filled in with one of the faction's settlements, {rival} and {leader} with another faction. `rival` says who fits; a `sequel` only follows from another story. */
+export interface Incident { id: Id; title: string; text: string; show: "city" | "swarm" | "scout" | "troops" | "rival"; turn: number; rival?: "any" | "peace" | "war"; sequel?: boolean; need?: SparkNeed; options: { name: string; outcomes: IncidentOutcome[] }[] }
 
 /** Something to do in the world that makes a tech cheaper. `of` names the deeds, facilities, improvements or frames that count. */
 export interface SparkNeed {
@@ -299,9 +302,15 @@ export interface Faction {
 
 // ---------- Difficulty, victory, game ----------
 
-export interface Difficulty { id: Id; name: string; contentCitizens: number; aiMaterialsCost: number; aiLabs: number; }
+export interface Difficulty { id: Id; name: string; contentCitizens: number; aiMaterialsCost: number; aiLabs: number; /** how readily rivals go to war with a human */ aiWar: number; }
 export interface VictoryRules {
   marketTurns: number;
+  /** Turns from a finished Keystone to the win, and how far it slips when somebody else takes it. */
+  keystoneTurns: number;
+  keystoneSlip: number;
+  /** Hold more than this share of the first Seats, for this many turns, to win by Dominion. */
+  dominionShare: number;
+  dominionTurns: number;
   marketPriceFormula: Id;
   sharedVictoryDefault: boolean;
   score: { perCitizen: number; perInspired: number; perTech: number; perLandmark: number; victoryBonus: number; /** points per settlement per positive Accord level */ perAccordSettlement?: number };

@@ -1,6 +1,8 @@
 import type { CharterCategory, Rating } from "../../spec/schema";
 import { canFoundAt, found, improvementOptions, moveToward, terraformTurns, workTerraform } from "./actions";
+import { berth, isAttacker as goesOut, isPort, landId, planCampaign, threatsTo } from "./campaign";
 import { runIntrusionAI } from "./intrusion";
+import { attackTile } from "./combat";
 import { siteScore } from "./map";
 import { canStartComputeCorner, computeCornerPrice, startComputeCorner } from "./victory";
 import { level, refreshRatings } from "./ratings";
@@ -91,6 +93,7 @@ export function updateDesigns(ctx: Ctx, f: FactionState) {
   const weapon = bestAvailable(ctx, f, ctx.data.payloads.filter((p) => p.kind === "combat" && typeof p.attack === "number" && p.attack < 50), (p) => p.attack as number)!;
   const armor = bestAvailable(ctx, f, ctx.data.shielding.filter((s) => typeof s.defense === "number"), (s) => s.defense as number)!;
   const fast = bestAvailable(ctx, f, ctx.data.frames.filter((x) => x.domain === "land"), (x) => x.moves)!;
+  const ship = ctx.data.frames.filter((x) => x.domain === "sea" && available(ctx, f, x.id)).sort((a, b) => b.moves - a.moves)[0];
   const shapersMod = available(ctx, f, "mod_heavy_shapers") ? ["mod_heavy_shapers"] : [];
   const add = (d: Design) => { if (!f.designs.some((x) => x.id === d.id) && !f.retiredDesigns?.includes(d.id)) f.designs.push(d); return d; };
   return {
@@ -99,6 +102,8 @@ export function updateDesigns(ctx: Ctx, f: FactionState) {
     settler: f.designs.find((d) => d.payload === "pay_settler_module")!,
     shapers: add(makeDesign(ctx, "frame_walker", "pay_shapers_kit", "sh_none", "core_fission", shapersMod)),
     convoy: f.human && available(ctx, f, "pay_convoy_hold") ? add(makeDesign(ctx, fast.id, "pay_convoy_hold", "sh_none", core.id)) : null,
+    ship: ship ? add(makeDesign(ctx, ship.id, weapon.id, armor.cost > 3 ? midArmor(ctx, f) : armor.id, core.id)) : null,
+    transport: f.human && ship && available(ctx, f, "pay_transport_bay") ? add(makeDesign(ctx, ship.id, "pay_transport_bay", "sh_none", core.id)) : null,
     intrusion: available(ctx, f, "pay_intrusion_kit") ? add(makeDesign(ctx, fast.id, "pay_intrusion_kit", "sh_none", core.id)) : null,
   };
 }
@@ -147,6 +152,9 @@ export function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnT
   const shapers = myUnits.filter((u) => u.design.payload === "pay_shapers_kit").length;
   if (shapers < Math.min(10, Math.ceil(mine.length * 0.7)) && (s.size >= 2 || shapers === 0)) return { kind: "unit", design: d.shapers };
   if (f.atWar.length && garrison < 2) return { kind: "unit", design: d.defender };
+  // A governor sees an invasion coming and mans the walls.
+  const coming = f.human ? threatsTo(ctx, f).filter((t) => t.at === s).reduce((a, t) => a + t.left, 0) : 0;
+  if (coming && garrison < Math.min(6, coming + 1)) return { kind: "unit", design: d.defender };
   // Landmarks
   const lms = ctx.data.landmarks.filter((l) => typeof l.rows === "number" && available(ctx, f, l.id) && !ctx.state.landmarkOwners[l.id] && !mine.some((x) => x.build.kind === "landmark" && x.build.id === l.id));
   const best = mine.slice().sort((a, b) => b.last.materials - a.last.materials)[0];
@@ -161,9 +169,12 @@ export function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnT
   }
   // Military if aggressive and at war
   const bid = finalBid(ctx);
-  if (bid?.faction === f.id && s.id === bid.settlement && garrison < 6) return { kind: "unit", design: d.defender };
+  if (bid?.faction === f.id && s.id === bid.settlement && s.build.kind !== "landmark" && garrison < 8) return { kind: "unit", design: d.defender };
   if (bid && f.atWar.includes(bid.faction) && ctx.state.rng.chance(0.6)) return { kind: "unit", design: d.attacker };
-  if (f.atWar.length && ctx.state.rng.chance(0.15 + 0.08 * goalWeight(f, "conquer"))) return { kind: "unit", design: d.attacker };
+  // A campaign wants troops from the best workshops, and a ship or two if it goes by sea.
+  const drive = f.campaign?.stage === "gather" && mine.slice().sort((a, b) => b.last.materials - a.last.materials).indexOf(s) < 2 + mine.length / 4 ? 0.35 : 0;
+  if (d.ship && f.atWar.length && isPort(ctx, s) && ctx.state.rng.chance(f.campaign?.bySea ? 0.25 : 0.06) && myUnits.filter((u) => u.design.frame === d.ship!.frame).length < 1 + mine.length / 6) return { kind: "unit", design: d.ship };
+  if (f.atWar.length && ctx.state.rng.chance(0.15 + 0.08 * goalWeight(f, "conquer") + drive)) return { kind: "unit", design: d.attacker };
   // Facilities by value per cost
   const opts = ctx.data.facilities.filter((x) => !s.facilities.includes(x.id) && available(ctx, f, x.id) && facilityValue[x.id]);
   const scored = opts.map((x) => ({ x, v: (facilityValue[x.id]!(ctx, f, s) + (sparkWants(ctx, f).includes(x.id) ? 1.5 : 0)) / Math.max(1, buildCost(ctx, f, s, { kind: "facility", id: x.id }) / 40) - x.upkeep * 0.4 })).filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v);
@@ -284,15 +295,27 @@ export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
   const map = ctx.state.map;
   const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
   const p = parts(ctx, u.design);
+  if (p.frame.domain === "sea") return runShip(ctx, f, u);
   if (p.frame.domain !== "land") return;
   const here = mine.find((s) => s.x === u.x && s.y === u.y);
   const garrisonHere = here ? ctx.state.units.filter((v) => v.owner === f.id && v.x === u.x && v.y === u.y && isMilitary(ctx, v.design)).length : 0;
   // hunt Remnant units near our settlements
-  const threats = ctx.state.units.filter((v) => (v.owner === "remnant" || f.atWar.includes(v.owner)) && mine.some((s) => dist(map, s.x, s.y, v.x, v.y) <= 4));
-  const isAttacker = (p.payload.attack as number) > (p.shielding.defense as number) || u.design.frame !== "frame_walker";
+  const dry = (v: Unit) => !isSea(tileAt(map, v.x, v.y)!) || dist(map, v.x, v.y, u.x, u.y) <= 1; // don't wade out after things at sea
+  const camp = f.campaign, onCampaign = camp?.stage === "go" && camp.force.includes(u.id);
+  const threats = onCampaign ? [] : ctx.state.units.filter((v) => dry(v) && (v.owner === "remnant" || f.atWar.includes(v.owner)) && mine.some((s) => dist(map, s.x, s.y, v.x, v.y) <= 4));
+  const isAttacker = goesOut(ctx, u);
   if (threats.length && (isAttacker || (here && garrisonHere > 1) || !here)) {
     const t = threats.sort((a, b) => dist(map, a.x, a.y, u.x, u.y) - dist(map, b.x, b.y, u.x, u.y))[0]!;
     if (dist(map, t.x, t.y, u.x, u.y) <= 6) { moveToward(ctx, u, t.x, t.y); return; }
+  }
+  if (onCampaign) {
+    const goal = ctx.state.settlements.find((s) => s.id === camp.target);
+    if (goal) { moveToward(ctx, u, goal.x, goal.y); return; }
+  }
+  // Gathering: attackers meet at the settlement the campaign sets out from, but nobody leaves a town empty.
+  if (camp?.stage === "gather" && isAttacker && (!here || garrisonHere > 1)) {
+    const hub = ctx.state.settlements.find((s) => s.id === camp.from);
+    if (hub && dist(map, hub.x, hub.y, u.x, u.y) <= 30) { if (hub !== here) moveToward(ctx, u, hub.x, hub.y); return; }
   }
   // war: attackers march on the nearest enemy settlement
   const bid = finalBid(ctx);
@@ -301,7 +324,7 @@ export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
     if (seat && dist(map, seat.x, seat.y, u.x, u.y) <= 45) { moveToward(ctx, u, seat.x, seat.y); return; }
   }
   if (isAttacker && f.atWar.length) {
-    const targets = ctx.state.settlements.filter((s) => f.atWar.includes(s.owner));
+    const home = landId(ctx, u.x, u.y), targets = ctx.state.settlements.filter((s) => f.atWar.includes(s.owner) && landId(ctx, s.x, s.y) === home);
     const t = targets.sort((a, b) => dist(map, a.x, a.y, u.x, u.y) - dist(map, b.x, b.y, u.x, u.y))[0];
     if (t && dist(map, t.x, t.y, u.x, u.y) <= 25) { moveToward(ctx, u, t.x, t.y); return; }
   }
@@ -311,6 +334,27 @@ export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
     .map((s) => ({ s, g: ctx.state.units.filter((v) => v.owner === f.id && v.x === s.x && v.y === s.y && isMilitary(ctx, v.design)).length }))
     .sort((a, b) => a.g - b.g || dist(map, a.s.x, a.s.y, u.x, u.y) - dist(map, b.s.x, b.s.y, u.x, u.y))[0];
   if (needy && needy.g < 2) moveToward(ctx, u, needy.s.x, needy.s.y);
+}
+
+/** Warships guard the coast, sail with a landing, and shell what it's aimed at. */
+function runShip(ctx: Ctx, f: FactionState, u: Unit) {
+  const map = ctx.state.map, ports = ctx.state.settlements.filter((s) => s.owner === f.id && isPort(ctx, s));
+  const foes = ctx.state.units.filter((v) => (v.owner === "remnant" || f.atWar.includes(v.owner)) && isSea(tileAt(map, v.x, v.y)!) && (dist(map, v.x, v.y, u.x, u.y) <= 6 || ports.some((s) => dist(map, s.x, s.y, v.x, v.y) <= 5)));
+  const near = (a: { x: number; y: number }, b: { x: number; y: number }) => dist(map, a.x, a.y, u.x, u.y) - dist(map, b.x, b.y, u.x, u.y);
+  const port = ports.slice().sort(near)[0];
+  if (u.health < u.maxHealth / 2 && port) { moveToward(ctx, u, port.x, port.y); return; }
+  const foe = foes.sort(near)[0];
+  if (foe && dist(map, foe.x, foe.y, u.x, u.y) <= 10) { moveToward(ctx, u, foe.x, foe.y); return; }
+  const c = f.campaign, goal = c?.stage === "go" && c.bySea ? ctx.state.settlements.find((s) => s.id === c.target) : undefined;
+  if (goal && isPort(ctx, goal)) {
+    if (dist(map, goal.x, goal.y, u.x, u.y) <= 1) {
+      if (ctx.state.units.some((v) => v.x === goal.x && v.y === goal.y && v.owner === goal.owner) && u.movesLeft > 0) { attackTile(ctx, u, goal.x, goal.y); u.movesLeft = 0; }
+      return;
+    }
+    const b = berth(ctx, u, goal);
+    if (b) { moveToward(ctx, u, b.x, b.y); return; }
+  }
+  if (port && dist(map, port.x, port.y, u.x, u.y) > 2) moveToward(ctx, u, port.x, port.y);
 }
 
 export function runScout(ctx: Ctx, f: FactionState, u: Unit) {
@@ -348,6 +392,7 @@ export function aiTurn(ctx: Ctx, f: FactionState) {
     if (f.credits - rushCost(ctx, f, s) < reserve) break;
     rushBuy(ctx, f, s);
   }
+  planCampaign(ctx, f);
   for (const u of ctx.state.units.filter((x) => x.owner === f.id)) {
     if (!ctx.state.units.includes(u)) continue;
     const kind = ctx.data.payloads.find((p) => p.id === u.design.payload)?.kind;

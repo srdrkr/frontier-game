@@ -37,6 +37,8 @@ export function loadGame(data: GameData, json: string): Ctx {
         state.relations.push({ a: f.id, b: c, state: f.atWar.includes(c) ? "war" : "contact", since: raw.turn });
     }
   }
+  // Saves from before first Seats counted.
+  if (!state.settlements.some((s) => s.firstSeatOf)) for (const f of factions) { const s = state.settlements.find((x) => x.id === f.seatId); if (s) s.firstSeatOf = f.id; }
   // Saves from before breakthroughs: the ones already learned still get their pick.
   for (const f of factions) if (!f.breakthroughs && !f.pendingBreakthroughs) {
     const owed = f.techs.filter((t) => data.breakthroughOf.has(t));

@@ -50,7 +50,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
   };
 
   return (
-    <Screen id="settlement" close={close} title={s.name} sub={<>Size {s.size} of {cap}{s.id === me.seatId ? ". Your Seat" : ""}</>} hero={
+    <Screen id="settlement" close={close} title={s.name} sub={<>Size {s.size} of {cap}{s.id === me.seatId ? ". Your Seat" : ""}{s.firstSeatOf && s.firstSeatOf !== me.id ? `. First Seat of ${ctx.state.factions.find((f) => f.id === s.firstSeatOf)?.def.name}` : ""}</>} hero={
       <>
         <CityPortrait className="vista" look={{ faction: s.owner, color: me.def.color, tier: settlementTier(s.size), walls: s.facilities.includes("fac_perimeter_wall"), facilities: VISIBLE_FACILITIES.filter((id) => s.facilities.includes(id)), seat: s.id === me.seatId }} />
         <div className="chips">

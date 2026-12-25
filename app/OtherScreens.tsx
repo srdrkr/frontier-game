@@ -1,3 +1,4 @@
+import { ending, moments } from "./endings";
 import { useState } from "react";
 import type React from "react";
 import type { Ctx, FactionState } from "../src/engine/state";
@@ -28,10 +29,12 @@ export function EndScreen({ ctx, me, close, newGame }: { ctx: Ctx; me: FactionSt
   const over = ctx.state.over!;
   const winner = ctx.state.factions.find((f) => f.id === over.winner);
   const rows = [...ctx.state.factions].sort((a, b) => score(ctx, b) - score(ctx, a));
+  const last = ending(ctx, me), told = moments(ctx, me);
   return (
-    <Screen id="end" width={640} title={winner?.id === me.id ? "Victory" : "Game over"}>
+    <Screen id="end" width={760} title={last.title} sub={last.won ? "You won" : "You lost this one"}>
         {winner && <LeaderPortrait key={winner.id} className="wide" id={winner.def.leaders[0]!.portrait} color={winner.def.color} mood={winner.id === me.id || over.allies?.includes(me.id) ? "warm" : "calm"} live />}
-        <p>{winner ? <><b style={{ color: winner.def.color }}>{winner.def.name}</b> wins by {over.kind}{over.allies?.length ? `, sharing victory with ${over.allies.map((id) => ctx.state.factions.find((f) => f.id === id)?.def.name).join(", ")}` : ""}</> : "No winner"} in {ctx.data.rules.game.startYear + ctx.state.turn - 1}.</p>
+        <p className="closing">{last.text}</p>
+        <p className="legend">{winner ? <><b style={{ color: winner.def.color }}>{winner.def.name}</b> wins by {over.kind}{over.allies?.length ? `, sharing victory with ${over.allies.map((id) => ctx.state.factions.find((f) => f.id === id)?.def.name).join(", ")}` : ""}</> : "No winner"} in {ctx.data.rules.game.startYear + ctx.state.turn - 1}.</p>
         <table>
           <thead><tr><th>Faction</th><th className="num">Score</th><th className="num">Settlements</th><th className="num">Techs</th></tr></thead>
           <tbody>
@@ -41,6 +44,7 @@ export function EndScreen({ ctx, me, close, newGame }: { ctx: Ctx; me: FactionSt
             ))}
           </tbody>
         </table>
+        {told.length > 0 && <><h3>What they'll remember</h3><div className="told">{told.map((m, i) => <div key={i}><span className="num">{m.year}</span><span className={`ev-${m.kind}`}>{m.text}</span></div>)}</div></>}
         <div className="actions" style={{ marginTop: 12 }}>
           <button onClick={close}>Keep looking at the map</button>
           <button className="primary" onClick={newGame}>New game</button>
@@ -49,11 +53,12 @@ export function EndScreen({ ctx, me, close, newGame }: { ctx: Ctx; me: FactionSt
   );
 }
 
-export interface NewGameChoice { faction: string; mapSize: string; difficulty: string; seed: number; turnLimit: number }
+export interface NewGameChoice { faction: string; mapSize: string; islands: boolean; difficulty: string; seed: number; turnLimit: number }
 
 export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { data: GameData; onStart: (c: NewGameChoice) => void; onLoad: (file: File) => void; hasSave: boolean; onContinue: () => void }) {
   const [faction, setFaction] = useState(data.factions[0]!.id);
   const [mapSize, setMapSize] = useState("small");
+  const [islands, setIslands] = useState(false);
   const [difficulty, setDifficulty] = useState("practitioner");
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6));
   const [turnLimit, setTurnLimit] = useState(350);
@@ -78,10 +83,11 @@ export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { 
       <h3>Game</h3>
       <div className="actions" style={{ alignItems: "center", gap: 12 }}>
         <label>Map <select value={mapSize} onChange={(e) => setMapSize(e.target.value)}>{data.rules.mapSizes.map((m) => <option key={m.id} value={m.id}>{cap(m.id)} ({m.width}x{m.height})</option>)}</select></label>
+        <label>World <select value={islands ? "islands" : "continents"} onChange={(e) => setIslands(e.target.value === "islands")}><option value="continents">Continents</option><option value="islands">Islands</option></select></label>
         <label>Difficulty <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>{data.difficulties.map((dd) => <option key={dd.id} value={dd.id}>{dd.name}</option>)}</select></label>
         <label>Turns <input type="number" value={turnLimit} min={50} max={500} step={25} onChange={(e) => setTurnLimit(Number(e.target.value))} style={{ width: 70 }} /></label>
         <label>Seed <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} style={{ width: 100 }} /></label>
-        <button className="primary" onClick={() => onStart({ faction, mapSize, difficulty, seed, turnLimit })}>Start</button>
+        <button className="primary" onClick={() => onStart({ faction, mapSize, islands, difficulty, seed, turnLimit })}>Start</button>
         <SoundControl up />
         <label className="dim" style={{ cursor: "pointer" }}>or load a save file <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && onLoad(e.target.files[0])} /></label>
       </div>

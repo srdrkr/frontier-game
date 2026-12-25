@@ -1,7 +1,8 @@
 import { ratingEffects } from "./ratings";
 import { techCost, grantTech } from "./research";
+import { inReach } from "./campaign";
 import { isMilitary } from "./settlement";
-import { Ctx, Deal, FactionState, hasSpecial, log, MemoryEntry, Relation, RelState, Settlement, specialParam, Terms, dist, finalBid } from "./state";
+import { Ctx, Deal, FactionState, hasSpecial, log, MemoryEntry, Relation, RelState, Settlement, specialParam, Terms, dist, finalBid, rivalEdge } from "./state";
 import { attackValue, defenseValue } from "./units";
 
 // ---------------------------------------------------------------------------
@@ -102,7 +103,10 @@ export function mood(ctx: Ctx, f: FactionState, other: FactionState): Mood {
   if (standing) add(`Standing: ${STANDING[other.standing]}`, standing);
   if ((f.def.aiWeights.conquer ?? 1) >= 4) add("Aggressive by nature", -1);
   const bid = finalBid(ctx);
-  if (bid?.faction === other.id && !victoryAllies(ctx, other).includes(f.id)) add(`Building the ${bid.what}`, -3);
+  if (bid?.faction === other.id && !victoryAllies(ctx, other).includes(f.id)) add(bid.what === "Dominion" ? "Holds most of the first Seats" : `Building the ${bid.what}`, -3);
+  // Nobody likes a runaway leader.
+  const lead = other.techs.length - Math.max(...ctx.state.factions.filter((x) => x !== other && x.alive).map((x) => x.techs.length));
+  if (lead >= 5 && ctx.state.turn > 60 && !isPartner(st)) add("Too far ahead of everyone", -Math.min(2.5, lead * 0.25));
   const t = ctx.state.turn;
   const byText = new Map<string, number>();
   for (const m of f.memory) if (m.about === other.id && m.until > t) {
@@ -525,8 +529,9 @@ const askedRecently = (ctx: Ctx, a: string, b: string, turns: number) => {
 };
 
 export function aiDiplomacy(ctx: Ctx, f: FactionState) {
-  const { rng, map } = ctx.state;
-  const conquer = f.def.aiWeights.conquer ?? 1;
+  const { rng } = ctx.state;
+  f.ambition ??= Math.round(rng.next() * 20) / 10;
+  const conquer = (f.def.aiWeights.conquer ?? 1) + f.ambition;
   const others = ctx.state.factions.filter((o) => o.alive && o !== f && f.contacts.includes(o.id));
   const mine = ctx.state.settlements.filter((s) => s.owner === f.id);
   const senior = seniorOf(ctx, f);
@@ -587,10 +592,11 @@ export function aiDiplomacy(ctx: Ctx, f: FactionState) {
       continue;
     }
     // War: hostile, close, and stronger.
-    if (ctx.state.turn < 40 || f.atWar.length) continue;
-    const close = ctx.state.settlements.some((s) => s.owner === o.id && mine.some((x) => dist(map, x.x, x.y, s.x, s.y) <= 12));
-    if (!close || str.ratio > 0.75) continue;
-    const odds = 0.006 * Math.max(0, conquer - 1) * (m.score <= -3 ? 2.5 : m.score <= -1 ? 1 : 0.2);
+    if (ctx.state.turn < 35 || f.atWar.length) continue;
+    if (!inReach(ctx, f, o.id) || str.ratio > 0.9) continue;
+    const odds = 0.012 * Math.max(0, conquer - 1) * (m.score <= -3 ? 2.5 : m.score <= -1 ? 1.2 : m.score < 1 ? 0.6 : 0.15)
+      // One war at a time is a story. Three at once is just a loss.
+      * (o.human ? (rivalEdge(ctx)?.aiWar ?? 1) * (o.atWar.length ? 0.25 : 1) : 1);
     if (rng.chance(odds)) {
       if (st === "treaty" || st === "pact") giveNotice(ctx, f, o.id);
       else declareWar(ctx, f, o.id);

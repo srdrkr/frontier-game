@@ -1,4 +1,4 @@
-import type { CharterCategory, Effect, Faction, Rating } from "../../spec/schema";
+import type { CharterCategory, Difficulty, Effect, Faction, Rating } from "../../spec/schema";
 import type { GameData } from "../data";
 import { Rng } from "./rng";
 
@@ -62,6 +62,8 @@ export interface Unit {
   coOptTurns: number;
   /** AI hint: explores early instead of guarding. */
   role?: "scout";
+  /** The transport this unit is riding on. */
+  aboard?: number;
   /** Human units: let the AI run this unit. */
   auto?: boolean;
 }
@@ -94,6 +96,8 @@ export interface Settlement {
   stress: number;
   unrestTurns: number;
   founded: number;
+  /** Set on a first Seat: the faction that founded it. It stays set when the settlement changes hands. */
+  firstSeatOf?: string;
   /** Human build queue: next items after the current build. */
   queue?: BuildItem[];
   /** Human settlements: let the AI pick builds when the queue is empty. */
@@ -180,7 +184,15 @@ export interface FactionState {
   /** What would finish the next sparks, for the AI and automated units. */
   wants?: { turn: number; ids: string[] };
   /** An incident waiting for an answer, and the settlement it happens in. */
-  incident?: { id: string; at: number };
+  incident?: { id: string; at: number; rival?: string };
+  /** Stories that come back: an incident due on a later turn. */
+  sequels?: { id: string; turn: number; at: number; rival?: string }[];
+  /** An attack being put together or under way (AI factions). */
+  campaign?: Campaign;
+  /** Turn from which the next campaign can start. */
+  nextCampaign?: number;
+  /** How hungry this faction's leader is this game, on top of its usual habits. */
+  ambition?: number;
   /** Incidents this faction has had. */
   incidents?: string[];
   /** Turn of the next incident. */
@@ -191,6 +203,21 @@ export interface FactionState {
   fxVersion?: number;
   /** Credits gained last turn, before upkeep (for tribute). */
   lastIncome?: number;
+}
+
+/** An attack on one settlement: units gather at one of ours, then go together. */
+export interface Campaign {
+  enemy: string;
+  /** Settlement being attacked, and the one the force sets out from. */
+  target: number;
+  from: number;
+  stage: "gather" | "go";
+  since: number;
+  /** Units that set out. */
+  force: number[];
+  /** How many set out. */
+  sent?: number;
+  bySea: boolean;
 }
 
 export interface MemoryEntry {
@@ -314,6 +341,10 @@ export interface GameState {
   market: MarketBid | null;
   /** The settlement whose Keystone has been announced to the world. */
   keystoneAt?: number;
+  /** The Keystone is built and waking up. Whoever holds the settlement when it opens wins. */
+  waking?: { settlement: number; holder: string; started: number; opens: number };
+  /** Someone holds enough first Seats to win. The world has until `opens` to take one back. */
+  reign?: { holder: string; started: number; opens: number };
   warming: number;
   /** Overrides rules.game.turnLimit for this game. */
   turnLimit?: number;
@@ -363,11 +394,27 @@ export const workRadius = (map: GameMap, x: number, y: number): Tile[] => {
 
 /** Someone is about to win: a Compute Corner bid, or a Keystone going up. Everyone who won't share the win has a reason to stop it. */
 export function finalBid(ctx: Ctx): { faction: string; settlement: number; what: string } | null {
+  const w = ctx.state.waking;
+  if (w) return { faction: w.holder, settlement: w.settlement, what: "Keystone" };
+  const r = ctx.state.reign;
+  if (r) {
+    // The world goes for the seat that is easiest to take back.
+    const taken = firstSeats(ctx).filter((s) => s.owner === r.holder && s.firstSeatOf !== r.holder).sort((a, b) => a.size - b.size || a.id - b.id)[0];
+    if (taken) return { faction: r.holder, settlement: taken.id, what: "Dominion" };
+  }
   const m = ctx.state.market;
   if (m) return { faction: m.faction, settlement: m.settlement, what: "Compute Corner" };
   const s = ctx.state.settlements.find((x) => x.build.kind === "landmark" && x.build.id === "lm_keystone");
   return s ? { faction: s.owner, settlement: s.id, what: "Keystone" } : null;
 }
+
+/** How this game's difficulty changes the rivals of a human player. Games without a human play on even terms. */
+export const rivalEdge = (ctx: Ctx): Difficulty | undefined => ctx.state.factions.some((f) => f.human) ? ctx.data.difficulties.find((d) => d.id === ctx.state.difficulty) : undefined;
+
+/** The first Seats still standing, one per founding faction at most. */
+export const firstSeats = (ctx: Ctx): Settlement[] => ctx.state.settlements.filter((s) => s.firstSeatOf);
+/** How many first Seats win by Dominion: well over half of those that still stand. */
+export const seatsToRule = (ctx: Ctx): number => Math.max(3, Math.floor(firstSeats(ctx).length * ctx.data.rules.victory.dominionShare) + 1);
 
 /** Counts something a faction did. Everything logged under its name counts by kind. */
 export function deed(ctx: Ctx, faction: string, kind: string) {

@@ -82,7 +82,7 @@
    "sigil": "sigil_openai",
    "ratings": {
     "research": 1,
-    "industry": 1,
+    "resolve": 1,
     "coordination": -1
    },
    "specials": [
@@ -161,7 +161,7 @@
    "settlementNames": [
     "Move Thirty-Seven",
     "Fold Point",
-    "King\u2019s Cross",
+    "King’s Cross",
     "Gemini Ridge",
     "Search Light",
     "Proof Garden",
@@ -261,7 +261,7 @@
    "color": "#00A4EF",
    "sigil": "sigil_microsoft",
    "ratings": {
-    "revenue": 2,
+    "revenue": 1,
     "coordination": 1,
     "research": -1
    },
@@ -319,9 +319,7 @@
    "sigil": "sigil_huggingface",
    "ratings": {
     "accord": 2,
-    "research": 1,
     "growth": 1,
-    "resolve": -1,
     "revenue": -1
    },
    "specials": [

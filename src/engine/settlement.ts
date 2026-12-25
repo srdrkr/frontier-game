@@ -1,5 +1,5 @@
 import type { Effect } from "../../spec/schema";
-import { tradeIncome, victoryAllies } from "./diplomacy";
+import { tradeIncome } from "./diplomacy";
 import { effectsOf, level, ratingEffects } from "./ratings";
 import {
   BuildItem, Ctx, dist, FactionState, hasSpecial, log, Settlement, SettlementReport, specialParam, Tile, tileAt, workRadius,
@@ -40,6 +40,7 @@ export function foundSettlement(ctx: Ctx, f: FactionState, x: number, y: number)
   };
   if (f.seatId === null) {
     s.facilities.push("fac_seat");
+    if (!ctx.state.settlements.some((x) => x.firstSeatOf === f.id) && f.nameIndex === 1) s.firstSeatOf = f.id;
     f.seatId = s.id;
   }
   t.settlement = s.id;
@@ -462,7 +463,11 @@ function onLandmark(ctx: Ctx, f: FactionState, id: string) {
   const lm = ctx.data.landmarks.find((x) => x.id === id)!;
   for (const e of lm.effects) {
     if (e.kind === "freeTechs") grantFreeTechs(ctx, f, e.count, lm.name);
-    if (e.kind === "ruleHook" && e.hook === "convergenceVictory") ctx.state.over = { winner: f.id, kind: "Convergence", allies: victoryAllies(ctx, f).filter((x) => x !== f.id) };
+    if (e.kind === "ruleHook" && e.hook === "convergenceVictory") {
+      const s = ctx.state.settlements.find((x) => x.owner === f.id && x.landmarksHere.includes(id))!, turns = ctx.data.rules.victory.keystoneTurns;
+      ctx.state.waking = { settlement: s.id, holder: f.id, started: ctx.state.turn, opens: ctx.state.turn + turns };
+      log(ctx, "keystone", `The Keystone stands at ${s.name} and is waking up. Whoever holds ${s.name} in ${turns} turns wins`, f.id);
+    }
   }
 }
 

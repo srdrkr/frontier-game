@@ -735,10 +735,10 @@ One per world. A faction that loses a race keeps 100% of the Materials if it swi
 
 | Victory | Condition |
 | --- | --- |
-| Dominion | Every other faction eliminated or in Submission to you or a Pact partner |
+| Dominion | Hold more than 60% of the first Seats still standing (5 of 7, at least 3) for 10 turns, yourself or through factions in Submission to you. Or every other faction eliminated or in Submission to you or a Pact partner |
 | Mandate | Elected Supreme Chair |
 | Market | Start the Compute Corner (Credits = sum of buy prices of every rival settlement, start formula in data). After 20 turns it completes and you win, unless your Seat is captured or you lose Market tech access in the meantime |
-| Convergence | Complete the Keystone |
+| Convergence | Complete the Keystone, then hold its settlement for the 12 turns it takes to wake. If it's captured, the clock moves back 5 turns and runs for the new owner |
 | Shared | A Pact partner's victory is also yours if you agree at game start (option on by default) |
 | Time | At the turn limit, highest score wins |
 

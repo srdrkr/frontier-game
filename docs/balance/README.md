@@ -1,3 +1,34 @@
+# Balance findings, rivals and endings (phase 9)
+
+Rivals now invade across water, a finished Keystone can be stolen, and holding most of the first Seats wins. 500 turns, Standard map, seeds from 1000. Settings changed between runs, so read across with care.
+
+| Faction | Before (40 games) | First campaigns (36) | Stories and new knobs (36) | Dominion by Seats (36) | Final (48) |
+| --- | --- | --- | --- | --- | --- |
+| Microsoft | 3% | 39% | 14% | 19% | 25% |
+| Meta | 15% | 14% | 11% | 11% | 23% |
+| DeepMind | 20% | 14% | 19% | 8% | 17% |
+| xAI | 15% | 8% | 14% | 8% | 13% |
+| OpenAI | 33% | 22% | 28% | 31% | 10% |
+| Anthropic | 8% | 3% | 6% | 11% | 6% |
+| Hugging Face | 8% | 0% | 8% | 11% | 6% |
+
+| Ending | Before | Final |
+| --- | --- | --- |
+| Convergence | 90% | 58% |
+| Market | 0% | 29% |
+| Mandate | 10% | 10% |
+| Dominion | 0% | 2% |
+
+Games end around turn 194 (156 to 225). Settlements change hands about 40 times a game, up from about 15.
+
+What changed: a settlement's worth in the Compute Corner price went from 25 to 45 and the price scale from 1.0 to 1.25, because Market won too often once wars made factions large. Microsoft and Hugging Face got new ratings. OpenAI's Industry point became a Resolve point.
+
+Not on target yet: with 48 games the 95% range on Microsoft is about 14% to 39%, so 25% could be luck. Anthropic and Hugging Face have been low in every run, and that isn't luck. Hugging Face loses about 10 settlements a game.
+
+A hands-off human (governors, automated units, truces accepted) lived to turn 130 in 10 of 12 small-map games on the default difficulty, after a check that found one wiped out by turn 122 in every islands game. Games without a human ignore difficulty, so the tables above are unaffected.
+
+Ideas to test: Microsoft at conquer weight 1, Anthropic at expand weight 3, and Hugging Face without its Revenue penalty.
+
 # Balance findings, fun passes (phase 8)
 
 Breakthroughs, sparks and incidents changed the race, so the phase 6 numbers no longer hold. 40 games, 500 turns, Standard map, seeds from 1000:
