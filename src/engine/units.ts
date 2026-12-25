@@ -1,6 +1,6 @@
 import type { Frame, Payload, Shielding, Core, Module } from "../../spec/schema";
 import { effectsOf, ratingEffects } from "./ratings";
-import { Ctx, Design, FactionState, hasSpecial, specialParam, Settlement, Unit } from "./state";
+import { Ctx, Design, FactionState, hasSpecial, rivalEdge, specialParam, Settlement, Unit } from "./state";
 import { factionEffects, knows, settlementEffects } from "./yields";
 
 export const available = (ctx: Ctx, f: FactionState, id: string) => {
@@ -49,7 +49,7 @@ export function designRows(ctx: Ctx, d: Design): number {
 /** Industry rating multiplier on Materials costs (e.g. 0.9 for Industry +1). */
 export function industryMult(ctx: Ctx, f: FactionState): number {
   const pct = effectsOf(ratingEffects(ctx.data, f, "industry"), "buildCostPercent").reduce((s, e) => s + e.percent, 0);
-  return 1 + pct / 100;
+  return (1 + pct / 100) * (f.human ? 1 : rivalEdge(ctx)?.aiMaterialsCost ?? 1);
 }
 
 /** Discounts on one kind of build, from breakthroughs. */

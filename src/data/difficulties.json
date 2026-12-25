@@ -4,41 +4,47 @@
   "name": "Novice",
   "contentCitizens": 6,
   "aiMaterialsCost": 1.3,
-  "aiLabs": 0.7
+  "aiLabs": 0.7,
+  "aiWar": 0.3
  },
  {
   "id": "apprentice",
   "name": "Apprentice",
   "contentCitizens": 5,
   "aiMaterialsCost": 1.15,
-  "aiLabs": 0.85
+  "aiLabs": 0.85,
+  "aiWar": 0.6
  },
  {
   "id": "practitioner",
   "name": "Practitioner",
   "contentCitizens": 4,
   "aiMaterialsCost": 1.0,
-  "aiLabs": 1.0
+  "aiLabs": 1.0,
+  "aiWar": 1.0
  },
  {
   "id": "expert",
   "name": "Expert",
   "contentCitizens": 3,
   "aiMaterialsCost": 0.9,
-  "aiLabs": 1.1
+  "aiLabs": 1.1,
+  "aiWar": 1.2
  },
  {
   "id": "master",
   "name": "Master",
   "contentCitizens": 2,
   "aiMaterialsCost": 0.8,
-  "aiLabs": 1.2
+  "aiLabs": 1.2,
+  "aiWar": 1.5
  },
  {
   "id": "frontier",
   "name": "Frontier",
   "contentCitizens": 1,
   "aiMaterialsCost": 0.7,
-  "aiLabs": 1.3
+  "aiLabs": 1.3,
+  "aiWar": 2.0
  }
 ]

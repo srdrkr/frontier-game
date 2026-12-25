@@ -1,6 +1,6 @@
 import type { CharterCategory, Rating } from "../../spec/schema";
 import { canFoundAt, found, improvementOptions, moveToward, terraformTurns, workTerraform } from "./actions";
-import { berth, isAttacker as goesOut, isPort, landId, planCampaign } from "./campaign";
+import { berth, isAttacker as goesOut, isPort, landId, planCampaign, threatsTo } from "./campaign";
 import { runIntrusionAI } from "./intrusion";
 import { attackTile } from "./combat";
 import { siteScore } from "./map";
@@ -152,6 +152,9 @@ export function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnT
   const shapers = myUnits.filter((u) => u.design.payload === "pay_shapers_kit").length;
   if (shapers < Math.min(10, Math.ceil(mine.length * 0.7)) && (s.size >= 2 || shapers === 0)) return { kind: "unit", design: d.shapers };
   if (f.atWar.length && garrison < 2) return { kind: "unit", design: d.defender };
+  // A governor sees an invasion coming and mans the walls.
+  const coming = f.human ? threatsTo(ctx, f).filter((t) => t.at === s).reduce((a, t) => a + t.left, 0) : 0;
+  if (coming && garrison < Math.min(6, coming + 1)) return { kind: "unit", design: d.defender };
   // Landmarks
   const lms = ctx.data.landmarks.filter((l) => typeof l.rows === "number" && available(ctx, f, l.id) && !ctx.state.landmarkOwners[l.id] && !mine.some((x) => x.build.kind === "landmark" && x.build.id === l.id));
   const best = mine.slice().sort((a, b) => b.last.materials - a.last.materials)[0];

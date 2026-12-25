@@ -2,7 +2,7 @@ import { ratingEffects } from "./ratings";
 import { techCost, grantTech } from "./research";
 import { inReach } from "./campaign";
 import { isMilitary } from "./settlement";
-import { Ctx, Deal, FactionState, hasSpecial, log, MemoryEntry, Relation, RelState, Settlement, specialParam, Terms, dist, finalBid } from "./state";
+import { Ctx, Deal, FactionState, hasSpecial, log, MemoryEntry, Relation, RelState, Settlement, specialParam, Terms, dist, finalBid, rivalEdge } from "./state";
 import { attackValue, defenseValue } from "./units";
 
 // ---------------------------------------------------------------------------
@@ -594,7 +594,9 @@ export function aiDiplomacy(ctx: Ctx, f: FactionState) {
     // War: hostile, close, and stronger.
     if (ctx.state.turn < 35 || f.atWar.length) continue;
     if (!inReach(ctx, f, o.id) || str.ratio > 0.9) continue;
-    const odds = 0.012 * Math.max(0, conquer - 1) * (m.score <= -3 ? 2.5 : m.score <= -1 ? 1.2 : m.score < 1 ? 0.6 : 0.15);
+    const odds = 0.012 * Math.max(0, conquer - 1) * (m.score <= -3 ? 2.5 : m.score <= -1 ? 1.2 : m.score < 1 ? 0.6 : 0.15)
+      // One war at a time is a story. Three at once is just a loss.
+      * (o.human ? (rivalEdge(ctx)?.aiWar ?? 1) * (o.atWar.length ? 0.25 : 1) : 1);
     if (rng.chance(odds)) {
       if (st === "treaty" || st === "pact") giveNotice(ctx, f, o.id);
       else declareWar(ctx, f, o.id);

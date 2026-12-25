@@ -36,7 +36,9 @@ The problem: rivals almost never took a settlement across water, 9 games in 10 e
 - **The Keystone can be stolen** (`victory.ts`): a finished Keystone takes 12 turns to wake. Whoever holds its settlement when it opens wins. Taking it adds 5 turns to the clock.
 - **Dominion you can reach**: hold more than 60% of the first Seats, where each faction began, for 10 turns. That is 5 of 7. The world goes after the smallest one you took.
 - **One list of clocks** (`app/Threats.tsx`): every win that is counting down, and every force headed for you, sits at the top of the side panel.
+- **Last screens** (`app/endings.ts`): each way to win has its own closing words for winning, sharing and losing, and a list of the turns people will remember.
 - **Stories about rivals**: 19 more incidents, 43 in all. They name a rival you've met and show their leader. Eight are follow-ups to an earlier answer, 7 to 14 turns later. Some start wars or end them.
+- **Difficulty** (`difficulties.json`): it now sets what rivals pay to build, how fast they learn and how readily they go to war with you. A rival is far less likely to start a second war on you while one is on. Governors build defenders when a force is coming.
 - **Islands**: a world type with a start on each land mass, for games decided at sea.
 
 ## Adding more

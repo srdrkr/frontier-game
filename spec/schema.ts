@@ -302,7 +302,7 @@ export interface Faction {
 
 // ---------- Difficulty, victory, game ----------
 
-export interface Difficulty { id: Id; name: string; contentCitizens: number; aiMaterialsCost: number; aiLabs: number; }
+export interface Difficulty { id: Id; name: string; contentCitizens: number; aiMaterialsCost: number; aiLabs: number; /** how readily rivals go to war with a human */ aiWar: number; }
 export interface VictoryRules {
   marketTurns: number;
   /** Turns from a finished Keystone to the win, and how far it slips when somebody else takes it. */

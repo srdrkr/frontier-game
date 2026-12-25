@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { ending, moments } from "../app/endings";
 import { loadData } from "../src/data";
 import { cargo, moveToward } from "../src/engine/actions";
+import { chooseBuild, updateDesigns } from "../src/engine/ai";
 import { landId, planCampaign, threatsTo } from "../src/engine/campaign";
 import { strengths } from "../src/engine/combat";
 import { makeContact, relState, setRelation } from "../src/engine/diplomacy";
@@ -12,7 +14,7 @@ import { loadGame, saveGame } from "../src/engine/save";
 import { captureSettlement } from "../src/engine/actions";
 import { type Ctx, finalBid, firstSeats, isSea, neighbors, seatsToRule, type Tile, tileAt } from "../src/engine/state";
 import { runTurn } from "../src/engine/turn";
-import { createUnit, makeDesign } from "../src/engine/units";
+import { createUnit, industryMult, makeDesign } from "../src/engine/units";
 import { checkVictory, seatsHeld } from "../src/engine/victory";
 
 const data = loadData();
@@ -179,5 +181,46 @@ describe("stories about rivals", () => {
       if (!f.human) expect(got?.rival).not.toBe(me.id);
     }
     expect(relState(ctx, me.id, "xai")).not.toBe("none");
+  });
+});
+
+describe("the last screen", () => {
+  it("has its own words for every way to win, share or lose", () => {
+    const { ctx, me, foe } = start(12), seen = new Set<string>();
+    for (const kind of ["Convergence", "Dominion", "Market", "Mandate", "Time"]) for (const [winner, allies] of [[me.id, []], [foe.id, [me.id]], [foe.id, []]] as const) {
+      ctx.state.over = { winner, kind, allies: [...allies] };
+      const e = ending(ctx, me);
+      expect(e.text).not.toMatch(/[{}]/); expect(e.won).toBe(winner === me.id || allies.length > 0);
+      seen.add(e.text);
+    }
+    expect(seen.size).toBe(15);
+  });
+  it("remembers the turns that mattered, in order", () => {
+    const { ctx, me, foe } = start(12);
+    for (let i = 0; i < 12; i++) ctx.state.log.push({ turn: 20 + i, faction: foe.id, kind: "capture", text: `${foe.def.name} captured Town ${i} from ${me.def.name}` });
+    ctx.state.log.push({ turn: 60, faction: foe.id, kind: "keystone", text: "The Keystone stands" });
+    const m = moments(ctx, me);
+    expect(m.length).toBeLessThanOrEqual(7); expect(m.at(-1)!.text).toBe("The Keystone stands");
+    expect(m.map((x) => x.year)).toEqual(m.map((x) => x.year).sort((a, b) => a - b));
+  });
+});
+
+describe("difficulty", () => {
+  it("changes what rivals pay and learn, and leaves games without a human even", () => {
+    const at = (difficulty: string, human?: string) => { const ctx = newGame(data, { seed: 5, mapSize: "small", human, difficulty }); const f = ctx.state.factions.find((x) => x.id === "meta")!; return industryMult(ctx, f); };
+    expect(at("novice", "deepmind")).toBeGreaterThan(at("practitioner", "deepmind"));
+    expect(at("frontier", "deepmind")).toBeLessThan(at("practitioner", "deepmind"));
+    expect(at("novice", "meta")).toBe(at("frontier", "meta"));
+    expect(at("frontier")).toBe(at("novice"));
+  });
+  it("has the governor man the walls when a force is coming", () => {
+    const { ctx, me, foe } = start(12), s = ctx.state.settlements.find((x) => x.owner === me.id)!, from = ctx.state.settlements.find((x) => x.owner === foe.id)!;
+    makeContact(ctx, me, foe); setRelation(ctx, me.id, foe.id, "war");
+    const d = updateDesigns(ctx, me); s.size = 1;
+    for (let i = 0; i < 2; i++) createUnit(ctx, me.id, d.defender, s.x, s.y, null);
+    for (let i = 0; i < 12; i++) createUnit(ctx, me.id, d.shapers, s.x, s.y, null);
+    const force = [0, 1, 2, 3, 4, 5].map(() => createUnit(ctx, foe.id, d.attacker, from.x, from.y, null).id);
+    foe.campaign = { enemy: me.id, target: s.id, from: from.id, stage: "go", since: ctx.state.turn, force, bySea: false };
+    expect(chooseBuild(ctx, me, s, d)).toEqual({ kind: "unit", design: d.defender });
   });
 });

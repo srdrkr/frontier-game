@@ -1,4 +1,4 @@
-import type { CharterCategory, Effect, Faction, Rating } from "../../spec/schema";
+import type { CharterCategory, Difficulty, Effect, Faction, Rating } from "../../spec/schema";
 import type { GameData } from "../data";
 import { Rng } from "./rng";
 
@@ -407,6 +407,9 @@ export function finalBid(ctx: Ctx): { faction: string; settlement: number; what:
   const s = ctx.state.settlements.find((x) => x.build.kind === "landmark" && x.build.id === "lm_keystone");
   return s ? { faction: s.owner, settlement: s.id, what: "Keystone" } : null;
 }
+
+/** How this game's difficulty changes the rivals of a human player. Games without a human play on even terms. */
+export const rivalEdge = (ctx: Ctx): Difficulty | undefined => ctx.state.factions.some((f) => f.human) ? ctx.data.difficulties.find((d) => d.id === ctx.state.difficulty) : undefined;
 
 /** The first Seats still standing, one per founding faction at most. */
 export const firstSeats = (ctx: Ctx): Settlement[] => ctx.state.settlements.filter((s) => s.firstSeatOf);

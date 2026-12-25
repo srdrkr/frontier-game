@@ -41,16 +41,17 @@ interface Clock { key: string; holder: FactionState; at: { x: number; y: number 
 
 /** Every win that is counting down, whoever it belongs to. */
 function clocks(ctx: Ctx, me: FactionState): Clock[] {
+  if (ctx.state.over) return [];
   const S = ctx.state, out: Clock[] = [], by = (id: string) => S.factions.find((f) => f.id === id)!, spot = (id: number) => S.settlements.find((s) => s.id === id);
   const add = (key: string, holder: string, from: number, to: number, at: { x: number; y: number } | undefined, title: [string, string], text: (left: string, name: string) => [string, string]) => {
     if (!at) return;
     const f = by(holder), left = Math.max(0, to - S.turn), mine = f === me ? 0 : 1;
-    out.push({ key, holder: f, at, left, title: title[mine], text: text(`${left} turn${left === 1 ? "" : "s"}`, f.def.name)[mine], done: 1 - left / Math.max(1, to - from) });
+    out.push({ key, holder: f, at, left, title: title[mine], text: text(left ? `in ${left} turn${left === 1 ? "" : "s"}` : "when this turn ends", f.def.name)[mine], done: 1 - left / Math.max(1, to - from) });
   };
   const w = S.waking, r = S.reign, m = S.market;
-  if (w) { const s = spot(w.settlement); add("keystone", w.holder, w.started, w.opens, s, ["Hold the Keystone", "Take the Keystone"], (t, n) => [`It opens at ${s?.name} in ${t}. Keep that settlement and you win.`, `It opens at ${s?.name} in ${t}. ${n} wins unless someone takes that settlement.`]); }
-  if (r) { const held = firstSeats(ctx).filter((s) => s.owner === r.holder && s.firstSeatOf !== r.holder).sort((a, b) => a.size - b.size); add("reign", r.holder, r.started, r.opens, held[0] ?? firstSeats(ctx)[0], ["Hold the first Seats", "Take back a first Seat"], (t, n) => [`Keep ${seatsToRule(ctx)} of them for ${t} and you win.`, `${n} wins in ${t}. ${held.map((s) => s.name).join(", ")} are theirs by force.`]); }
-  if (m) { const s = spot(m.settlement); add("market", m.faction, m.started, m.completes, s, ["Hold your Seat", "Break the Compute Corner"], (t, n) => [`The Compute Corner closes in ${t}. Keep ${s?.name} and you win.`, `${n} wins in ${t} unless ${s?.name} falls.`]); }
+  if (w) { const s = spot(w.settlement); add("keystone", w.holder, w.started, w.opens, s, ["Hold the Keystone", "Take the Keystone"], (t, n) => [`It opens at ${s?.name} ${t}. Keep that settlement and you win.`, `It opens at ${s?.name} ${t}. ${n} wins unless someone takes that settlement.`]); }
+  if (r) { const held = firstSeats(ctx).filter((s) => s.owner === r.holder && s.firstSeatOf !== r.holder).sort((a, b) => a.size - b.size); add("reign", r.holder, r.started, r.opens, held[0] ?? firstSeats(ctx)[0], ["Hold the first Seats", "Take back a first Seat"], (t, n) => [`You win ${t} if you still hold ${seatsToRule(ctx)} of them.`, `${n} wins ${t}. ${held.map((s) => s.name).join(", ")} are theirs by force.`]); }
+  if (m) { const s = spot(m.settlement); add("market", m.faction, m.started, m.completes, s, ["Hold your Seat", "Break the Compute Corner"], (t, n) => [`The Compute Corner closes ${t}. Keep ${s?.name} and you win.`, `${n} wins ${t} unless ${s?.name} falls.`]); }
   return out.sort((a, b) => a.left - b.left);
 }
 

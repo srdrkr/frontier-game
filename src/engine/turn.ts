@@ -11,7 +11,7 @@ import { answerIncident, rollIncident } from "./incidents";
 import { checkSparks } from "./sparks";
 import { addLabs, spreadTech } from "./research";
 import { processSettlement } from "./settlement";
-import { Ctx, dist, FactionState, finalBid, hasSpecial, log, specialParam } from "./state";
+import { Ctx, dist, FactionState, finalBid, hasSpecial, log, rivalEdge, specialParam } from "./state";
 
 function updateContacts(ctx: Ctx) {
   const { map, factions, settlements, units } = ctx.state;
@@ -60,7 +60,7 @@ function factionEconomy(ctx: Ctx, f: FactionState) {
     }
   }
   checkSparks(ctx, f);
-  addLabs(ctx, f, labs);
+  addLabs(ctx, f, f.human ? labs : Math.round(labs * (rivalEdge(ctx)?.aiLabs ?? 1)));
   spreadTech(ctx, f);
 }
 
