@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { has3D } from "../mapShared";
+import type { LeaderParts } from "./leaders";
 import { sharedUniforms, skyMap, SUN, toyMaterial } from "./shaders";
 
 /** Draws single models for the menus: one hidden renderer shared by every portrait. */
@@ -50,5 +51,62 @@ export function portrait(canvas: HTMLCanvasElement, g: THREE.BufferGeometry, tur
   const c = canvas.getContext("2d")!;
   c.clearRect(0, 0, canvas.width, canvas.height);
   c.drawImage(studio.draw(g, canvas.width, canvas.height, turn, time, fit), 0, 0);
+  return true;
+}
+
+// ------------------------------------------------------------------ leaders
+
+/** How a leader holds themselves in one frame. Angles in radians; blink runs from 0 to 1. */
+export interface Pose { yaw: number; pitch: number; tilt: number; breath: number; look: [number, number]; blink: number }
+interface Stage { draw: (p: LeaderParts, w: number, h: number, color: string, time: number, pose: Pose, half: number, y: number) => HTMLCanvasElement }
+let stage: Stage | null | undefined;
+
+function openStage(): Stage | null {
+  if (!has3D()) return null;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  const u = sharedUniforms(64, 64), seen = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+  seen.needsUpdate = true; u.uFog.value = seen;
+  const mat = toyMaterial(u), scene = new THREE.Scene(), root = new THREE.Group(), neck = new THREE.Group();
+  mat.envMap = skyMap(renderer);
+  const add = (to: THREE.Object3D) => { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); m.castShadow = m.receiveShadow = true; to.add(m); return m; };
+  const body = add(root), head = add(neck), hair = add(neck), eyes = [add(neck), add(neck)], lids = [add(neck), add(neck)];
+  root.position.set(32, 0, 32); root.add(neck); scene.add(root);
+  // A warm key from the upper left, soft fill, and a rim in the faction's color from behind.
+  const light = (c: string, k: number, x: number, y: number, z: number) => { const l = new THREE.DirectionalLight(c, k); l.position.set(32 + x, y, 32 + z); l.target = root; scene.add(l); return l; };
+  const key = light("#ffe6cc", 2.5, -2.6, 2.6, 4.6), rim = light("#ffffff", 2.7, 3.4, 1.6, -3.2), rim2 = light("#bcd4ff", 1.5, -3.6, 1.2, -2.6);
+  void rim2;
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = 0.006; key.shadow.bias = -0.0006; key.shadow.radius = 5;
+  Object.assign(key.shadow.camera, { left: -0.75, right: 0.75, top: 0.6, bottom: -0.9, near: 3, far: 9 });
+  scene.add(new THREE.HemisphereLight("#e6e9ff", "#b98a78", 2.1));
+  const cam = new THREE.PerspectiveCamera(20, 1, 0.5, 12);
+  return {
+    draw(p, w, h, color, time, pose, half, y) {
+      renderer.setSize(w, h, false); u.uTime.value = time; rim.color.set(color).lerp(new THREE.Color("#ffffff"), 0.35);
+      body.geometry = p.body; head.geometry = p.head; hair.geometry = p.hair;
+      body.scale.setScalar(1 + pose.breath * 0.006); body.position.y = pose.breath * 0.003;
+      neck.position.set(0, -0.34 + pose.breath * 0.004, -0.05); neck.rotation.set(pose.pitch, pose.yaw, pose.tilt, "YXZ");
+      head.position.set(0, 0.3, 0.05); hair.position.copy(head.position);
+      for (const [i, s] of [-1, 1].entries()) {
+        const at = new THREE.Vector3(s * p.eyeAt[0], p.eyeAt[1] + 0.3, p.eyeAt[2] + 0.05);
+        eyes[i]!.geometry = p.eyes[i]!; eyes[i]!.position.copy(at); eyes[i]!.rotation.set(-pose.look[1], pose.look[0], 0);
+        lids[i]!.geometry = p.lid; lids[i]!.position.copy(at); lids[i]!.rotation.set(-0.75 + pose.blink * 1.45, 0, 0); lids[i]!.visible = pose.blink > 0.02;
+      }
+      const d = half / Math.tan((10 * Math.PI) / 180);
+      cam.aspect = w / h; cam.position.set(32 + d * 0.13, y + d * 0.045, 32 + d); cam.lookAt(32, y, 32); cam.updateProjectionMatrix();
+      renderer.render(scene, cam);
+      return renderer.domElement;
+    },
+  };
+}
+
+/** Paints a leader over whatever the canvas already holds. */
+export function leaderShot(c: CanvasRenderingContext2D, p: LeaderParts, color: string, time: number, pose: Pose, half: number, y: number): boolean {
+  if (stage === undefined) { try { stage = openStage(); } catch { stage = null; } }
+  const { width: w, height: h } = c.canvas;
+  if (!stage || !w || !h) return false;
+  c.drawImage(stage.draw(p, w, h, color, time, pose, half, y), 0, 0);
   return true;
 }

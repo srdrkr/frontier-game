@@ -14,9 +14,9 @@ export interface Part {
   /** What it is made of. Left out, the color decides. */
   surface?: Surface;
 }
-export type Surface = "paint" | "metal" | "glass" | "matte" | "leaf" | "smooth";
+export type Surface = "paint" | "metal" | "glass" | "matte" | "leaf" | "smooth" | "skin" | "hair" | "cloth";
 /** Roughness, metalness and how strongly panel seams show. */
-const SURFACES: Record<Surface, [number, number, number]> = { paint: [0.4, 0, 1], metal: [0.32, 0.72, 0.8], glass: [0.08, 0.25, 0], matte: [0.92, 0, 0], leaf: [0.85, 0, 0], smooth: [0.34, 0, 0] };
+const SURFACES: Record<Surface, [number, number, number]> = { paint: [0.4, 0, 1], metal: [0.32, 0.72, 0.8], glass: [0.08, 0.25, 0], matte: [0.92, 0, 0], leaf: [0.85, 0, 0], smooth: [0.34, 0, 0], skin: [0.52, 0, 0], hair: [0.6, 0, 0], cloth: [0.88, 0, 0] };
 /** One slice of a sculpted body: half width, half height and squareness (2 is an ellipse, 6 nearly a box). */
 export interface Slice { z: number; w: number; h: number; x?: number; y?: number; n?: number }
 export const WARM = 1, COOL = 2, GREEN = 3, WHITE = 4, BLUE = 5, GOLD = 6;
@@ -388,6 +388,18 @@ export class Builder {
       g.computeVertexNormals();
       return fromThree(g);
     }), { shade: 0.4, surface: "matte", ...p, scale: mul(p.scale, r) });
+  }
+
+  /** Adds a mesh made elsewhere, with its own colors. */
+  mesh(r: { pos: number[]; nor: number[]; col: number[]; idx: number[] }, surface: Surface): this {
+    const base = this.glo.length, n = r.pos.length / 3, v = new THREE.Vector3(), nm = new THREE.Matrix3().getNormalMatrix(this.m), made = SURFACES[surface];
+    for (let i = 0; i < n; i++) {
+      v.fromArray(r.pos, i * 3).applyMatrix4(this.m); this.pos.push(v.x, v.y, v.z);
+      v.fromArray(r.nor, i * 3).applyMatrix3(nm).normalize(); this.nor.push(v.x, v.y, v.z);
+      this.col.push(r.col[i * 3]!, r.col[i * 3 + 1]!, r.col[i * 3 + 2]!); this.glo.push(0); this.surf.push(...made); this.win.push(0, 0, 0); this.spin.push(0, 0, 0, 0);
+    }
+    for (const i of r.idx) this.idx.push(base + i);
+    return this;
   }
 
   private segs(n: number) { return this.fine ? Math.max(6, Math.round(n * this.smooth)) : Math.max(5, Math.round(n * 0.45 * this.smooth)); }
