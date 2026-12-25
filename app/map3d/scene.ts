@@ -536,7 +536,7 @@ export class MapScene {
       const mine = s.owner === me.id;
       const idle = mine && s.build.kind === "stockpile" && !s.queue?.length && !s.autoBuild;
       const guard = garrison.get(i) ?? 0;
-      this.label(`s${s.id}`, `<span class="sz" style="background:${color}">${s.size}</span><span class="nm">${escapeHtml(s.name)}</span>${guard ? `<span class="gd">▲${guard}</span>` : ""}${s.id === ctx.state.factions.find((f) => f.id === s.owner)?.seatId ? `<span class="st">★</span>` : ""}${idle ? `<span class="idle">!</span>` : ""}`,
+      this.label(`s${s.id}`, `<span class="sz" style="background:${color}">${s.size}</span><span class="nm">${escapeHtml(s.name)}</span>${guard ? `<span class="gd">▲${guard}</span>` : ""}${s.id === ctx.state.factions.find((f) => f.id === s.owner)?.seatId ? `<span class="st">★</span>` : s.firstSeatOf ? `<span class="st old">★</span>` : ""}${idle ? `<span class="idle">!</span>` : ""}`,
         `city${mine ? " mine" : ""}`, new THREE.Vector3(s.x + 0.5, y, s.y + 0.5), true);
       this.labelViews.get(`s${s.id}`)!.el.style.setProperty("--fc", color);
     }

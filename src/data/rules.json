@@ -452,6 +452,8 @@
   "marketTurns": 20,
   "keystoneTurns": 12,
   "keystoneSlip": 5,
+  "dominionShare": 0.6,
+  "dominionTurns": 10,
   "marketPriceFormula": "sumOfBuyPrices",
   "sharedVictoryDefault": true,
   "score": {

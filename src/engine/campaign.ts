@@ -61,7 +61,7 @@ function pickTarget(ctx: Ctx, f: FactionState): Campaign | null {
     const from = mine.slice().sort((a, b) => dist(map, a.x, a.y, s.x, s.y) - dist(map, b.x, b.y, s.x, s.y))[0]!;
     const far = dist(map, from.x, from.y, s.x, s.y), bySea = landId(ctx, from.x, from.y) !== landId(ctx, s.x, s.y);
     const foe = ctx.state.factions.find((x) => x.id === s.owner);
-    const worth = s.size + (foe?.seatId === s.id ? 6 : 0) + s.landmarksHere.length * 3 + (bid?.settlement === s.id ? 30 : 0) - far * 0.8 - defendersOf(ctx, s) * 2 - (s.facilities.includes("fac_perimeter_wall") ? 2 : 0);
+    const worth = s.size + (foe?.seatId === s.id ? 4 : 0) + (s.firstSeatOf ? 6 : 0) + s.landmarksHere.length * 3 + (bid?.settlement === s.id ? 30 : 0) - far * 0.8 - defendersOf(ctx, s) * 2 - (s.facilities.includes("fac_perimeter_wall") ? 2 : 0);
     return { s, from, far, bySea, worth };
   }).filter((x) => x.far <= (bid?.settlement === x.s.id ? 60 : 36) && (!x.bySea || sail > 0)).sort((a, b) => b.worth - a.worth);
   for (const x of list.slice(0, 3)) if (route(ctx, f, x.from, x.s) !== null) return { enemy: x.s.owner, target: x.s.id, from: x.from.id, stage: "gather", since: ctx.state.turn, force: [], bySea: x.bySea };

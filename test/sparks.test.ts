@@ -56,7 +56,7 @@ describe("incidents", () => {
     expect(humanFaction(back)!.incident).toEqual(me.incident);
   });
   it("every answer works and none comes twice", () => {
-    for (const i of data.incidents) for (const pick of [0, 1] as const) {
+    for (const i of data.incidents.filter((x) => !x.rival)) for (const pick of [0, 1] as const) {
       const { ctx, me } = start(8), s = ctx.state.settlements.find((x) => x.owner === me.id)!;
       me.incident = { id: i.id, at: s.id };
       expect(incidentOf(ctx, me)?.town.id).toBe(s.id);

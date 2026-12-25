@@ -308,6 +308,9 @@ export interface VictoryRules {
   /** Turns from a finished Keystone to the win, and how far it slips when somebody else takes it. */
   keystoneTurns: number;
   keystoneSlip: number;
+  /** Hold more than this share of the first Seats, for this many turns, to win by Dominion. */
+  dominionShare: number;
+  dominionTurns: number;
   marketPriceFormula: Id;
   sharedVictoryDefault: boolean;
   score: { perCitizen: number; perInspired: number; perTech: number; perLandmark: number; victoryBonus: number; /** points per settlement per positive Accord level */ perAccordSettlement?: number };

@@ -96,6 +96,8 @@ export interface Settlement {
   stress: number;
   unrestTurns: number;
   founded: number;
+  /** Set on a first Seat: the faction that founded it. It stays set when the settlement changes hands. */
+  firstSeatOf?: string;
   /** Human build queue: next items after the current build. */
   queue?: BuildItem[];
   /** Human settlements: let the AI pick builds when the queue is empty. */
@@ -341,6 +343,8 @@ export interface GameState {
   keystoneAt?: number;
   /** The Keystone is built and waking up. Whoever holds the settlement when it opens wins. */
   waking?: { settlement: number; holder: string; started: number; opens: number };
+  /** Someone holds enough first Seats to win. The world has until `opens` to take one back. */
+  reign?: { holder: string; started: number; opens: number };
   warming: number;
   /** Overrides rules.game.turnLimit for this game. */
   turnLimit?: number;
@@ -392,11 +396,22 @@ export const workRadius = (map: GameMap, x: number, y: number): Tile[] => {
 export function finalBid(ctx: Ctx): { faction: string; settlement: number; what: string } | null {
   const w = ctx.state.waking;
   if (w) return { faction: w.holder, settlement: w.settlement, what: "Keystone" };
+  const r = ctx.state.reign;
+  if (r) {
+    // The world goes for the seat that is easiest to take back.
+    const taken = firstSeats(ctx).filter((s) => s.owner === r.holder && s.firstSeatOf !== r.holder).sort((a, b) => a.size - b.size || a.id - b.id)[0];
+    if (taken) return { faction: r.holder, settlement: taken.id, what: "Dominion" };
+  }
   const m = ctx.state.market;
   if (m) return { faction: m.faction, settlement: m.settlement, what: "Compute Corner" };
   const s = ctx.state.settlements.find((x) => x.build.kind === "landmark" && x.build.id === "lm_keystone");
   return s ? { faction: s.owner, settlement: s.id, what: "Keystone" } : null;
 }
+
+/** The first Seats still standing, one per founding faction at most. */
+export const firstSeats = (ctx: Ctx): Settlement[] => ctx.state.settlements.filter((s) => s.firstSeatOf);
+/** How many first Seats win by Dominion: well over half of those that still stand. */
+export const seatsToRule = (ctx: Ctx): number => Math.max(3, Math.floor(firstSeats(ctx).length * ctx.data.rules.victory.dominionShare) + 1);
 
 /** Counts something a faction did. Everything logged under its name counts by kind. */
 export function deed(ctx: Ctx, faction: string, kind: string) {

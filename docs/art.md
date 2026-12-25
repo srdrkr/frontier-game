@@ -72,6 +72,7 @@ To restyle a faction's settlements, edit its kit in `cities.ts`. To add an impro
 
 ## Notes
 
+- Land units at sea ride a raft (`raftModel` in `app/map3d/units.ts`) that the scene puts under them.
 - The world wraps: the scene is drawn once per visible copy, so there is no seam.
 - The map steps its own quality down (resolution, then plain models and no contact shade, then bloom, then shadows) if frames stay slow.
 - `window.__map` exposes the scene. Set `paused = true` and call `frame(dt)` to draw single frames in tests.

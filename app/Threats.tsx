@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Ctx, FactionState } from "../src/engine/state";
+import { type Ctx, type FactionState, firstSeats, seatsToRule } from "../src/engine/state";
 import { threatsTo } from "../src/engine/campaign";
 import { Face } from "./Leader";
 
@@ -37,20 +37,36 @@ export function Alarms({ ctx, list, go }: { ctx: Ctx; list: Alarm[]; go: (a: Ala
   );
 }
 
-/** The side panel's standing list: forces on the way, and the Keystone's clock. */
+interface Clock { key: string; holder: FactionState; at: { x: number; y: number }; title: string; text: string; left: number; done: number }
+
+/** Every win that is counting down, whoever it belongs to. */
+function clocks(ctx: Ctx, me: FactionState): Clock[] {
+  const S = ctx.state, out: Clock[] = [], by = (id: string) => S.factions.find((f) => f.id === id)!, spot = (id: number) => S.settlements.find((s) => s.id === id);
+  const add = (key: string, holder: string, from: number, to: number, at: { x: number; y: number } | undefined, title: [string, string], text: (left: string, name: string) => [string, string]) => {
+    if (!at) return;
+    const f = by(holder), left = Math.max(0, to - S.turn), mine = f === me ? 0 : 1;
+    out.push({ key, holder: f, at, left, title: title[mine], text: text(`${left} turn${left === 1 ? "" : "s"}`, f.def.name)[mine], done: 1 - left / Math.max(1, to - from) });
+  };
+  const w = S.waking, r = S.reign, m = S.market;
+  if (w) { const s = spot(w.settlement); add("keystone", w.holder, w.started, w.opens, s, ["Hold the Keystone", "Take the Keystone"], (t, n) => [`It opens at ${s?.name} in ${t}. Keep that settlement and you win.`, `It opens at ${s?.name} in ${t}. ${n} wins unless someone takes that settlement.`]); }
+  if (r) { const held = firstSeats(ctx).filter((s) => s.owner === r.holder && s.firstSeatOf !== r.holder).sort((a, b) => a.size - b.size); add("reign", r.holder, r.started, r.opens, held[0] ?? firstSeats(ctx)[0], ["Hold the first Seats", "Take back a first Seat"], (t, n) => [`Keep ${seatsToRule(ctx)} of them for ${t} and you win.`, `${n} wins in ${t}. ${held.map((s) => s.name).join(", ")} are theirs by force.`]); }
+  if (m) { const s = spot(m.settlement); add("market", m.faction, m.started, m.completes, s, ["Hold your Seat", "Break the Compute Corner"], (t, n) => [`The Compute Corner closes in ${t}. Keep ${s?.name} and you win.`, `${n} wins in ${t} unless ${s?.name} falls.`]); }
+  return out.sort((a, b) => a.left - b.left);
+}
+
+/** The side panel's standing list: wins on a clock, and forces on the way. */
 export function Threats({ ctx, me, go }: { ctx: Ctx; me: FactionState; go: (x: number, y: number) => void }) {
-  const list = threatsTo(ctx, me), w = ctx.state.waking, s = w && ctx.state.settlements.find((x) => x.id === w.settlement), holder = w && ctx.state.factions.find((f) => f.id === w.holder);
-  if (!list.length && !s) return null;
-  const left = w ? Math.max(0, w.opens - ctx.state.turn) : 0;
+  const list = threatsTo(ctx, me), timed = clocks(ctx, me);
+  if (!list.length && !timed.length) return null;
   return (
     <div className="section threats">
-      {w && s && holder && (
-        <button className="waking" style={{ "--hue": holder.def.color } as CSSProperties} onClick={() => go(s.x, s.y)}>
-          <span className="num">{left}</span>
-          <span><b>{holder === me ? "Hold the Keystone" : "Take the Keystone"}</b><span className="legend">It opens at {s.name} in {left} turn{left === 1 ? "" : "s"}. {holder === me ? "Keep that settlement and you win." : `${holder.def.name} wins unless someone takes that settlement.`}</span></span>
-          <i style={{ width: `${(1 - left / Math.max(1, w.opens - w.started)) * 100}%` }} />
+      {timed.map((c) => (
+        <button key={c.key} className="waking" style={{ "--hue": c.holder.def.color } as CSSProperties} onClick={() => go(c.at.x, c.at.y)}>
+          <span className="num">{c.left}</span>
+          <span><b>{c.title}</b><span className="legend">{c.text}</span></span>
+          <i style={{ width: `${c.done * 100}%` }} />
         </button>
-      )}
+      ))}
       {list.map((t) => (
         <button key={t.by.id} className="coming" onClick={() => go(t.at.x, t.at.y)}>
           <Face def={t.by.def} mood="cold" size={30} />

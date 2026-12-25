@@ -49,7 +49,7 @@ function storageGet(): string | null { try { return localStorage.getItem(SAVE_KE
 function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
 
 /** Sounds for what happened over a turn, most important first. */
-const HEARD: [string, Effect][] = [["keystone", "war"], ["invasion", "alert"], ["repelled", "win"], ["capture", "combat"], ["destroyed", "combat"], ["siege", "combat"], ["mastery", "landmark"], ["landmark", "landmark"], ["pact", "treaty"], ["treaty", "treaty"], ["peace", "peace"], ["truce", "peace"], ["treachery", "alert"], ["eliminated", "lose"], ["combat", "combat"], ["starve", "alert"], ["bankrupt", "alert"], ["bloom", "alert"], ["found", "found"], ["build", "build"], ["market", "credits"]];
+const HEARD: [string, Effect][] = [["keystone", "war"], ["dominion", "war"], ["invasion", "alert"], ["repelled", "win"], ["capture", "combat"], ["destroyed", "combat"], ["siege", "combat"], ["mastery", "landmark"], ["landmark", "landmark"], ["pact", "treaty"], ["treaty", "treaty"], ["peace", "peace"], ["truce", "peace"], ["treachery", "alert"], ["eliminated", "lose"], ["combat", "combat"], ["starve", "alert"], ["bankrupt", "alert"], ["bloom", "alert"], ["found", "found"], ["build", "build"], ["market", "credits"]];
 const FIGHT = new Set(["combat", "capture", "destroyed", "siege", "war"]);
 const involves = (e: { faction?: string; text: string }, f: FactionState) => e.faction === f.id || e.text.includes(f.def.name);
 
@@ -210,11 +210,11 @@ export function App() {
       const start = c.state.log.length;
       const techsBefore = new Set(f.techs);
       runTurn(c);
-      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand", "breakthrough", "mastery", "power", "keystone", "invasion", "destroyed"]), quiet = new Set(["incident"]);
+      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand", "breakthrough", "mastery", "power", "keystone", "dominion", "invasion", "destroyed"]), quiet = new Set(["incident"]);
       const fresh = c.state.log.slice(start).filter((e) => (e.faction === f.id && !quiet.has(e.kind)) || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
       setEvents(fresh.map((e) => ({ text: e.text, kind: e.kind })).slice(-40));
-      const beaten = fresh.find((e) => e.kind === "keystone" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "mastery" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "breakthrough" && e.faction !== f.id && e.text.includes("first in the world"));
-      const own = new Set(fresh.filter((e) => e.kind === "keystone" || involves(e, f)).map((e) => e.kind));
+      const beaten = fresh.find((e) => (e.kind === "keystone" || e.kind === "dominion") && e.faction !== f.id) ?? fresh.find((e) => e.kind === "mastery" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "breakthrough" && e.faction !== f.id && e.text.includes("first in the world"));
+      const own = new Set(fresh.filter((e) => e.kind === "keystone" || e.kind === "dominion" || involves(e, f)).map((e) => e.kind));
       HEARD.filter(([k]) => own.has(k)).slice(0, 2).forEach(([, fx], i) => play(fx, 0.45 + i * 0.9));
       const news = alarmsIn(c, f, c.state.log.slice(start));
       setAlarms(news);

@@ -40,6 +40,7 @@ export function foundSettlement(ctx: Ctx, f: FactionState, x: number, y: number)
   };
   if (f.seatId === null) {
     s.facilities.push("fac_seat");
+    if (!ctx.state.settlements.some((x) => x.firstSeatOf === f.id) && f.nameIndex === 1) s.firstSeatOf = f.id;
     f.seatId = s.id;
   }
   t.settlement = s.id;

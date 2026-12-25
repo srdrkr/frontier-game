@@ -1,6 +1,6 @@
 import { totalVotes, votesOf } from "./assembly";
 import { relState, seniorOf, victoryAllies } from "./diplomacy";
-import { Ctx, FactionState, log, Settlement } from "./state";
+import { Ctx, FactionState, firstSeats, log, seatsToRule, Settlement } from "./state";
 
 /** Value of a settlement: what it costs to buy it, and the basis of the Compute Corner price. */
 export function settlementPrice(ctx: Ctx, s: Settlement): number {
@@ -80,7 +80,27 @@ function checkKeystone(ctx: Ctx) {
   if (ctx.state.turn >= w.opens) { const f = by(w.holder); ctx.state.over = { winner: f.id, kind: "Convergence", allies: victoryAllies(ctx, f).filter((x) => x !== f.id) }; }
 }
 
-/** Dominion: every faction outside the winner's Pact circle is gone or in Submission to someone inside it. */
+/** First Seats held by a faction, or by those in Submission to it. */
+export const seatsHeld = (ctx: Ctx, f: FactionState): number =>
+  firstSeats(ctx).filter((s) => { const o = ctx.state.factions.find((x) => x.id === s.owner)!; return o === f || seniorOf(ctx, o) === f.id; }).length;
+
+/** Holding most of the first Seats starts a clock. Losing one too many stops it. */
+function checkReign(ctx: Ctx) {
+  const r = ctx.state.reign, need = seatsToRule(ctx);
+  if (r) {
+    const f = ctx.state.factions.find((x) => x.id === r.holder)!;
+    if (seatsHeld(ctx, f) < need) { delete ctx.state.reign; log(ctx, "dominion", `${f.def.name} lost its grip on the first Seats. The world breathes out`, f.id); return; }
+    if (ctx.state.turn >= r.opens) ctx.state.over = { winner: f.id, kind: "Dominion", allies: victoryAllies(ctx, f).filter((x) => x !== f.id) };
+    return;
+  }
+  const f = ctx.state.factions.find((x) => x.alive && !seniorOf(ctx, x) && seatsHeld(ctx, x) >= need);
+  if (!f) return;
+  const turns = ctx.data.rules.victory.dominionTurns;
+  ctx.state.reign = { holder: f.id, started: ctx.state.turn, opens: ctx.state.turn + turns };
+  log(ctx, "dominion", `${f.def.name} holds ${seatsHeld(ctx, f)} of the ${firstSeats(ctx).length} first Seats. In ${turns} turns they rule Tessera, unless someone takes one back`, f.id);
+}
+
+/** Dominion the long way: every faction outside the winner's Pact circle is gone or in Submission to someone inside it. */
 function dominionWinner(ctx: Ctx): FactionState | null {
   const alive = ctx.state.factions.filter((f) => f.alive);
   for (const f of alive) {
@@ -98,6 +118,7 @@ export function checkVictory(ctx: Ctx, score: (f: FactionState) => number) {
   if (ctx.state.over) return;
   checkMarket(ctx);
   if (!ctx.state.over) checkKeystone(ctx);
+  if (!ctx.state.over) checkReign(ctx);
   if (ctx.state.over) return finish(ctx);
   const dom = dominionWinner(ctx);
   if (dom) { ctx.state.over = { winner: dom.id, kind: "Dominion", allies: victoryAllies(ctx, dom).filter((x) => x !== dom.id) }; return finish(ctx); }
@@ -132,8 +153,9 @@ export function victoryPaths(ctx: Ctx, f: FactionState): VictoryPath[] {
   const gone = ctx.state.factions.filter((o) => !o.alive).length;
   const dominion: VictoryPath = {
     kind: "Dominion",
-    progress: (gone + subdued) / Math.max(1, gone + outside.length),
-    status: `${gone} eliminated, ${subdued} in Submission to you or your Pact partners, ${outside.length - subdued} still independent.`,
+    progress: Math.min(1, Math.max((gone + subdued) / Math.max(1, gone + outside.length), seatsHeld(ctx, f) / seatsToRule(ctx))),
+    leader: ctx.state.reign?.holder,
+    status: `${ctx.state.reign ? `${name(ctx.state.reign.holder)} rules on turn ${ctx.state.reign.opens} unless someone takes a first Seat back. ` : ""}You hold ${seatsHeld(ctx, f)} of the ${seatsToRule(ctx)} first Seats you need. ${gone} factions eliminated, ${subdued} in Submission, ${outside.length - subdued} still independent.`,
   };
   const a = ctx.state.assembly;
   const total = totalVotes(ctx);

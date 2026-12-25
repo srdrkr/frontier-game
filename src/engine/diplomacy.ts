@@ -103,7 +103,7 @@ export function mood(ctx: Ctx, f: FactionState, other: FactionState): Mood {
   if (standing) add(`Standing: ${STANDING[other.standing]}`, standing);
   if ((f.def.aiWeights.conquer ?? 1) >= 4) add("Aggressive by nature", -1);
   const bid = finalBid(ctx);
-  if (bid?.faction === other.id && !victoryAllies(ctx, other).includes(f.id)) add(`Building the ${bid.what}`, -3);
+  if (bid?.faction === other.id && !victoryAllies(ctx, other).includes(f.id)) add(bid.what === "Dominion" ? "Holds most of the first Seats" : `Building the ${bid.what}`, -3);
   // Nobody likes a runaway leader.
   const lead = other.techs.length - Math.max(...ctx.state.factions.filter((x) => x !== other && x.alive).map((x) => x.techs.length));
   if (lead >= 5 && ctx.state.turn > 60 && !isPartner(st)) add("Too far ahead of everyone", -Math.min(2.5, lead * 0.25));
