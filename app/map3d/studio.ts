@@ -113,7 +113,7 @@ export function leaderShot(c: CanvasRenderingContext2D, p: LeaderParts, color: s
   veil ??= document.createElement("canvas"); veil.width = w; veil.height = h;
   const v = veil.getContext("2d")!, step = Math.max(2, Math.round(h / 170));
   v.drawImage(shot, 0, 0); v.globalCompositeOperation = "source-atop";
-  v.fillStyle = "rgba(70,150,255,0.10)"; v.fillRect(0, 0, w, h); v.fillStyle = "rgba(6,20,60,0.20)";
+  v.fillStyle = "rgba(70,150,255,0.10)"; v.fillRect(0, 0, w, h); v.fillStyle = "rgba(6,20,60,0.11)";
   if (h > 220) for (let i = Math.floor((time * 12) % (step * 2)) - step * 2; i < h; i += step * 2) v.fillRect(0, i, w, step);
   const band = ((time * 0.16) % 1.4) * h; const g = v.createLinearGradient(0, band - h * 0.09, 0, band + h * 0.02); g.addColorStop(0, "rgba(140,200,255,0)"); g.addColorStop(1, "rgba(160,215,255,0.28)"); v.fillStyle = g; v.fillRect(0, band - h * 0.09, w, h * 0.11);
   v.globalCompositeOperation = "source-over";

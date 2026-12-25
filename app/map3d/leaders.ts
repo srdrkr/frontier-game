@@ -37,8 +37,8 @@ const BUSTS: Record<string, Bust> = {
 export const LEADERS = Object.keys(BUSTS);
 
 /** Center and radius of an eye. */
-export const EYE: V3 = [0.0725, 0.012, 0.152];
-const R = 0.035;
+export const EYE: V3 = [0.0705, 0.012, 0.1485];
+const R = 0.0325;
 
 /** Pieces that move on their own. */
 export interface LeaderParts { body: THREE.BufferGeometry; head: THREE.BufferGeometry; hair: THREE.BufferGeometry; eyes: [THREE.BufferGeometry, THREE.BufferGeometry]; lid: THREE.BufferGeometry; eyeAt: V3; ghost: boolean; /** Which way they turn: 1 shows their right cheek. */ side: 1 | -1 }
@@ -54,7 +54,7 @@ const curve = (p: V3[], n: number): V3[] => Array.from({ length: n + 1 }, (_, i)
 /** Thick in the middle, thin at both ends. */
 const spindle = (r: number, end = 0.25) => (t: number) => r * (end + (1 - end) * Math.sin(Math.PI * Math.min(1, t * 0.94 + 0.03)));
 /** Thins toward the tip. */
-const taper = (r: number, tip = 0.12) => (t: number) => r * (tip + (1 - tip) * Math.pow(1 - t, 0.6)) * Math.min(1, 0.72 + t * 1.4);
+const taper = (r: number, tip = 0.3) => (t: number) => r * (tip + (1 - tip) * Math.pow(1 - t, 0.6)) * Math.min(1, 0.72 + t * 1.4);
 
 function head(b: Bust, mood: Mood): Clay {
   const w = b.wide ?? 1, l = b.long ?? 1, jaw = b.jaw ?? 1, age = b.age ?? 0.2, S = b.skin, blush = mix(S, "#d8503c", 0.36), deep = mix(S, "#6e2b20", 0.5);
@@ -82,17 +82,19 @@ function head(b: Bust, mood: Mood): Clay {
   c.carve([0.0125 * nw, -0.087, nz - 0.011], [0.0068, 0.0065, 0.0095], M({ k: 0.006, color: mix(deep, "#2a100c", 0.4), stain: 0.8 }));
   c.groove([0, -0.092, nz - 0.02], [0, -0.108 * l, 0.196], 0.0035, 0.0045, O({ k: 0.012 }));
   // lids: a shell over each eye, open between two slanted edges
-  const E = EYE, L = R + 0.0052, open = warm ? 0.0125 : cold ? 0.0105 : 0.0138, tilt = cold ? 0.2 : -0.05, low = warm ? -0.0125 : -0.0155;
-  const shell = (edge: number, lean: number, up: boolean) => (x0: number, y0: number, z0: number) => { const x = (x0 < 0 ? -x0 : x0) - E[0], y = y0 - E[1], z = z0 - E[2], cut = (y - edge - x * lean) * (up ? -1 : 1) * 0.96; return Math.max(Math.hypot(x, y, z) - L, cut) - 0.0014; };
+  const E = EYE, L = R + 0.005, open = warm ? 0.0108 : cold ? 0.0082 : 0.0112, tilt = cold ? 0.14 : -0.04, low = warm ? -0.0108 : -0.0126;
+  // Lids curve down to the corners, so the eye is almond shaped.
+  const arc = (edge: number, lean: number, x: number) => edge + x * lean - (edge > 0 ? 9 : -6) * x * x;
+  const shell = (edge: number, lean: number, up: boolean) => (x0: number, y0: number, z0: number) => { const x = (x0 < 0 ? -x0 : x0) - E[0], y = y0 - E[1], z = z0 - E[2], cut = (y - arc(edge, lean, x)) * (up ? -1 : 1) * 0.92; return Math.max(Math.hypot(x, y, z) - L, cut) - 0.0014; };
   c.form(shell(open, tilt, true), { color: mix(S, deep, 0.16), k: 0.009 });
   c.form(shell(low, 0.05, false), { color: mix(S, deep, 0.12), k: 0.009 });
   // the dark line where lashes meet the lid
-  const rim = (edge: number, lean: number, from: number, to: number, up: number) => Array.from({ length: 9 }, (_, i): V3 => { const x = from + ((to - from) * i) / 8, y = edge + x * lean; return [E[0] + x, E[1] + y + up, E[2] + Math.sqrt(Math.max(0, L * L - x * x - y * y))]; });
+  const rim = (edge: number, lean: number, from: number, to: number, up: number) => Array.from({ length: 9 }, (_, i): V3 => { const x = from + ((to - from) * i) / 8, y = arc(edge, lean, x); return [E[0] + x, E[1] + y + up, E[2] + Math.sqrt(Math.max(0, L * L - x * x - y * y))]; });
   const lash = b.lashes ? 1.75 : 1;
-  c.path(rim(open, tilt, -0.03, 0.031 + (b.lashes ? 0.004 : 0), b.lashes ? 0.0005 : 0.0008), (t) => (0.0011 + 0.0014 * t) * lash, M({ color: b.lashes ? "#1d100c" : mix(deep, "#24120e", 0.55), k: 0.003 }));
-  if (b.lashes) c.path(rim(open + 0.0015, tilt, 0.018, 0.041, 0.002), (t) => 0.0028 * (1 - t * 0.5), M({ color: "#1d100c", k: 0.004 }));
+  c.path(rim(open, tilt, -0.026, 0.0275 + (b.lashes ? 0.003 : 0), b.lashes ? 0.0005 : 0.0008), (t) => (0.0011 + 0.0014 * t) * lash, M({ color: b.lashes ? "#1d100c" : mix(deep, "#24120e", 0.55), k: 0.003 }));
+  if (b.lashes) c.path(rim(open + 0.0015, tilt, 0.016, 0.036, 0.0015), (t) => 0.0028 * (1 - t * 0.5), M({ color: "#1d100c", k: 0.004 }));
   // crease above the lid
-  c.score(rim(open + 0.013, tilt * 0.6, -0.022, 0.03, 0.002), spindle(0.0026), M({ color: deep, k: 0.006, stain: 0.35 }));
+  c.score(rim(open + 0.0115, tilt * 0.6, -0.02, 0.026, 0.002), spindle(0.0026), M({ color: deep, k: 0.006, stain: 0.35 }));
   // mouth: two lips and the line between them, laid on the face as it curves
   const Lp = b.lips ?? 1, lip = mix(S, b.lashes ? "#b5403d" : "#a5483d", b.lashes ? 0.62 : 0.4), my = -0.134 * l, mw = 0.0475 * (warm ? 1.14 : cold ? 0.95 : 1);
   const mouth = (up: number, wide: number, lift: number) => Array.from({ length: 13 }, (_, i) => { const t = i / 6 - 1, x = t * mw * wide, e = t * t; return c.on(x, my + smile * (e - 0.35) + up * (1 - e * 0.85) - (up > 0 ? up * 0.35 * Math.exp(-e * 90) : 0), lift); });
@@ -110,7 +112,7 @@ function head(b: Bust, mood: Mood): Clay {
   c.egg([0.177 * w, -0.012, -0.018], [0.016, 0.048, 0.03], M({ k: 0.014, rot: [0.18, -0.3, 0.12], color: mix(S, blush, 0.3) }));
   c.carve([0.195 * w, -0.004, -0.008], [0.011, 0.03, 0.017], M({ k: 0.012, rot: [0.18, -0.3, 0.12], color: deep, stain: 0.4 }));
   const thick = b.lashes ? 0.8 : 0.93 + (jaw - 1) * 0.6;
-  c.stroke([0, -0.15, -0.045], [0, b.lashes ? -0.34 : -0.42, -0.07], 0.088 * thick, (b.lashes ? 0.09 : 0.1) * thick, O({ k: 0.045 }));
+  c.stroke([0, -0.15, -0.045], [0, -0.42, -0.07], 0.088 * thick, (b.lashes ? 0.08 : 0.1) * thick, O({ k: 0.045 }));
   if (!b.lashes) c.stroke([0.08 * thick, -0.14, -0.04], [0.024, -0.36, 0.014], 0.017, 0.013, M({ k: 0.045 }));
   if (!b.lashes) c.egg([0, -0.296, 0.026], [0.015, 0.02, 0.016], O({ k: 0.03 }));
   // paint: warmth in the cheeks, shade where a beard grows, a cooler scalp under thin hair
@@ -158,8 +160,8 @@ function hair(b: Bust, face: Clay): Clay | null {
     c.path(p, taper(r), { color: tone(i), k });
   };
   /** A layer over the whole scalp, thin at the hairline. */
-  const cap = (up: number, bump: number, color = mix(b.hair, dark, 0.45)) => c.form((x, y, z) => {
-    const a = (x - C[0]) / Q[0], d = (y - C[1]) / Q[1], e = (z - C[2]) / Q[2], q = Math.hypot(a, d, e) || 1, u: V3 = [a / q, d / q, e / q], edge = rooted(u, b);
+  const cap = (up: number, bump: number, color = mix(b.hair, dark, 0.45), tuck = 0) => c.form((x, y, z) => {
+    const a = (x - C[0]) / Q[0], d = (y - C[1]) / Q[1], e = (z - C[2]) / Q[2], q = Math.hypot(a, d, e) || 1, u: V3 = [a / q, d / q, e / q], edge = rooted(u, b) - tuck;
     return (q - 1) * 0.185 - up * Math.min(1, Math.max(-1.5, edge * 7)) + bump * Math.sin(x * 230 + y * 60) * Math.sin(z * 210) * Math.sin(y * 220);
   }, { color, k: 0.008 });
   const bun = (u: V3, i: number, r: number, stand: number, turn: number) => {
@@ -184,14 +186,14 @@ function hair(b: Bust, face: Clay): Clay | null {
     case "crop": cap(0.0085, 0.0016, b.hair); roots(420).forEach((u, i) => lock(u, (q) => [rnd(i) - 0.5, -0.4, q[1] > 0.5 ? 0.9 : -0.2], 0.1, 0.0075, (t) => 0.0075 + 0.003 * Math.sin(t * 3), i, 3)); break;
     case "fade": cap(0.01, 0.0014, b.hair); roots(420).forEach((u, i) => { if (u[1] > 0.34) bun(u, i, 0.0095, 0.012 + Math.min(1, (u[1] - 0.34) * 3) * 0.014 + rnd(i) * 0.006, 5); }); break;
     case "long": {
-      cap(0.014, 0);
+      cap(0.014, 0, undefined, 0.07);
       // parted off-center, each tress falling in waves past the shoulder
       for (let i = 0; i < 190; i++) {
         const fine = i >= 76, s = i % 2 ? 1 : -1, n = fine ? 57 : 38, f = (Math.floor((fine ? i - 76 : i) / 2) + 0.5) / n, layer = fine ? 1.5 + rnd(i + 3) * 0.5 : rnd(i + 3), z = 0.84 - f * 1.72, u0 = N([0.16 + s * 0.03, Math.sqrt(Math.max(0.03, 1 - z * z)), z]), p: V3[] = [];
-        const a = 0.5 - f * 1.85, X = Math.cos(a) * 0.205 * w, Z = Math.sin(a) * 0.17 - 0.035, wave = f * 6 + (s > 0 ? 0.8 : 0) + (fine ? rnd(i) * 0.5 : 0), end = -0.4 - 0.09 * Math.cos(a) - rnd(i + 1) * 0.06;
+        const a = 0.5 - f * 1.85, X = Math.cos(a) * 0.196 * w, Z = Math.sin(a) * 0.17 - 0.035, wave = f * 6 + (s > 0 ? 0.8 : 0) + (fine ? rnd(i) * 0.5 : 0), end = -0.4 - 0.09 * Math.cos(a) - rnd(i + 1) * 0.06;
         for (let k = 0; k <= 5; k++) { const t = k / 5, g = N([u0[0] * (1 - t) + s * Math.cos(a) * t * 1.05, u0[1] * (1 - t * t) + 0.12 * t * t, u0[2] * (1 - t) + Math.sin(a) * t + 0.22 * Math.sin(t * Math.PI) * Math.max(0, 0.6 - f)]); p.push(on(g, 0.01 + 0.016 * Math.sin(t * Math.PI * 0.8) + layer * 0.008 + 0.008 * t)); }
-        for (let k = 1; k <= 8; k++) { const t = k / 8, y = 0.06 + (end - 0.06) * t, sway = Math.sin(t * 8.5 + wave) * 0.016 * Math.min(1, t * 3), o = layer * 0.012 - 0.004; p.push([s * (X + o + 0.008 + sway + Math.sin(t * Math.PI * 0.62) * 0.024), y, Z + o * 0.6 + Math.cos(t * 8 + wave) * 0.009 + t * (a > -0.5 ? 0.075 : 0.02)]); }
-        const r = fine ? 0.0068 : 0.0135; c.path(curve(p, 26), (t) => (r * Math.min(1, 0.45 + t * 3) + r * 0.6 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.8)) * (t > 0.78 ? 1 - ((t - 0.78) / 0.22) * 0.85 : 1), { color: tone(i), k: fine ? 0.0025 : 0.008 });
+        for (let k = 1; k <= 8; k++) { const t = k / 8, y = 0.06 + (end - 0.06) * t, sway = Math.sin(t * 8.5 + wave) * 0.016 * Math.min(1, t * 3), o = layer * 0.012 - 0.004; p.push([s * (X + o + 0.008 + sway + Math.sin(t * Math.PI * 0.62) * 0.018), y, Z + o * 0.6 + Math.cos(t * 8 + wave) * 0.009 + t * (a > -0.5 ? 0.075 : 0.02)]); }
+        const r = fine ? 0.0068 : 0.0135; c.path(curve(p, 26), (t) => (r * Math.min(1, 0.8 + t * 3) + r * 0.6 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.8)) * (t > 0.78 ? 1 - ((t - 0.78) / 0.22) * 0.85 : 1), { color: tone(i), k: fine ? 0.0025 : 0.008 });
       }
     }
   }
@@ -249,8 +251,8 @@ function clothes(b: Bust): Clay {
       c.path(curve([[0.068, -0.4, 0.09], c.on(0.062, -0.47), c.on(0.062, -0.6), c.on(0.064, -0.79)], 12), () => 0.0115, M(0.004, trim)); seam([[0.1, -0.47], [0.2, -0.505], [0.32, -0.52]], 0.0035, M(0.006, low, { stain: 0.5 })); break;
     case "suit": {
       const V = b.lashes ? 0.075 : 0.06;
-      c.egg([0, -0.5, -0.0], [0.11, 0.1, 0.1], T(0.05, A)); if (b.lashes) c.stroke([0, -0.33, -0.068], [0, -0.52, -0.01], 0.081, 0.1, T(0.03, b.skin)).stroke([0.02, -0.452, 0.066], [0.13, -0.425, 0.0], 0.007, 0.009, M(0.03, b.skin)); c.paint((x, y, z) => Math.max(Math.abs(x) - (y + 0.71) * V * 4.9, -z), T(0.008, U));
-      if (b.lashes) c.paint((x, y, z) => Math.max(Math.abs(x) - (y + 0.52) * 0.62, -z), T(0.008, b.skin)); break;
+      c.egg([0, -0.5, -0.0], [0.11, 0.1, 0.1], T(0.05, A)); if (b.lashes) c.stroke([0, -0.355, -0.08], [0, -0.52, -0.01], 0.06, 0.1, T(0.03, b.skin)).stroke([0.02, -0.452, 0.066], [0.13, -0.425, 0.0], 0.007, 0.009, M(0.03, b.skin)); c.paint((x, y, z) => Math.max(Math.abs(x) - (y + 0.71) * V * 4.9, -z), T(0.008, U));
+      if (b.lashes) c.paint((x, y, z) => Math.min(Math.max(Math.abs(x) - (y + 0.52) * 0.62, -z), Math.hypot(x, z + 0.05) - 0.122), T(0.008, b.skin)); break;
     }
     case "armor":
       chest(); band(0.118, -0.368, 0.026, 0.013, 0.12, 0, T(0.008, mix(A, "#ffffff", 0.1))); c.ring([0, -0.34, -0.05], 0.118, 0.0055, T(0.002, "#ff5a26"));
@@ -275,8 +277,7 @@ function lapels(b: Bust, under: Clay): Clay {
 /** An eye looking along +z: white, iris with a dark rim, pupil. */
 function eyeball(b: Builder, iris: string, lit = false) {
   const at = (x: number): P2 => [Math.sin(x) * R, Math.cos(x) * R], band = (a0: number, a1: number, n: number, color: string, glow = 0) => b.lathe(Array.from({ length: n + 1 }, (_, i): P2 => at(a0 + ((a1 - a0) * i) / n)), { rot: [Math.PI / 2, 0, 0], color, shade: 0, glow, surface: "glass" }, 28, true);
-  band(Math.PI * 0.62, 0.5, 8, "#efe7e0"); band(0.5, 0.43, 1, mix(iris, "#0c0a0c", 0.72)); band(0.43, 0.3, 2, iris, lit ? 0.75 : 0.12); band(0.3, 0.2, 1, mix(iris, "#ffd9a0", 0.28), lit ? 0.9 : 0.12); band(0.2, 0.0, 2, lit ? "#ffd9a0" : "#08070a", lit ? 0.9 : 0);
-
+  band(Math.PI * 0.62, 1, 5, "#c4aca0"); band(1, 0.75, 3, "#d8c9bf"); band(0.75, 0.535, 3, "#e0d5cc"); band(0.535, 0.455, 1, mix(iris, "#0c0a0c", 0.6)); band(0.455, 0.31, 2, iris, lit ? 0.75 : 0.12); band(0.31, 0.205, 1, mix(iris, "#ffd9a0", 0.16), lit ? 0.9 : 0.12); band(0.205, 0.0, 2, lit ? "#ffd9a0" : "#08070a", lit ? 0.9 : 0);
 }
 
 function spectacles(b: Builder, x: Bust) {
@@ -293,6 +294,8 @@ function spectacles(b: Builder, x: Bust) {
 }
 
 const kept = new Map<string, unknown>(), once = <T>(key: string, f: () => T): T => { if (!kept.has(key)) kept.set(key, f()); return kept.get(key) as T; };
+/** The front of the face gets a finer mesh than the rest of the head. The two overlap a little. */
+const FRONT: [V3, V3] = [[-0.138, -0.19, 0.085], [0.138, 0.165, 0.272]], FRONT_IN: [V3, V3] = [[-0.122, -0.174, 0.101], [0.122, 0.149, 0.4]];
 const CELL = 0.0062, HEAD: [V3, V3] = [[-0.25, -0.46, -0.29], [0.25, 0.3, 0.27]], HAIR: [V3, V3] = [[-0.32, -0.56, -0.33], [0.32, 0.38, 0.31]], BODY: [V3, V3] = [[-0.5, -0.8, -0.3], [0.5, -0.26, 0.25]];
 
 /** The parts of a leader's bust. Sculpting takes a moment, so each part is kept and only the face changes with mood. */
@@ -303,13 +306,15 @@ export function leaderParts(id: string, color: string, mood: Mood): LeaderParts 
   const face = once(`${id}|${mood}|clay`, () => head(x, mood));
   return {
     head: once(`${id}|${mood}`, () => make((b) => {
-      b.mesh(face.mesh(...HEAD, 0.0046), "skin").mesh(brows(face, x, mood).mesh([-0.16, 0.01, 0.08], [0.16, 0.12, 0.24], CELL * 0.5), "hair");
+      b.mesh(face.mesh(...HEAD, 0.0064, { hole: FRONT_IN }), "skin").mesh(face.mesh(...FRONT, 0.0034), "skin").mesh(brows(face, x, mood).mesh([-0.16, 0.01, 0.08], [0.16, 0.12, 0.24], CELL * 0.5), "hair");
+      // a catchlight on each eye
+      for (const s of [-1, 1]) b.ball(0.0042, { at: [s * EYE[0] - 0.0085, EYE[1] + 0.0062, EYE[2] + R * 0.94], color: "#ffffff", glow: 0.9 }, 10);
       if (x.extra === "cyber") cyber(b, face);
     })),
-    hair: once(`${id}|hair`, () => make((b) => { const h = hair(x, once(`${id}|calm|clay`, () => head(x, "calm"))); if (h) b.mesh(h.mesh(...HAIR, 0.0056), "hair"); if (x.glasses) spectacles(b, x); })),
+    hair: once(`${id}|hair`, () => make((b) => { const h = hair(x, once(`${id}|calm|clay`, () => head(x, "calm"))); if (h) b.mesh(h.mesh(...HAIR, 0.0049), "hair"); if (x.glasses) spectacles(b, x); })),
     body: once(`${id}|${color}|body`, () => make((b) => {
-      const c = clothes(x); b.mesh(c.mesh(...BODY, CELL), x.wear === "armor" ? "smooth" : "cloth");
-      if (x.wear === "suit") b.mesh(lapels(x, c).mesh([-0.2, -0.8, -0.2], [0.2, -0.28, 0.25], CELL), "cloth");
+      const c = clothes(x); b.mesh(c.mesh(...BODY, CELL, { crisp: true }), x.wear === "armor" ? "smooth" : "cloth");
+      if (x.wear === "suit") b.mesh(lapels(x, c).mesh([-0.2, -0.8, -0.2], [0.2, -0.28, 0.25], CELL * 0.8, { crisp: true }), "cloth");
       badge(b, x, color, c);
     })),
     eyes: [once(`${id}|eye`, () => make((b) => eyeball(b, x.eyes))), once(`${id}|eye2`, () => make((b) => eyeball(b, x.extra === "cyber" ? "#ff2e08" : x.eyes, x.extra === "cyber")))],
@@ -330,8 +335,8 @@ function badge(b: Builder, x: Bust, color: string, c: Clay) {
 /** Plates fitted to one side of the face, with a lit seam between them. */
 function cyber(b: Builder, face: Clay) {
   const plate = (inside: (x: number, y: number, z: number) => number, up: number, color: string) => {
-    const c = new Clay(); c.form((x, y, z) => { const d = face.at(x, y, z), a = Math.max(Math.abs(d - up * 0.5) - up * 0.5, 0), e = Math.max(inside(x, y, z), 0); return Math.hypot(a, e) - 0.0025; }, { color, k: 0.01 });
-    b.mesh(c.mesh([0.03, -0.22, -0.03], [0.22, 0.17, 0.2], 0.0038), "metal");
+    const c = new Clay(); c.form((x, y, z) => { const d = face.at(x, y, z), a = Math.max(Math.abs(d - up * 0.5) - up * 0.5, 0), e = Math.max(inside(x, y, z), 0); return Math.hypot(a, e) - 0.0034; }, { color, k: 0.01 });
+    b.mesh(c.mesh([0.03, -0.22, -0.03], [0.22, 0.17, 0.2], 0.0028), "metal");
   };
   const cut = (nx: number, ny: number, nz: number, d: number) => { const q = Math.hypot(nx, ny, nz); return (x: number, y: number, z: number) => (x * nx + y * ny + z * nz) / q - d; }, all = (...f: ((x: number, y: number, z: number) => number)[]) => (x: number, y: number, z: number) => Math.max(...f.map((g) => g(x, y, z)));
   // temple and cheekbone, then the hinge of the jaw

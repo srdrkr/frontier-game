@@ -78,8 +78,11 @@ export class Clay {
   /** Colors the surface wherever `f` is below zero. */
   paint(f: Dist, o: Look): this { return this.push("tint", f, [0, 0, 0], o, 9); }
 
-  /** Skins the clay. `cell` is the size of the mesh. */
-  mesh(lo: V3, hi: V3, cell: number): Sculpted {
+  /**
+   * Skins the clay. `cell` is the size of the mesh. `hole` leaves out a box, to be filled by a finer mesh.
+   * With `crisp`, triangles are cut where colors meet, so the line is clean even on a coarse mesh.
+   */
+  mesh(lo: V3, hi: V3, cell: number, { hole, crisp = false }: { hole?: [V3, V3]; crisp?: boolean } = {}): Sculpted {
     const B = 5, n = lo.map((l, i) => Math.ceil((hi[i]! - l) / cell / B) * B) as V3, [nx, ny, nz] = n;
     const sx = nx + 1, sy = ny + 1, sz = nz + 1, field = new Float32Array(sx * sy * sz).fill(1), half = (B * cell * Math.sqrt(3)) / 2;
     const lists: { list: Shape[]; i: number; j: number; k: number }[] = [], W = B * 4, wide = (W * cell * Math.sqrt(3)) / 2;
@@ -100,7 +103,7 @@ export class Clay {
     for (const { list, i, j, k } of lists) for (let c = 0; c <= B; c++) for (let b = 0; b <= B; b++) for (let a = 0; a <= B; a++) {
       field[i + a + sx * (j + b + sy * (k + c))] = distance(list, lo[0] + (i + a) * cell, lo[1] + (j + b) * cell, lo[2] + (k + c) * cell);
     }
-    const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [], at = new Map<number, number>();
+    const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [], own: Own[] = [], at = new Map<number, number>();
     const F = (i: number, j: number, k: number) => field[i + sx * (j + sy * k)]!;
     const out = { r: 0, g: 0, b: 0 }, e = cell * 0.4;
     for (const { list, i: bi, j: bj, k: bk } of lists) for (let k = bk; k < bk + B; k++) for (let j = bj; j < bj + B; j++) for (let i = bi; i < bi + B; i++) {
@@ -120,7 +123,8 @@ export class Clay {
       let shut = 0;
       for (const [h, w] of [[0.008, 26], [0.02, 9], [0.042, 4]] as const) shut += Math.max(0, h * 0.94 - distance(list, x + gx * h, y + gy * h, z + gz * h) / steep) * w;
       const lit = 1 - 0.72 * clamp(shut);
-      distance(list, x, y, z, out);
+      distance(list, x, y, z, out, crisp);
+      if (crisp) own.push({ list, lit, r: out.r, g: out.g, b: out.b });
       at.set(i + sx * (j + sy * k), pos.length / 3);
       pos.push(x, y, z); nor.push(gx, gy, gz);
       // Shade leans warm, the way light does inside skin.
@@ -128,20 +132,54 @@ export class Clay {
     }
     const quad = (a?: number, b?: number, c?: number, d?: number) => { if (a === undefined || b === undefined || c === undefined || d === undefined) return; idx.push(a, b, c, a, c, d); };
     for (const { i: bi, j: bj, k: bk } of lists) for (let k = bk; k < bk + B; k++) for (let j = bj; j < bj + B; j++) for (let i = bi; i < bi + B; i++) {
-      const a = F(i, j, k) < 0, g = (x: number, y: number, z: number) => at.get(x + sx * (y + sy * z));
+      const a = F(i, j, k) < 0, g = (x: number, y: number, z: number) => at.get(x + sx * (y + sy * z)), px = lo[0] + i * cell, py = lo[1] + j * cell, pz = lo[2] + k * cell;
+      if (hole && px > hole[0][0] && px < hole[1][0] && py > hole[0][1] && py < hole[1][1] && pz > hole[0][2] && pz < hole[1][2]) continue;
       if (j && k && a !== F(i + 1, j, k) < 0) { const q = [g(i, j - 1, k - 1), g(i, j, k - 1), g(i, j, k), g(i, j - 1, k)] as const; if (a) quad(q[0], q[1], q[2], q[3]); else quad(q[3], q[2], q[1], q[0]); }
       if (i && k && a !== F(i, j + 1, k) < 0) { const q = [g(i - 1, j, k - 1), g(i - 1, j, k), g(i, j, k), g(i, j, k - 1)] as const; if (a) quad(q[0], q[1], q[2], q[3]); else quad(q[3], q[2], q[1], q[0]); }
       if (i && j && a !== F(i, j, k + 1) < 0) { const q = [g(i - 1, j - 1, k), g(i, j - 1, k), g(i, j, k), g(i - 1, j, k)] as const; if (a) quad(q[0], q[1], q[2], q[3]); else quad(q[3], q[2], q[1], q[0]); }
     }
-    return { pos, nor, col, idx };
+    const r: Sculpted = { pos, nor, col, idx };
+    if (crisp) cutEdges(r, own);
+    return r;
   }
 }
 export interface Sculpted { pos: number[]; nor: number[]; col: number[]; idx: number[] }
 
 const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]] as const;
 
+interface Rgb { r: number; g: number; b: number }
+interface Own extends Rgb { list: Shape[]; lit: number }
+const same = (a: Rgb, b: Rgb) => Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b) < 0.004;
+/** Cuts every triangle whose corners differ in color along the line where the color changes. */
+function cutEdges(m: Sculpted, own: Own[]) {
+  const { pos, nor, col, idx } = m, out: number[] = [], cuts = new Map<number, [number, number]>(), n = own.length, probe: Rgb = { r: 0, g: 0, b: 0 };
+  const add = (a: number, b: number, t: number, c: Rgb) => {
+    for (const v of [pos, nor]) for (let k = 0; k < 3; k++) v.push(v[a * 3 + k]! + (v[b * 3 + k]! - v[a * 3 + k]!) * t);
+    const lit = own[a]!.lit + (own[b]!.lit - own[a]!.lit) * t; own.push({ ...own[a]!, ...c, list: own[a]!.list, lit }); col.push(c.r * Math.pow(lit, 0.8), c.g * lit, c.b * Math.pow(lit, 1.05));
+    return pos.length / 3 - 1;
+  };
+  /** Two points at the same place on an edge, one in each color. */
+  const cut = (a: number, b: number): [number, number] => {
+    if (a > b) { const [p, q] = cut(b, a); return [q, p]; }
+    const key = a * n + b, had = cuts.get(key); if (had) return had;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 6; i++) { const t = (lo + hi) / 2; probe.r = probe.g = probe.b = 0; distance(own[a]!.list, pos[a * 3]! + (pos[b * 3]! - pos[a * 3]!) * t, pos[a * 3 + 1]! + (pos[b * 3 + 1]! - pos[a * 3 + 1]!) * t, pos[a * 3 + 2]! + (pos[b * 3 + 2]! - pos[a * 3 + 2]!) * t, probe, true); if (same(probe, own[a]!)) lo = t; else hi = t; }
+    const t = (lo + hi) / 2, made: [number, number] = [add(a, b, t, own[a]!), add(a, b, t, own[b]!)]; cuts.set(key, made); return made;
+  };
+  for (let i = 0; i < idx.length; i += 3) {
+    const v = [idx[i]!, idx[i + 1]!, idx[i + 2]!], eq = [0, 1, 2].map((k) => same(own[v[k]!]!, own[v[(k + 1) % 3]!]!));
+    if (eq[0] && eq[1]) { out.push(...v); continue; }
+    const lone = eq[1] ? 0 : eq[2] ? 1 : eq[0] ? 2 : -1;
+    if (lone >= 0) { const a = v[lone]!, b = v[(lone + 1) % 3]!, c = v[(lone + 2) % 3]!, [ab, ba] = cut(a, b), [ac, ca] = cut(a, c); out.push(a, ab, ac, ba, b, c, ba, c, ca); continue; }
+    // three colors at once: each corner keeps its own share
+    const mid = v.map((a, k) => add(add(v[(k + 1) % 3]!, v[(k + 2) % 3]!, 0.5, own[a]!), a, 1 / 3, own[a]!));
+    for (let k = 0; k < 3; k++) { const a = v[k]!, [ab] = cut(a, v[(k + 1) % 3]!), [ac] = cut(a, v[(k + 2) % 3]!); out.push(a, ab, mid[k]!, a, mid[k]!, ac); }
+  }
+  m.idx = out;
+}
+
 /** Distance to the whole, blending each shape in turn. Also mixes the colors when asked. */
-function distance(shapes: Shape[], x: number, y: number, z: number, out?: { r: number; g: number; b: number }): number {
+function distance(shapes: Shape[], x: number, y: number, z: number, out?: Rgb, crisp = false): number {
   let d = 1;
   const x0 = x;
   for (const s of shapes) {
@@ -154,12 +192,14 @@ function distance(shapes: Shape[], x: number, y: number, z: number, out?: { r: n
       const h = d === 1 ? 1 : clamp(0.5 + (0.5 * (d - q)) / k), was = d;
       d = d === 1 ? q : d + (q - d) * h - k * h * (1 - h);
       // Colors change over a much shorter distance than shapes.
-      if (out) { const w = h === 1 && k > 0.01 ? 1 : clamp(0.5 + (was - q) / 0.011); out.r += (s.c[0] - out.r) * w; out.g += (s.c[1] - out.g) * w; out.b += (s.c[2] - out.b) * w; }
+      if (out && crisp) { if (q < was) { out.r = s.c[0]; out.g = s.c[1]; out.b = s.c[2]; } }
+      else if (out) { const w = h === 1 && k > 0.01 ? 1 : clamp(0.5 + (was - q) / 0.011); out.r += (s.c[0] - out.r) * w; out.g += (s.c[1] - out.g) * w; out.b += (s.c[2] - out.b) * w; }
     } else if (s.op === "cut") {
       const h = clamp(0.5 - (0.5 * (d + q)) / k);
       d = d + (-q - d) * h + k * h * (1 - h);
       if (out && s.a) { const w = s.a * clamp(h * 1.6); out.r += (s.c[0] - out.r) * w; out.g += (s.c[1] - out.g) * w; out.b += (s.c[2] - out.b) * w; }
-    } else if (out) { const w = s.a * clamp(0.5 - q / k); if (w > 0) { out.r += (s.c[0] - out.r) * w; out.g += (s.c[1] - out.g) * w; out.b += (s.c[2] - out.b) * w; } }
+    } else if (out && crisp && s.a === 1) { if (q < 0) { out.r = s.c[0]; out.g = s.c[1]; out.b = s.c[2]; } }
+    else if (out) { const w = s.a * clamp(0.5 - q / k); if (w > 0) { out.r += (s.c[0] - out.r) * w; out.g += (s.c[1] - out.g) * w; out.b += (s.c[2] - out.b) * w; } }
   }
   return d;
 }
