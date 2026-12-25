@@ -3,7 +3,7 @@ import { RATINGS } from "../../spec/schema";
 import type { GameData } from "../data";
 import { generateMap, pickStarts } from "./map";
 import { computeRatings } from "./ratings";
-import { clampSliders } from "./research";
+import { clampSliders, grantTech } from "./research";
 import { Rng } from "./rng";
 import { Ctx, FactionState, GameState } from "./state";
 import { createUnit, makeDesign } from "./units";
@@ -72,6 +72,7 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
     }
     if (def.startingKit?.credits) f.credits += def.startingKit.credits;
   });
+  for (const f of ctx.state.factions) if (f.def.startTech) { grantTech(ctx, f, f.def.startTech, "brought from Earth"); f.techsLearned = 0; }
   for (const f of ctx.state.factions) if (f.human) startHumanTurn(ctx, f);
   return ctx;
 }

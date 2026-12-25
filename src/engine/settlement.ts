@@ -234,7 +234,7 @@ export function evaluate(ctx: Ctx, f: FactionState, s: Settlement, local: Effect
   // research rating
   const rp = effectsOf(ratingEffects(D, f, "research"), "yieldPercent").reduce((a, e) => a + e.percent, 0);
   labs = Math.round(labs * (1 + rp / 100));
-  if (local.some((e) => e.kind === "ruleHook" && e.hook === "flatLabs")) labs += 2;
+  labs += 2 * local.filter((e) => e.kind === "ruleHook" && e.hook === "flatLabs").length;
   for (const e of all) if (e.kind === "ruleHook" && e.hook === "labsPerSettlement") labs += Number(e.params?.amount ?? 0);
   if (s.facilities.includes("fac_data_node") && fx.some((e) => e.kind === "ruleHook" && e.hook === "backbone")) labs += 3;
   if ((f.virusUntil ?? 0) > ctx.state.turn) labs = Math.floor(labs / 2);

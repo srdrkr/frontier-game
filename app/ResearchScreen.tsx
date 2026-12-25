@@ -6,8 +6,10 @@ import type { Ctx, FactionState } from "../src/engine/state";
 import { availableTechs, routeCost, routeTo, techCost } from "../src/engine/research";
 import { play } from "./sound";
 import { setBlind, setResearch } from "../src/engine/player";
+import { facts } from "../src/engine/sparks";
 import { describeOption, unlockInfo } from "./describe";
 import { Face, LeaderPortrait } from "./Leader";
+import { Bulb } from "./Leads";
 import { Emblem } from "./Model";
 import { PathSign, PowerSign } from "./signs";
 import { passage } from "./text";
@@ -44,9 +46,13 @@ function layout(data: GameData): { spots: Map<string, Spot>; w: number; h: numbe
 
 const KIND_DOT: Record<string, string> = { Facility: "#d6a35c", Landmark: "#ffd34d", Orbital: "#7db4ff", Terraform: "#6fe07c", Charter: "#f0c04c", Specialist: "#ff7fa3" };
 
-/** Turns to get through a route at the current pace. */
+/** Labs grow about this much a turn over a normal game, so long routes finish sooner than today's Labs suggest. */
+const GROWTH = 0.03;
+/** Turns to get through a route. One tech is exact; longer routes are an estimate that counts on growth. */
 export function routeTurns(ctx: Ctx, me: FactionState, route: string[], labs: number): number | null {
-  return labs > 0 && route.length ? Math.max(1, Math.ceil((routeCost(ctx, me, route) - me.labsBox) / labs)) : null;
+  if (labs <= 0 || !route.length) return null;
+  const left = Math.max(0, routeCost(ctx, me, route) - me.labsBox) / labs;
+  return Math.max(1, Math.ceil(route.length === 1 && left < 15 ? left : Math.log(1 + GROWTH * left) / Math.log(1 + GROWTH)));
 }
 const turnsText = (n: number | null) => (n === null ? "no Labs" : `${n} turn${n === 1 ? "" : "s"}`);
 
@@ -114,6 +120,7 @@ export function ResearchScreen({ ctx, me, labsPerTurn, bump, close }: Props) {
                   {k && <i className="fill" style={{ width: `${Math.min(100, (me.labsBox / cost) * 100)}%` }} />}
                   {b && <span className="nsign"><PathSign id={b.path.id} size={17} /></span>}
                   <span className="nname">{t.name}{b && <em>{b.step.name}</em>}</span>
+                  {!known && me.sparks?.includes(t.id) && <Bulb size={14} on />}
                   {!b && <span className="dots">{[...new Set(t.unlocks.map((u) => unlockInfo(d, u).kind))].slice(0, 4).map((kind) => <i key={kind} style={{ background: KIND_DOT[kind] ?? "#ff8f6b" }} />)}</span>}
                 </button>
               );
@@ -136,7 +143,7 @@ function PathCard({ ctx, me, p, labsPerTurn, aimed, on }: { ctx: Ctx; me: Factio
       <span className="aimtext">
         <span className="aimname"><PathSign id={p.id} size={15} />{p.name}</span>
         <span className="pips">{p.steps.map((s) => <i key={s.tech} className={me.techs.includes(s.tech) ? "on" : ""} title={s.name} />)}</span>
-        {next ? <><b>{next.name}</b><span className="legend">{route.length} tech{route.length === 1 ? "" : "s"}, {turnsText(routeTurns(ctx, me, route, labsPerTurn))}</span>
+        {next ? <><b>{next.name}</b><span className="legend">{route.length} tech{route.length === 1 ? "" : "s"}, {route.length > 1 ? "~" : ""}{turnsText(routeTurns(ctx, me, route, labsPerTurn))}</span>
           <span className="legend">{who ? <>{me.contacts.includes(who.id) ? who.def.name.split(" ")[0] : "Someone"} got there first</> : <span className="prize">★ Nobody has it yet</span>}</span></>
           : <><b>{p.mastery.name}</b><span className="legend">Path complete</span></>}
       </span>
@@ -148,12 +155,16 @@ function PathCard({ ctx, me, p, labsPerTurn, aimed, on }: { ctx: Ctx; me: Factio
 function Detail({ ctx, me, id, labsPerTurn, go }: { ctx: Ctx; me: FactionState; id: string; labsPerTurn: number; go: (id: string) => void }) {
   const d = ctx.data, t = d.techById.get(id)!, b = d.breakthroughOf.get(id), known = me.techs.includes(id), route = routeTo(ctx, me, id), said = passage(ctx, id);
   const holders = ctx.state.factions.filter((f) => f !== me && f.alive && me.contacts.includes(f.id) && f.techs.includes(id));
+  const spark = d.sparks[id], lit = !!me.sparks?.includes(id);
   const first = ctx.state.pioneers?.[id], prize = d.breakthroughs.pioneer, leads = d.techs.filter((x) => x.prereqs.includes(id));
   return (
     <aside className="detail" style={{ "--hue": b?.path.color ?? BANDS[bandOf(t)]![2] } as CSSProperties}>
       <div className="legend">{b ? <><PathSign id={b.path.id} size={13} /> {b.path.name}, step {b.index + 1} of 4</> : `Tier ${t.tier}`}</div>
       <div className="dname">{t.name}</div>
-      <div className="num dstat">{known ? <span className="good">Known</span> : <><b>{turnsText(routeTurns(ctx, me, route, labsPerTurn))}</b> <span className="dim">{route.length > 1 ? `through ${route.length} techs, ` : ""}{routeCost(ctx, me, route)} Labs</span></>}</div>
+      <div className="num dstat">{known ? <span className="good">Known</span> : <><b>{route.length > 1 ? "About " : ""}{turnsText(routeTurns(ctx, me, route, labsPerTurn))}</b> <span className="dim">{route.length > 1 ? `through ${route.length} techs, ` : ""}{routeCost(ctx, me, route)} Labs</span></>}</div>
+      {spark && !known && (
+        <div className={`sparkbox ${lit ? "on" : ""}`}><Bulb size={17} on={lit} /><span>{lit ? <><b>Spark: {Math.round(d.rules.research.sparkDiscount * 100)}% cheaper</b><i>{spark.line}</i></> : <><b>{spark.do}</b>to make this {Math.round(d.rules.research.sparkDiscount * 100)}% cheaper ({Math.min(spark.need.n, facts(ctx, me)(spark.need))}/{spark.need.n})</>}</span></div>
+      )}
       {b && (
         <div className="btk">
           <div className="bname">{b.step.name}</div>

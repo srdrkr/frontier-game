@@ -8,6 +8,10 @@
    {
     "hook": "seat",
     "kind": "ruleHook"
+   },
+   {
+    "hook": "flatLabs",
+    "kind": "ruleHook"
    }
   ]
  },

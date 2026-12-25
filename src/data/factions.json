@@ -2,6 +2,7 @@
  "core": [
   {
    "id": "anthropic",
+   "startTech": "i_ethics",
    "name": "Anthropic Compact",
    "leaders": [
     {
@@ -24,8 +25,7 @@
    "ratings": {
     "coordination": 2,
     "security": 1,
-    "industry": -1,
-    "growth": -1
+    "industry": -1
    },
    "specials": [
     {
@@ -68,6 +68,7 @@
   },
   {
    "id": "openai",
+   "startTech": "m_markets",
    "name": "OpenAI Ascendancy",
    "leaders": [
     {
@@ -80,8 +81,7 @@
    "color": "#10A37F",
    "sigil": "sigil_openai",
    "ratings": {
-    "research": 2,
-    "growth": 1,
+    "research": 1,
     "industry": 1,
     "security": -1,
     "coordination": -1
@@ -93,7 +93,7 @@
     {
      "hook": "firstToMarket",
      "params": {
-      "credits": 25
+      "credits": 15
      }
     }
    ],
@@ -123,6 +123,7 @@
   },
   {
    "id": "deepmind",
+   "startTech": "r_sensing",
    "name": "DeepMind Institute",
    "leaders": [
     {
@@ -137,8 +138,7 @@
    "ratings": {
     "research": 2,
     "security": 1,
-    "resolve": -1,
-    "growth": -1
+    "resolve": -1
    },
    "specials": [
     {
@@ -177,6 +177,7 @@
   },
   {
    "id": "meta",
+   "startTech": "f_mobility",
    "name": "Meta Open Weave",
    "leaders": [
     {
@@ -196,7 +197,7 @@
    "color": "#0866FF",
    "sigil": "sigil_meta",
    "ratings": {
-    "growth": 2,
+    "growth": 1,
     "order": 1,
     "research": 1,
     "security": -2
@@ -205,7 +206,7 @@
     {
      "hook": "openWeights",
      "params": {
-      "minKnownBy": 2
+      "minKnownBy": 3
      }
     },
     {
@@ -241,6 +242,7 @@
   },
   {
    "id": "microsoft",
+   "startTech": "m_fabrication",
    "name": "Microsoft Concord",
    "leaders": [
     {
@@ -262,7 +264,7 @@
    "ratings": {
     "revenue": 2,
     "coordination": 1,
-    "research": -2
+    "research": -1
    },
    "specials": [
     {
@@ -304,6 +306,7 @@
   },
   {
    "id": "huggingface",
+   "startTech": "i_ecology",
    "name": "Hugging Face Commons",
    "leaders": [
     {
@@ -319,7 +322,6 @@
     "accord": 2,
     "research": 1,
     "growth": 1,
-    "resolve": -1,
     "revenue": -1
    },
    "specials": [
@@ -359,6 +361,7 @@
   },
   {
    "id": "xai",
+   "startTech": "f_drills",
    "name": "xAI Front",
    "leaders": [
     {
@@ -372,6 +375,7 @@
    "sigil": "sigil_xai",
    "ratings": {
     "industry": 2,
+    "growth": 1,
     "research": 1,
     "coordination": -1
    },
@@ -417,6 +421,7 @@
  "expansion": [
   {
    "id": "mistral",
+   "startTech": "r_navigation",
    "name": "Mistral Accord",
    "leaders": [
     {
@@ -461,6 +466,7 @@
   },
   {
    "id": "deepseek",
+   "startTech": "m_fabrication",
    "name": "DeepSeek",
    "leaders": [
     {
@@ -508,6 +514,7 @@
   },
   {
    "id": "nvidia",
+   "startTech": "m_fabrication",
    "name": "NVIDIA Foundry",
    "leaders": [
     {
@@ -551,6 +558,7 @@
   },
   {
    "id": "ssi",
+   "startTech": "i_ethics",
    "name": "Safe Superintelligence",
    "leaders": [
     {

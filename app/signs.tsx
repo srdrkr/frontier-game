@@ -1,3 +1,5 @@
+import type { BreakthroughOption } from "../spec/schema";
+
 /** Small line signs for the six research paths and for every power. */
 const PATHS: Record<string, string> = {
   listeners: "M12 2l3.4 6v11L12 22l-3.4-3V8zM8.6 8h6.8M4 9c-1.6 3-1.6 6 0 9M20 9c1.6 3 1.6 6 0 9",
@@ -30,3 +32,13 @@ function Sign({ d, size }: { d: string; size: number }) {
 }
 export const PathSign = ({ id, size = 18 }: { id: string; size?: number }) => <Sign d={PATHS[id] ?? ""} size={size} />;
 export const PowerSign = ({ id, size = 22 }: { id: string; size?: number }) => <Sign d={POWERS[id] ?? "M12 3l9 9-9 9-9-9z"} size={size} />;
+
+/** A sign for what an option mostly does, so the two on offer look different. */
+export function OptionSign({ of, size = 34 }: { of: BreakthroughOption; size?: number }) {
+  if (of.power) return <PowerSign id={of.power.id} size={size} />;
+  const e = of.effects[0], y = e && ("yield" in e ? e.yield : "target" in e ? e.target : ""), hook = e?.kind === "ruleHook" ? e.hook : "";
+  const id = !e ? "" : y === "nutrients" || e.kind === "growthPercent" || e.kind === "populationBoom" ? "harvest" : y === "materials" || y === "power" ? "overclock" : y === "labs" || hook === "labsPerSettlement" || hook === "seeAll" || hook === "revealMap" ? "oracle" : y === "credits" ? "allNighter"
+    : e.kind === "freeTechs" ? "borrowNotes" : e.kind === "buildCostPercent" ? "printAll" : e.kind === "movementBonus" ? "blitz" : e.kind === "combatPercent" ? (e.when === "attacking" ? "skyfall" : "militia") : e.kind === "signalCombatPercent" ? "swarmSong"
+    : e.kind === "terraformSpeedPercent" ? "wakePlanet" : e.kind === "restlessDelta" || e.kind === "inspiredDelta" ? "allNighter" : e.kind === "stressTolerance" || hook === "remnantPeace" ? "borrowedArmy" : hook === "orbitalGift" ? "supplyDrop" : "raiseDome";
+  return <PowerSign id={id} size={size} />;
+}

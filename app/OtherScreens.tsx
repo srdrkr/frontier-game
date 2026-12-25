@@ -95,7 +95,7 @@ function FactionCard({ data, f }: { data: GameData; f: Faction }) {
     <div className="card" style={{ marginTop: 10, borderLeft: `3px solid ${f.color}` }}>
       <b>{f.name}</b> <span className="dim">led by {f.leaders.map((l) => `${l.name}, ${l.title}`).join("; ")}</span>
       <div className="num" style={{ marginTop: 4 }}>
-        {Object.entries(f.ratings).map(([k, v]) => <span key={k} className={(v ?? 0) > 0 ? "good" : "bad"} style={{ marginRight: 10, whiteSpace: "nowrap" }}>{cap(k)} {(v ?? 0) > 0 ? "+" : ""}{v}</span>)}
+        {Object.entries(f.ratings).filter(([, v]) => v).map(([k, v]) => <span key={k} className={(v ?? 0) > 0 ? "good" : "bad"} style={{ marginRight: 10, whiteSpace: "nowrap" }}>{cap(k)} {(v ?? 0) > 0 ? "+" : ""}{v}</span>)}
       </div>
       <div style={{ marginTop: 4 }}>{f.specials.map((s) => <div key={s.hook}><b>{specialName(s.hook)}:</b> <span className="dim">{specialText(s.hook)}</span></div>)}</div>
       <div>Favors {charter(f.favored)}. Hates {charter(f.hated)}.</div>

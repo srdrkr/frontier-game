@@ -7,9 +7,11 @@ import { aiTurn } from "./ai";
 import { level, refreshRatings } from "./ratings";
 import { aiPowers, expireBoosts } from "./powers";
 import { remnantTurn } from "./remnant";
+import { answerIncident, rollIncident } from "./incidents";
+import { checkSparks } from "./sparks";
 import { addLabs, spreadTech } from "./research";
 import { processSettlement } from "./settlement";
-import { Ctx, dist, FactionState, hasSpecial, log, specialParam } from "./state";
+import { Ctx, dist, FactionState, finalBid, hasSpecial, log, specialParam } from "./state";
 
 function updateContacts(ctx: Ctx) {
   const { map, factions, settlements, units } = ctx.state;
@@ -57,6 +59,7 @@ function factionEconomy(ctx: Ctx, f: FactionState) {
       labs += got; f.credits -= pay; p.credits += pay;
     }
   }
+  checkSparks(ctx, f);
   addLabs(ctx, f, labs);
   spreadTech(ctx, f);
 }
@@ -98,11 +101,18 @@ export function runTurn(ctx: Ctx) {
       if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
       aiDiplomacy(ctx, f);
       aiPowers(ctx, f);
+      if (f.incident) answerIncident(ctx, f, ctx.state.rng.chance(0.5) ? 0 : 1);
       aiTurn(ctx, f);
       aiAssembly(ctx, f);
     }
     factionEconomy(ctx, f);
+    rollIncident(ctx, f);
     if (ctx.state.over) return announceIfOver(ctx);
+  }
+  const bid = finalBid(ctx);
+  if (bid?.what === "Keystone" && ctx.state.keystoneAt !== bid.settlement) {
+    ctx.state.keystoneAt = bid.settlement;
+    log(ctx, "keystone", `${ctx.state.factions.find((f) => f.id === bid.faction)!.def.name} has begun the Keystone at ${ctx.state.settlements.find((s) => s.id === bid.settlement)!.name}. If it's finished, they win`, bid.faction);
   }
   remnantTurn(ctx);
   updateContacts(ctx);

@@ -8,10 +8,11 @@ export function techCost(ctx: Ctx, f: FactionState, techId: string): number {
   const R = ctx.data.rules.research;
   const n = f.techsLearned + 1;
   const k = ctx.data.rules.mapSizes.find((m) => m.width === ctx.state.map.width)?.techCostK ?? 1;
-  let cost = k * (R.costLinear * n + R.costQuadratic * n * n);
+  let cost = k * (R.costLinear * n + R.costQuadratic * n * n + R.costCubic * n * n * n);
   const knownBy = f.contacts.filter((c) => ctx.state.factions.find((x) => x.id === c)?.techs.includes(techId)).length;
   cost *= 1 - Math.min(R.contactDiscountMax, knownBy * R.contactDiscountPerFaction);
   for (const e of factionEffects(ctx, f)) if (e.kind === "ruleHook" && e.hook === "techCostPercent") cost *= 1 + Number(e.params?.percent ?? 0) / 100;
+  if (f.sparks?.includes(techId)) cost *= 1 - R.sparkDiscount;
   return Math.max(1, Math.round(cost));
 }
 

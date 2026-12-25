@@ -8,7 +8,7 @@ import { describeOption, unlockInfo } from "./describe";
 import { LeaderPortrait } from "./Leader";
 import { Emblem, UnitPortrait } from "./Model";
 import { routeTurns } from "./ResearchScreen";
-import { PathSign, PowerSign } from "./signs";
+import { OptionSign, PathSign } from "./signs";
 import { play } from "./sound";
 import { passage } from "./text";
 
@@ -55,7 +55,7 @@ export function Reveal({ ctx, me, techs, labsPerTurn, bump, close, tree }: Props
               <div className="picks2">
                 {b.step.options.map((o, i) => (
                   <button key={o.name} disabled={!open && pick !== i} className={`pick ${pick === i ? "won" : ""} ${pick !== null && pick !== i ? "lost" : ""}`} onClick={() => open && choose(i as 0 | 1)}>
-                    <span className="picksign">{o.power ? <PowerSign id={o.power.id} size={34} /> : <PathSign id={p.id} size={34} />}</span>
+                    <span className="picksign"><OptionSign of={o} /></span>
                     <b>{o.name}</b>
                     <span className="tag">{o.power ? `New ability, every ${o.power.recharge} turns` : "Always on"}</span>
                     <span>{describeOption(d, o)}</span>

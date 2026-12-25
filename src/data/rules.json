@@ -152,10 +152,12 @@
  },
  "research": {
   "costLinear": 8,
-  "costQuadratic": 0.5,
-  "contactDiscountPerFaction": 0.1,
-  "contactDiscountMax": 0.4,
-  "blindBonus": 0.1
+  "costQuadratic": 0.6,
+  "costCubic": 0.01,
+  "contactDiscountPerFaction": 0.12,
+  "contactDiscountMax": 0.5,
+  "blindBonus": 0.1,
+  "sparkDiscount": 0.4
  },
  "unitCost": {
   "moduleCostStep": 0.25,

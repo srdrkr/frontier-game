@@ -175,6 +175,16 @@ export interface FactionState {
   recharge?: Record<string, number>;
   /** Short-lived effects from powers. */
   boosts?: { name: string; effects: Effect[]; until: number }[];
+  /** Techs made cheaper by something the faction did. */
+  sparks?: string[];
+  /** An incident waiting for an answer, and the settlement it happens in. */
+  incident?: { id: string; at: number };
+  /** Incidents this faction has had. */
+  incidents?: string[];
+  /** Turn of the next incident. */
+  nextIncident?: number;
+  /** How often each kind of thing has happened to or been done by the faction. */
+  deeds?: Record<string, number>;
   /** Goes up whenever breakthroughs or boosts change, so cached values refresh. */
   fxVersion?: number;
   /** Credits gained last turn, before upkeep (for tribute). */
@@ -300,6 +310,8 @@ export interface GameState {
   offers: Offer[];
   assembly: Assembly;
   market: MarketBid | null;
+  /** The settlement whose Keystone has been announced to the world. */
+  keystoneAt?: number;
   warming: number;
   /** Overrides rules.game.turnLimit for this game. */
   turnLimit?: number;
@@ -347,8 +359,23 @@ export const workRadius = (map: GameMap, x: number, y: number): Tile[] => {
   return out;
 };
 
+/** Someone is about to win: a Compute Corner bid, or a Keystone going up. Everyone who won't share the win has a reason to stop it. */
+export function finalBid(ctx: Ctx): { faction: string; settlement: number; what: string } | null {
+  const m = ctx.state.market;
+  if (m) return { faction: m.faction, settlement: m.settlement, what: "Compute Corner" };
+  const s = ctx.state.settlements.find((x) => x.build.kind === "landmark" && x.build.id === "lm_keystone");
+  return s ? { faction: s.owner, settlement: s.id, what: "Keystone" } : null;
+}
+
+/** Counts something a faction did. Everything logged under its name counts by kind. */
+export function deed(ctx: Ctx, faction: string, kind: string) {
+  const f = ctx.state.factions.find((x) => x.id === faction);
+  if (f) (f.deeds ??= {})[kind] = (f.deeds[kind] ?? 0) + 1;
+}
+
 export function log(ctx: Ctx, kind: string, text: string, faction?: string) {
   ctx.state.log.push({ turn: ctx.state.turn, faction, kind, text });
+  if (faction) deed(ctx, faction, kind);
 }
 
 export function faction(ctx: Ctx, id: string): FactionState {

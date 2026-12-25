@@ -109,7 +109,8 @@ export function remnantTurn(ctx: Ctx) {
       if (occupied) { attackTile(ctx, u, t.x, t.y); break; }
       if (t.settlement !== null) {
         // undefended settlement: the swarm besieges it
-        const s = settlements.find((x) => x.id === t.settlement)!;
+        const s = settlements.find((x) => x.id === t.settlement);
+        if (!s) break; // its owner is at peace with the Remnant
         if (s.size > 1) s.size -= 1;
         s.stress = Math.max(0, s.stress - 25);
         ctx.state.units = ctx.state.units.filter((v) => v !== u);

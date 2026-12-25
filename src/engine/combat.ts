@@ -1,5 +1,5 @@
 import { effectsOf, level, ratingEffects } from "./ratings";
-import { Ctx, dist, FactionState, hasSpecial, isSea, log, neighbors, specialParam, Tile, tileAt, Unit } from "./state";
+import { Ctx, deed, dist, FactionState, hasSpecial, isSea, log, neighbors, specialParam, Tile, tileAt, Unit } from "./state";
 import { domainOf } from "./movement";
 import { parts } from "./units";
 import { factionEffects, settlementEffects } from "./yields";
@@ -165,7 +165,7 @@ export function attackTile(ctx: Ctx, att: Unit, x: number, y: number): boolean {
   if (shells) for (const u of defenders) u.health = Math.max(1, Math.round(u.health - u.maxHealth * shells / 100));
   const def = bestDefender(ctx, att, defenders);
   if (!def) return false;
-  const res = resolveCombat(ctx, att, def);
+  const wildFoe = def.owner === "remnant", res = resolveCombat(ctx, att, def);
   const name = (u: Unit) => (u.owner === "remnant" ? "the Remnant" : ctx.state.factions.find((f) => f.id === u.owner)?.def.name ?? u.owner);
   if (res.attackerWon) {
     let coOpted = false;
@@ -191,9 +191,11 @@ export function attackTile(ctx: Ctx, att: Unit, x: number, y: number): boolean {
     const dead = new Set<Unit>(coOpted ? [] : [def]);
     if (!fortified && !coOpted) for (const u of defenders) dead.add(u);
     ctx.state.units = ctx.state.units.filter((u) => !dead.has(u));
+    if (wildFoe && att.owner !== "remnant") deed(ctx, att.owner, "wild");
     log(ctx, "combat", `${name(att)} beat ${name(def)}${coOpted ? " and won it over" : ""}${dead.size > 1 ? ` (${dead.size} units lost)` : ""}`, att.owner === "remnant" ? undefined : att.owner);
   } else {
     ctx.state.units = ctx.state.units.filter((u) => u !== att);
+    if (att.owner === "remnant" && def.owner !== "remnant") deed(ctx, def.owner, "wild");
     log(ctx, "combat", `${name(def)} held against ${name(att)}`, def.owner === "remnant" ? undefined : def.owner);
   }
   if (att.owner !== "remnant" && parts(ctx, att.design).frame.traits.includes("oneUse")) ctx.state.units = ctx.state.units.filter((u) => u !== att);

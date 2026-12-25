@@ -1,9 +1,11 @@
 import type {
   Tech, CharterChoice, Frame, Payload, Shielding, Core, Module, Facility, Orbital, Landmark,
-  Breakthrough, BreakthroughData, ResearchPath, Improvement, Specialist, Difficulty, Faction, RatingTable,
+  Breakthrough, BreakthroughData, Incident, ResearchPath, Spark, Improvement, Specialist, Difficulty, Faction, RatingTable,
 } from "../../spec/schema";
 import techsJson from "./techs.json";
 import breakthroughsJson from "./breakthroughs.json";
+import sparksJson from "./sparks.json";
+import incidentsJson from "./incidents.json";
 import charterJson from "./charter.json";
 import unitsJson from "./units.json";
 import facilitiesJson from "./facilities.json";
@@ -23,6 +25,9 @@ export interface GameData {
   breakthroughs: BreakthroughData;
   /** tech id -> the breakthrough it brings, and the path it belongs to */
   breakthroughOf: Map<string, { step: Breakthrough; path: ResearchPath; index: number }>;
+  /** tech id -> the deed that makes it cheaper */
+  sparks: Record<string, Spark>;
+  incidents: Incident[];
   charter: CharterChoice[];
   frames: Frame[];
   payloads: Payload[];
@@ -56,6 +61,8 @@ export function loadData(): GameData {
     techs,
     breakthroughs,
     breakthroughOf: new Map(breakthroughs.paths.flatMap((path) => path.steps.map((step, index) => [step.tech, { step, path, index }] as const))),
+    sparks: clone(sparksJson),
+    incidents: clone(incidentsJson),
     charter: clone(charterJson),
     frames: units.frames,
     payloads: units.payloads,

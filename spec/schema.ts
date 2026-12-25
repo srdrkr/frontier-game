@@ -134,6 +134,26 @@ export interface BreakthroughOption { name: string; effects: Effect[]; power?: P
 export interface Breakthrough { tech: Id; name: string; line: string; options: [BreakthroughOption, BreakthroughOption]; }
 /** Four breakthroughs in a row. Completing all four earns the mastery as well. */
 export interface ResearchPath { id: Id; name: string; color: string; aim: string; steps: Breakthrough[]; mastery: BreakthroughOption; }
+/** What an incident gives or costs. Credits and Materials grow with the faction; `labs` is a share of the current tech. */
+export type IncidentGain =
+  | { k: "credits" | "labs" | "materials" | "citizens" | "wild" | "mood" | "reveal"; n: number }
+  | { k: "unit"; role: "scout" | "defender" | "attacker" | "swarm"; n: number }
+  | { k: "boost"; name: string; turns: number; effects: Effect[] }
+  | { k: "keep"; name: string; effects: Effect[] }
+  | { k: "spark" | "ready" };
+/** `p` is the percent chance of the first outcome when there are two. */
+export interface IncidentOutcome { then: string; get: IncidentGain[]; p?: number }
+/** A small story with two ways out. {town} is filled in with one of the faction's settlements. */
+export interface Incident { id: Id; title: string; text: string; show: "city" | "swarm" | "scout" | "troops"; turn: number; need?: SparkNeed; options: { name: string; outcomes: IncidentOutcome[] }[] }
+
+/** Something to do in the world that makes a tech cheaper. `of` names the deeds, facilities, improvements or frames that count. */
+export interface SparkNeed {
+  kind: "deed" | "fac" | "imp" | "frame" | "improvements" | "lattice" | "coast" | "settlements" | "size" | "population" | "contacts" | "treaties" | "pacts" | "wars" | "troops"
+    | "credits" | "labs" | "materials" | "inspired" | "landmarks" | "orbitals" | "breakthroughs" | "masteries";
+  n: number;
+  of?: Id[];
+}
+export interface Spark { do: string; need: SparkNeed; line: string; }
 export interface BreakthroughData { pioneer: { creditsPerTier: number; labsShare: number }; paths: ResearchPath[]; }
 
 export interface ResearchRules {
@@ -270,6 +290,8 @@ export interface Faction {
   favored: Id;                        // charter choice id
   hated: Id;
   aiWeights: Record<AiGoal, number>;
+  /** What this lab already knows on landing. */
+  startTech?: Id;
   startingKit?: { add?: Record<Id, number>; credits?: number };
   settlementNames: string[];
   voice: Id;                          // key into the text bank

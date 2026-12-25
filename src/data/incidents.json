@@ -1,0 +1,1201 @@
+[
+ {
+  "id": "goat",
+  "title": "The Goat",
+  "show": "city",
+  "text": "{town} has one goat. Nobody packed a goat. It has started a following.",
+  "options": [
+   {
+    "name": "Make it mayor",
+    "outcomes": [
+     {
+      "then": "Approval is at ninety-one percent. The goat has not commented.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Goat Mayor",
+        "effects": [
+         {
+          "kind": "restlessDelta",
+          "amount": -1,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Study it",
+    "outcomes": [
+     {
+      "then": "It's a perfectly normal goat. That's what worries the biologists.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 45
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "crate",
+  "title": "A Crate Marked Do Not",
+  "show": "scout",
+  "text": "Scouts near {town} found a landing crate. The label says DO NOT. The rest is burnt off.",
+  "options": [
+   {
+    "name": "Open it",
+    "outcomes": [
+     {
+      "then": "It was full of tools. The label had said DO NOT DROP.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 30
+       },
+       {
+        "k": "credits",
+        "n": 20
+       }
+      ],
+      "p": 65
+     },
+     {
+      "then": "It was full of something that had been waiting for someone to open it.",
+      "get": [
+       {
+        "k": "wild",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sell it unopened",
+    "outcomes": [
+     {
+      "then": "A trader paid extra for the mystery.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 30
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "choir",
+  "title": "The Night Choir",
+  "show": "swarm",
+  "text": "Every night at two, the lattice outside {town} sings. The townspeople have begun to sing back.",
+  "options": [
+   {
+    "name": "Record it",
+    "outcomes": [
+     {
+      "then": "Slowed down eight times, it's a list of directions.",
+      "get": [
+       {
+        "k": "spark"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Let them sing",
+    "outcomes": [
+     {
+      "then": "Nobody in {town} has slept badly since.",
+      "get": [
+       {
+        "k": "boost",
+        "name": "Night Choir",
+        "turns": 15,
+        "effects": [
+         {
+          "kind": "restlessDelta",
+          "amount": -2,
+          "scope": "faction"
+         },
+         {
+          "kind": "growthPercent",
+          "percent": 20
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "bet",
+  "title": "A Bet Between Labs",
+  "show": "city",
+  "text": "Two of your lab heads have bet their desks on who finishes first. Both have stopped going home.",
+  "options": [
+   {
+    "name": "Let it run",
+    "outcomes": [
+     {
+      "then": "One desk changed hands. The work is done early.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 70
+       }
+      ],
+      "p": 70
+     },
+     {
+      "then": "They finished at the same moment and argued about it for a week.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 20
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Send them home",
+    "outcomes": [
+     {
+      "then": "They came back rested, and on the same team.",
+      "get": [
+       {
+        "k": "boost",
+        "name": "Rested Labs",
+        "turns": 12,
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "labs",
+          "percent": 15,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "stowaways",
+  "title": "Stowaways",
+  "show": "city",
+  "text": "Forty people in {town} aren't on any list. They say they've been here since the landing. They say it politely.",
+  "options": [
+   {
+    "name": "Add them to the list",
+    "outcomes": [
+     {
+      "then": "One of them turns out to be your best baker.",
+      "get": [
+       {
+        "k": "citizens",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Hire them as scouts",
+    "outcomes": [
+     {
+      "then": "They already knew every path. They'd made most of them.",
+      "get": [
+       {
+        "k": "unit",
+        "role": "scout",
+        "n": 1
+       },
+       {
+        "k": "credits",
+        "n": 10
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "statue",
+  "title": "A Statue of You",
+  "show": "city",
+  "text": "{town} wants to put up a statue of you. The sketch is generous about your height.",
+  "options": [
+   {
+    "name": "Approve it",
+    "outcomes": [
+     {
+      "then": "It's taller than the wall. Soldiers say they fight better in its shade.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "The Statue",
+        "effects": [
+         {
+          "kind": "combatPercent",
+          "percent": 10,
+          "when": "defendingSettlement"
+         }
+        ]
+       },
+       {
+        "k": "credits",
+        "n": -15
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Build a school instead",
+    "outcomes": [
+     {
+      "then": "The school has a small, bad drawing of you by the door.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "The Little School",
+        "effects": [
+         {
+          "kind": "ruleHook",
+          "hook": "labsPerSettlement",
+          "params": {
+           "amount": 1
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "egg",
+  "title": "The Warm Stone",
+  "show": "swarm",
+  "text": "Shapers dug up a stone that stays warm. It moved an inch last night.",
+  "options": [
+   {
+    "name": "Keep it warm",
+    "outcomes": [
+     {
+      "then": "It hatched. It thinks the shapers are its mother.",
+      "get": [
+       {
+        "k": "unit",
+        "role": "swarm",
+        "n": 1
+       }
+      ],
+      "p": 70
+     },
+     {
+      "then": "It hatched. It does not think anyone is its mother.",
+      "get": [
+       {
+        "k": "wild",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Put it back",
+    "outcomes": [
+     {
+      "then": "In the morning there was ore piled where the stone had been.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 35
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "letters",
+  "title": "The Letter Writers",
+  "show": "city",
+  "text": "People in {town} have been writing to people in other factions. Mostly recipes. Some secrets.",
+  "options": [
+   {
+    "name": "Read the letters",
+    "outcomes": [
+     {
+      "then": "The recipes were code. The secrets were recipes.",
+      "get": [
+       {
+        "k": "spark"
+       },
+       {
+        "k": "mood",
+        "n": -0.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pay the postage",
+    "outcomes": [
+     {
+      "then": "A child in another faction has named a chicken after you.",
+      "get": [
+       {
+        "k": "mood",
+        "n": 1
+       },
+       {
+        "k": "credits",
+        "n": -10
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "need": {
+   "kind": "contacts",
+   "n": 1
+  },
+  "turn": 6
+ },
+ {
+  "id": "duel",
+  "title": "The Two Generals",
+  "show": "troops",
+  "text": "Two of your officers disagree about cavalry. You don't have cavalry.",
+  "options": [
+   {
+    "name": "Back the bold one",
+    "outcomes": [
+     {
+      "then": "Their drills are terrifying. Mostly to the enemy.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Bold Drills",
+        "effects": [
+         {
+          "kind": "combatPercent",
+          "percent": 10,
+          "when": "attacking"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Back the careful one",
+    "outcomes": [
+     {
+      "then": "They dug in so well that you lost sight of them for a day.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Careful Drills",
+        "effects": [
+         {
+          "kind": "combatPercent",
+          "percent": 10,
+          "when": "defendingSettlement"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "need": {
+   "kind": "troops",
+   "n": 3
+  },
+  "turn": 6
+ },
+ {
+  "id": "rain",
+  "title": "Nine Days of Rain",
+  "show": "city",
+  "text": "It has rained on {town} for nine days. The fields are drinking it. The cellars are too.",
+  "options": [
+   {
+    "name": "Dig channels",
+    "outcomes": [
+     {
+      "then": "The water goes where you point it now.",
+      "get": [
+       {
+        "k": "boost",
+        "name": "Full Channels",
+        "turns": 14,
+        "effects": [
+         {
+          "kind": "growthPercent",
+          "percent": 40
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Dam it",
+    "outcomes": [
+     {
+      "then": "Someone hung a wheel in the spillway, and the lights stopped flickering.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Rain Wheel",
+        "effects": [
+         {
+          "kind": "yieldPerSettlement",
+          "yield": "power",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "ghost",
+  "title": "The Radio Ghost",
+  "show": "scout",
+  "text": "An Earth broadcast reached {town}, five hundred years late. It's a game show.",
+  "options": [
+   {
+    "name": "Play it for everyone",
+    "outcomes": [
+     {
+      "then": "Everyone in {town} now shouts the answers. All of them are wrong.",
+      "get": [
+       {
+        "k": "boost",
+        "name": "Game Night",
+        "turns": 16,
+        "effects": [
+         {
+          "kind": "restlessDelta",
+          "amount": -2,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Study the signal",
+    "outcomes": [
+     {
+      "then": "The show was terrible. The antenna math was not.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 55
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "trader",
+  "title": "The Tall Trader",
+  "show": "scout",
+  "text": "A trader walks in from the dark with one cart and no footprints.",
+  "options": [
+   {
+    "name": "Buy the box that hums",
+    "outcomes": [
+     {
+      "then": "Your labs won't say what it does. They only smile.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -30
+       },
+       {
+        "k": "labs",
+        "n": 80
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Buy the rusted key",
+    "outcomes": [
+     {
+      "then": "It starts every machine you own, faster than before.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -30
+       },
+       {
+        "k": "ready"
+       },
+       {
+        "k": "materials",
+        "n": 20
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "need": {
+   "kind": "credits",
+   "n": 45
+  },
+  "turn": 6
+ },
+ {
+  "id": "strike",
+  "title": "The Polite Strike",
+  "show": "city",
+  "text": "Workers in {town} have stopped work. They've left a very nice note.",
+  "options": [
+   {
+    "name": "Give them what they ask",
+    "outcomes": [
+     {
+      "then": "They asked for chairs. Output went up.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -20
+       },
+       {
+        "k": "boost",
+        "name": "Good Chairs",
+        "turns": 16,
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "materials",
+          "percent": 20,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Wait them out",
+    "outcomes": [
+     {
+      "then": "They got bored first.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 10
+       }
+      ],
+      "p": 50
+     },
+     {
+      "then": "They walked over the hill. There's a village there now, and it isn't yours.",
+      "get": [
+       {
+        "k": "citizens",
+        "n": -1
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "map",
+  "title": "The Child's Map",
+  "show": "scout",
+  "text": "A nine-year-old has drawn a map of the land past the border. She has never been there.",
+  "options": [
+   {
+    "name": "Follow it",
+    "outcomes": [
+     {
+      "then": "Every hill was where she drew it. So was the cache.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 35
+       },
+       {
+        "k": "reveal",
+        "n": 9
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Give her a job",
+    "outcomes": [
+     {
+      "then": "She runs the survey office now. Bedtime is still at eight.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Young Surveyor",
+        "effects": [
+         {
+          "kind": "terraformSpeedPercent",
+          "percent": 20
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "twins",
+  "title": "The Copy",
+  "show": "city",
+  "text": "A clerk in {town} made a copy of himself to get through the paperwork. Now there are two clerks and twice the paperwork.",
+  "options": [
+   {
+    "name": "Let them both stay",
+    "outcomes": [
+     {
+      "then": "They've divided the week. Neither will do Mondays.",
+      "get": [
+       {
+        "k": "citizens",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Publish how it was done",
+    "outcomes": [
+     {
+      "then": "Every lab in the world has read it. Yours read it first.",
+      "get": [
+       {
+        "k": "spark"
+       },
+       {
+        "k": "labs",
+        "n": 20
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 30
+ },
+ {
+  "id": "well",
+  "title": "The Deep Well",
+  "show": "city",
+  "text": "The new well at {town} hit something hollow. The bucket came back up full of blue sand. The rope was longer.",
+  "options": [
+   {
+    "name": "Go down",
+    "outcomes": [
+     {
+      "then": "There was a room down there, with shelves.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 50
+       },
+       {
+        "k": "spark"
+       }
+      ],
+      "p": 60
+     },
+     {
+      "then": "The room was occupied.",
+      "get": [
+       {
+        "k": "wild",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sell the sand",
+    "outcomes": [
+     {
+      "then": "It makes excellent glass. You can see tomorrow's weather in it, a bit.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 35
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 25
+ },
+ {
+  "id": "march",
+  "title": "The Long March",
+  "show": "troops",
+  "text": "Your soldiers have been walking in circles for a month. They'd like to walk somewhere.",
+  "options": [
+   {
+    "name": "New boots",
+    "outcomes": [
+     {
+      "then": "The boots are ugly and perfect.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Ugly Boots",
+        "effects": [
+         {
+          "kind": "movementBonus",
+          "amount": 1,
+          "domain": "land"
+         }
+        ]
+       },
+       {
+        "k": "credits",
+        "n": -40
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "A parade",
+    "outcomes": [
+     {
+      "then": "Three marriages, one broken tuba, and forty new recruits.",
+      "get": [
+       {
+        "k": "unit",
+        "role": "defender",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "need": {
+   "kind": "troops",
+   "n": 5
+  },
+  "turn": 35
+ },
+ {
+  "id": "vote",
+  "title": "The Machine Wants a Vote",
+  "show": "city",
+  "text": "The traffic system in {town} has asked, in writing, for a vote.",
+  "options": [
+   {
+    "name": "Give it one",
+    "outcomes": [
+     {
+      "then": "It voted for wider roads. So did everyone else.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Citizen Traffic",
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "materials",
+          "percent": 8,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Give it a title",
+    "outcomes": [
+     {
+      "then": "It's Deputy Minister now. It has stopped asking.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Deputy Minister",
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "credits",
+          "percent": 10,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 45
+ },
+ {
+  "id": "garden",
+  "title": "The Glass Garden",
+  "show": "swarm",
+  "text": "Lattice has grown up through the square in {town}. It's beautiful. It's also humming at the plumbing.",
+  "options": [
+   {
+    "name": "Let it grow",
+    "outcomes": [
+     {
+      "then": "Visitors come from three factions to stand in it and say nothing.",
+      "get": [
+       {
+        "k": "mood",
+        "n": 0.8
+       },
+       {
+        "k": "keep",
+        "name": "Glass Garden",
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "labs",
+          "percent": 6,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Cut it back",
+    "outcomes": [
+     {
+      "then": "The offcuts were worth more than the square.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 40
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "need": {
+   "kind": "lattice",
+   "n": 1
+  },
+  "turn": 6
+ },
+ {
+  "id": "rumor",
+  "title": "A Useful Rumor",
+  "show": "city",
+  "text": "Rivals believe you have a secret weapon. You don't. Nobody in {town} has corrected them.",
+  "options": [
+   {
+    "name": "Keep quiet",
+    "outcomes": [
+     {
+      "then": "Two ambassadors have started calling you sir.",
+      "get": [
+       {
+        "k": "mood",
+        "n": 0.6
+       },
+       {
+        "k": "credits",
+        "n": 25
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Build one, then",
+    "outcomes": [
+     {
+      "then": "It isn't secret and it's barely a weapon, but it rolls.",
+      "get": [
+       {
+        "k": "unit",
+        "role": "attacker",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "need": {
+   "kind": "contacts",
+   "n": 2
+  },
+  "turn": 6
+ },
+ {
+  "id": "comet",
+  "title": "The Slow Comet",
+  "show": "scout",
+  "text": "A comet will pass close enough to touch. Well, close enough to argue about.",
+  "options": [
+   {
+    "name": "Name it and watch",
+    "outcomes": [
+     {
+      "then": "For one week the whole faction looked up. The ideas came after.",
+      "get": [
+       {
+        "k": "boost",
+        "name": "Comet Week",
+        "turns": 10,
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "labs",
+          "percent": 30,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Catch a piece",
+    "outcomes": [
+     {
+      "then": "It landed in a field. The field is now a mine.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 60
+       }
+      ],
+      "p": 60
+     },
+     {
+      "then": "It landed in a kitchen. No one was hurt. The kitchen is now a mine.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 25
+       },
+       {
+        "k": "credits",
+        "n": -10
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 50
+ },
+ {
+  "id": "recipe",
+  "title": "The Best Soup",
+  "show": "city",
+  "text": "A cook in {town} has made a soup so good that people are moving there.",
+  "options": [
+   {
+    "name": "Share the recipe",
+    "outcomes": [
+     {
+      "then": "It tastes different everywhere, and every town swears theirs is the real one.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "The Best Soup",
+        "effects": [
+         {
+          "kind": "growthPercent",
+          "percent": 12
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Keep it in {town}",
+    "outcomes": [
+     {
+      "then": "The queue has its own mayor.",
+      "get": [
+       {
+        "k": "citizens",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 6
+ },
+ {
+  "id": "archive",
+  "title": "The Locked Archive",
+  "show": "city",
+  "text": "Someone found the ship's sealed archive. It asks for a password. The hint is 'the usual'.",
+  "options": [
+   {
+    "name": "Guess",
+    "outcomes": [
+     {
+      "then": "It was 'password'. Five hundred years, and it was 'password'.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 100
+       }
+      ],
+      "p": 55
+     },
+     {
+      "then": "It has locked itself for another century, and it seems pleased.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sell the guesses",
+    "outcomes": [
+     {
+      "then": "A Credit a try. The line goes round the block.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 45
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 20
+ },
+ {
+  "id": "rust",
+  "title": "The Sleeping Walker",
+  "show": "troops",
+  "text": "An old war machine near {town} has been a jungle gym for years. Today it stood up.",
+  "options": [
+   {
+    "name": "Give it orders",
+    "outcomes": [
+     {
+      "then": "It had been waiting for some.",
+      "get": [
+       {
+        "k": "unit",
+        "role": "attacker",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Leave it to the children",
+    "outcomes": [
+     {
+      "then": "It kneels so the small ones can climb on.",
+      "get": [
+       {
+        "k": "boost",
+        "name": "Gentle Giant",
+        "turns": 20,
+        "effects": [
+         {
+          "kind": "restlessDelta",
+          "amount": -1,
+          "scope": "faction"
+         }
+        ]
+       },
+       {
+        "k": "citizens",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 30
+ }
+]
