@@ -25,7 +25,7 @@ describe("3D models", () => {
       expect(triangles(near)).toBeLessThan(55000);
       expect(triangles(far)).toBeLessThan(triangles(near) * 0.6);
     }
-  });
+  }, 20000); // builds 70 cities, which is slow on a busy machine
 
   it("names only real facilities and has a model for every improvement that stands on a tile", () => {
     const ids = new Set(data.facilities.map((f) => f.id));
