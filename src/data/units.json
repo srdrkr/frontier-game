@@ -380,8 +380,9 @@
    },
    "effects": [
     {
-     "hook": "cloaked",
-     "kind": "ruleHook"
+     "percent": 35,
+     "when": "attacking",
+     "kind": "combatPercent"
     }
    ]
   },
@@ -417,9 +418,6 @@
    "effects": [
     {
      "hook": "airDrop",
-     "params": {
-      "range": 8
-     },
      "kind": "ruleHook"
     }
    ]
@@ -501,10 +499,6 @@
      "percent": 100,
      "when": "vsAir",
      "kind": "combatPercent"
-    },
-    {
-     "hook": "airSuperiority",
-     "kind": "ruleHook"
     }
    ]
   },
@@ -566,7 +560,7 @@
     {
      "hook": "repairStack",
      "params": {
-      "percent": 10
+      "percent": 25
      },
      "kind": "ruleHook"
     }
@@ -587,7 +581,10 @@
    },
    "effects": [
     {
-     "hook": "fullHealInSettlement",
+     "hook": "fieldMedic",
+     "params": {
+      "percent": 30
+     },
      "kind": "ruleHook"
     }
    ]
@@ -695,7 +692,7 @@
     {
      "hook": "artillery",
      "params": {
-      "range": 2
+      "percent": 25
      },
      "kind": "ruleHook"
     }
@@ -714,8 +711,16 @@
    },
    "effects": [
     {
-     "hook": "carrier",
+     "hook": "sightRange",
+     "params": {
+      "range": 2
+     },
      "kind": "ruleHook"
+    },
+    {
+     "percent": 25,
+     "when": "attacking",
+     "kind": "combatPercent"
     }
    ]
   },
@@ -732,8 +737,9 @@
    },
    "effects": [
     {
-     "hook": "deepSea",
-     "kind": "ruleHook"
+     "percent": 50,
+     "when": "defending",
+     "kind": "combatPercent"
     }
    ]
   },
@@ -753,6 +759,9 @@
    "effects": [
     {
      "hook": "nonLethal",
+     "params": {
+      "percent": 25
+     },
      "kind": "ruleHook"
     }
    ]
@@ -777,11 +786,14 @@
      "kind": "movementBonus"
     },
     {
-     "hook": "selfDamage",
-     "params": {
-      "percent": 10
-     },
-     "kind": "ruleHook"
+     "domain": "sea",
+     "amount": 1,
+     "kind": "movementBonus"
+    },
+    {
+     "domain": "air",
+     "amount": 1,
+     "kind": "movementBonus"
     }
    ]
   },
@@ -799,8 +811,14 @@
    },
    "effects": [
     {
-     "hook": "freeLoad",
-     "kind": "ruleHook"
+     "domain": "sea",
+     "amount": 2,
+     "kind": "movementBonus"
+    },
+    {
+     "domain": "air",
+     "amount": 2,
+     "kind": "movementBonus"
     }
    ]
   }

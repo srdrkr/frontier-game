@@ -12,7 +12,7 @@ import { sliderCap } from "../src/engine/research";
 import { attackValue, defenseValue, parts, unitMoves } from "../src/engine/units";
 import { tileYield } from "../src/engine/yields";
 import {
-  canFoundHere, disband, holdUnit, humanFaction, idleUnits, orderFound, orderMove, setAuto, setSliders, terraform, terraformOptions,
+  canFoundHere, disband, holdUnit, humanFaction, idleUnits, orderFound, orderMove, refreshPreviews, setAuto, setSliders, updateFog, terraform, terraformOptions,
 } from "../src/engine/player";
 import { MapView } from "./MapView";
 import { has3D, MAX_ZOOM, MIN_ZOOM, panScreen, unitLetter, YIELD_COLORS, type Camera, type YieldMode } from "./mapShared";
@@ -20,21 +20,36 @@ import { SettlementScreen } from "./SettlementScreen";
 import { ResearchScreen } from "./ResearchScreen";
 import { CharterScreen } from "./CharterScreen";
 import { EndScreen, LogScreen, NewGameScreen, type NewGameChoice } from "./OtherScreens";
-import { DiplomacyScreen } from "./DiplomacyScreen";
+import { CallScreen, DiplomacyScreen } from "./DiplomacyScreen";
 import { AssemblyScreen, VictoryScreen } from "./AssemblyScreen";
 import { WorkshopScreen } from "./WorkshopScreen";
 import { intrusionOptions, intrusionTargets, isIntrusionTeam, performIntrusion } from "../src/engine/intrusion";
-import { IMPROVEMENT_TEXT, itemName, terrainName, unlockInfo, year, yieldsText } from "./describe";
-import { passage } from "./text";
+import { checkSparks } from "../src/engine/sparks";
+import { powersOf, usePower } from "../src/engine/powers";
+import { IMPROVEMENT_TEXT, itemName, terrainName, year, yieldsText } from "./describe";
 import { UnitPortrait } from "./Model";
+import { Face } from "./Leader";
+import { IncidentCard } from "./IncidentCard";
+import { Bulb, Leads } from "./Leads";
+import { PowerBar } from "./PowerBar";
+import { Reveal } from "./Reveal";
+import { PathSign } from "./signs";
+import { mood, relState } from "../src/engine/diplomacy";
+import { callSign, play, setScore, type Effect } from "./sound";
+import { SoundControl } from "./SoundControl";
 import { Icon, Screen, SCREENS, type ScreenId } from "./ui";
 
 const SAVE_KEY = "frontier-intelligence-save";
 
-type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions" } | { kind: "assembly" } | { kind: "workshop" } | { kind: "victory" } | { kind: "log" } | { kind: "end" } | { kind: "help" } | { kind: "discovery"; techs: string[] };
+type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions"; open?: string } | { kind: "call"; faction: string; why: "contact" | "war" } | { kind: "assembly" } | { kind: "workshop" } | { kind: "victory" } | { kind: "log" } | { kind: "end" } | { kind: "help" } | { kind: "discovery"; techs: string[] } | { kind: "incident" };
 
 function storageGet(): string | null { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } }
 function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
+
+/** Sounds for what happened over a turn, most important first. */
+const HEARD: [string, Effect][] = [["keystone", "war"], ["capture", "combat"], ["destroyed", "combat"], ["siege", "combat"], ["mastery", "landmark"], ["landmark", "landmark"], ["pact", "treaty"], ["treaty", "treaty"], ["peace", "peace"], ["truce", "peace"], ["treachery", "alert"], ["eliminated", "lose"], ["combat", "combat"], ["starve", "alert"], ["bankrupt", "alert"], ["bloom", "alert"], ["found", "found"], ["build", "build"], ["market", "credits"]];
+const FIGHT = new Set(["combat", "capture", "destroyed", "siege", "war"]);
+const involves = (e: { faction?: string; text: string }, f: FactionState) => e.faction === f.id || e.text.includes(f.def.name);
 
 export function App() {
   const data = useMemo<GameData>(() => loadData(), []);
@@ -49,11 +64,16 @@ export function App() {
   // Screens to show one after another after a turn (finished builds, then research).
   const [modalQueue, setModalQueue] = useState<Modal[]>([]);
   const closeModal = useCallback(() => {
-    setModalQueue((q) => { setModal(q[0] ?? null); return q.slice(1); });
+    // Skip the research screen if a tech was already picked on the way here.
+    const f = ctxRef.current ? humanFaction(ctxRef.current) : undefined;
+    setModalQueue((q) => { const rest = f?.researching ? q.filter((m) => m?.kind !== "research") : q; setModal(rest[0] ?? null); return rest.slice(1); });
   }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [events, setEvents] = useState<string[]>([]);
+  const [events, setEvents] = useState<{ text: string; kind: string }[]>([]);
+  /** Sparks that just lit, shown over the map for a few seconds. */
+  const [ideas, setIdeas] = useState<string[]>([]);
+  const [strike, setStrike] = useState<{ at: { x: number; y: number }[]; color: string; n: number } | undefined>();
   const [skipped, setSkipped] = useState<Set<number>>(new Set());
   const [yields, setYields] = useState<YieldMode>("auto");
   const [showSliders, setShowSliders] = useState(false);
@@ -63,7 +83,57 @@ export function App() {
   // For automated playtests and the browser console.
   (window as unknown as { __frontier?: unknown }).__frontier = { ctx, bump };
 
+  // Someone new, or someone who just declared war, calls you before anything else.
+  const stances = useRef<{ of: Ctx; by: Map<string, string> } | null>(null);
+  useEffect(() => {
+    if (!ctx || !me) { stances.current = null; return; }
+    const now = new Map(ctx.state.factions.filter((f) => f !== me && f.alive).map((f) => [f.id, me.contacts.includes(f.id) ? relState(ctx, me.id, f.id) : "none"]));
+    const was = stances.current?.of === ctx ? stances.current.by : null;
+    stances.current = { of: ctx, by: now };
+    if (!was || ctx.state.over) return;
+    const calls: Modal[] = [];
+    for (const [id, st] of now) {
+      const before = was.get(id) ?? "none", theirs = ctx.state.log.slice(-60).some((e) => e.kind === "war" && e.faction === id && e.text.includes(me.def.name));
+      if (st === "war" && before !== "war" && (theirs || before === "none")) calls.push({ kind: "call", faction: id, why: "war" });
+      else if (before === "none" && st !== "none") calls.push({ kind: "call", faction: id, why: "contact" });
+    }
+    if (!calls.length) return;
+    setModalQueue((q) => [...calls.slice(1), ...(modal ? [modal] : []), ...q]); setModal(calls[0]!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
+
+  // Music follows the situation: fighting, then trouble brewing, then peace.
+  useEffect(() => {
+    if (!ctx || !me) { setScore({ scene: "menu", faction: "anthropic" }); return; }
+    const S = ctx.state, near = S.log.slice(-250).some((e) => e.turn >= S.turn - 3 && FIGHT.has(e.kind) && involves(e, me));
+    const foes = S.factions.some((f) => f !== me && f.alive && me.contacts.includes(f.id) && (relState(ctx, me.id, f.id) === "war" || mood(ctx, f, me).step >= 6));
+    setScore({ scene: S.over ? "menu" : near && me.atWar.length ? "war" : near || foes ? "tense" : "calm", faction: me.id });
+  }, [version, ctx, me]);
+  const kind = modal?.kind;
+  const shown = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const was = shown.current; shown.current = kind;
+    if (kind === "call" && modal?.kind === "call") { if (modal.why === "war") play("war"); callSign(modal.faction, modal.why === "war", modal.why === "war" ? 1.7 : 0); }
+    else if (kind === was) return;
+    else if (kind === "discovery" || kind === "incident") return; // the reveal plays its own
+    else if (kind === "assembly") play("vote");
+    else if (kind === "end") play(ctx?.state.over?.winner === me?.id || ctx?.state.over?.allies?.includes(me?.id ?? "") ? "victory" : "defeat");
+    else if (kind) play("open");
+    else if (was) play("close");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modal]);
+
   const say = useCallback((s: string) => { setToast(s); window.setTimeout(() => setToast((t) => (t === s ? null : t)), 4000); }, []);
+
+  const flash = useCallback((techs: string[]) => {
+    setIdeas((q) => [...q, ...techs]); play("spark", 0.5);
+  }, []);
+  // They stay up until the map has been in view for a few seconds.
+  useEffect(() => {
+    if (!ideas.length || modal) return;
+    const id = window.setTimeout(() => setIdeas([]), 6500);
+    return () => window.clearTimeout(id);
+  }, [ideas, modal]);
 
   const centerOn = useCallback((x: number, y: number) => setCamera((c) => ({ ...c, cx: x + 0.5, cy: y + 0.5 })), []);
 
@@ -123,16 +193,22 @@ export function App() {
   const endTurn = useCallback(() => {
     const c = ctxRef.current; if (!c || c.state.over || busy) return;
     setBusy(true);
+    setIdeas([]);
+    play("endTurn");
     window.setTimeout(() => {
       const f = humanFaction(c)!;
       const turn = c.state.turn;
       const start = c.state.log.length;
       const techsBefore = new Set(f.techs);
       runTurn(c);
-      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand"]);
-      const fresh = c.state.log.slice(start).filter((e) => e.faction === f.id || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
-      setEvents(fresh.map((e) => e.text).slice(-40));
+      const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand", "breakthrough", "mastery", "power", "keystone"]), quiet = new Set(["incident"]);
+      const fresh = c.state.log.slice(start).filter((e) => (e.faction === f.id && !quiet.has(e.kind)) || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
+      setEvents(fresh.map((e) => ({ text: e.text, kind: e.kind })).slice(-40));
+      const beaten = fresh.find((e) => e.kind === "keystone" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "mastery" && e.faction !== f.id) ?? fresh.find((e) => e.kind === "breakthrough" && e.faction !== f.id && e.text.includes("first in the world"));
+      const own = new Set(fresh.filter((e) => e.kind === "keystone" || involves(e, f)).map((e) => e.kind));
+      HEARD.filter(([k]) => own.has(k)).slice(0, 2).forEach(([, fx], i) => play(fx, 0.45 + i * 0.9));
       setToast(null);
+      if (beaten) say(`${beaten.text}.`);
       setSkipped(new Set());
       storageSet(saveGame(c));
       setBusy(false);
@@ -146,6 +222,9 @@ export function App() {
       if (!f.researching && !f.blind && !f.goal) queue.push({ kind: "research" });
       const learned = f.techs.filter((t) => !techsBefore.has(t));
       if (learned.length) queue.unshift({ kind: "discovery", techs: learned });
+      if (f.incident) queue.unshift({ kind: "incident" });
+      const lit = fresh.filter((e) => e.kind === "spark").length ? (f.sparks ?? []).slice(-fresh.filter((e) => e.kind === "spark" && e.faction === f.id).length) : [];
+      if (lit.length) flash(lit);
       // Offers from other factions and Assembly votes need an answer this turn.
       if (c.state.offers.some((o) => o.to === f.id)) queue.unshift({ kind: "factions" });
       const sess = c.state.assembly.pending;
@@ -160,6 +239,27 @@ export function App() {
     }, 20);
   }, [busy, bump, say, selectUnit]);
 
+  // What you just did may have given the labs an idea.
+  useEffect(() => {
+    if (!ctx || !me || ctx.state.over || busy) return;
+    const lit = checkSparks(ctx, me);
+    if (lit.length) { flash(lit); bump(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
+
+  const firePower = useCallback((id: string) => {
+    const c = ctxRef.current; if (!c || c.state.over || busy) return;
+    const f = humanFaction(c)!, p = powersOf(c, f).find((x) => x.def.id === id); if (!p) return;
+    const r = usePower(c, f, id);
+    if (!r.ok) { play("error"); say(`${p.name}: ${r.text}.`); return; }
+    refreshPreviews(c, f); updateFog(c, f);
+    play("power"); say(`${p.name}. ${r.text}.`);
+    setStrike((s) => ({ at: r.at, color: p.color, n: (s?.n ?? 0) + 1 }));
+    if (r.at[0]) centerOn(r.at[0].x, r.at[0].y);
+    storageSet(saveGame(c)); bump();
+    if (r.learned.length) window.setTimeout(() => setModal((m) => m ?? { kind: "discovery", techs: r.learned }), 1300);
+  }, [busy, bump, say, centerOn]);
+
   // keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -170,6 +270,7 @@ export function App() {
       const k = e.key;
       if (k === "Escape") { if (modal) closeModal(); else { setSelUnit(null); setShowSliders(false); } return; }
       if (modal) return;
+      if (e.shiftKey && /^Digit[1-9]$/.test(e.code)) { const p = powersOf(c, f)[Number(e.code[5]) - 1]; if (p) { e.preventDefault(); firePower(p.def.id); } return; }
       const pan = (right: number, down: number) => setCamera((cm) => (has3D() ? panScreen(cm, (3 * right) / cm.zoom, (3 * down) / cm.zoom, c.state.map.width, c.state.map.height)
         : { ...cm, cx: cm.cx + (3 * right) / cm.zoom, cy: Math.max(0, Math.min(c.state.map.height, cm.cy + (3 * down) / cm.zoom)) }));
       if (k === "ArrowLeft") pan(-1, 0);
@@ -189,13 +290,13 @@ export function App() {
       else if (k === "w") setModal({ kind: "workshop" });
       else if (k === "g") setModal({ kind: "victory" });
       else if (k === "?") setModal({ kind: "help" });
-      else if (u && k === "f") { if (orderFound(c, u.id)) { bump(); nextUnit(); } else say("Can't found a settlement here."); }
-      else if (u && k === "a") { setAuto(c, u.id, true); bump(); nextUnit(u.id); }
-      else if (u && k === "h") { holdUnit(c, u.id); bump(); nextUnit(u.id); }
+      else if (u && k === "f") { if (orderFound(c, u.id)) { play("found"); bump(); nextUnit(); } else { play("error"); say("Can't found a settlement here."); } }
+      else if (u && k === "a") { setAuto(c, u.id, true); play("order"); bump(); nextUnit(u.id); }
+      else if (u && k === "h") { holdUnit(c, u.id); play("order"); bump(); nextUnit(u.id); }
       else if (u && k === " ") { e.preventDefault(); setSkipped((s) => new Set(s).add(u.id)); nextUnit(u.id); }
       else if (u && /^[1-9]$/.test(k)) {
         const o = terraformOptions(c, u.id)[Number(k) - 1];
-        if (o && terraform(c, u.id, o.id)) { bump(); nextUnit(u.id); }
+        if (o && terraform(c, u.id, o.id)) { play("work"); bump(); nextUnit(u.id); }
       }
       else if (u && (k === "Delete" || k === "Backspace")) { if (confirm(`Disband ${u.design.name}?`)) { disband(c, u.id); bump(); nextUnit(); } }
       else if (k === "b" && selTile) {
@@ -206,7 +307,7 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selUnit, selTile, modal, endTurn, nextUnit, bump, say]);
+  }, [selUnit, selTile, modal, endTurn, nextUnit, bump, say, firePower]);
 
   if (!ctx || !me) {
     return <NewGameScreen data={data} onStart={onStart} onLoad={onLoadFile} hasSave={!!storageGet()} onContinue={onContinue} />;
@@ -219,6 +320,7 @@ export function App() {
   const labsPerTurn = mine.reduce((a, s) => a + s.last.labs, 0);
   const cur = me.researching ? data.techById.get(me.researching) : null;
   const curCost = cur ? techCost(ctx, me, cur.id) : 0;
+  const aimB = data.breakthroughOf.get(me.goal ?? me.researching ?? "");
   const unit = selUnit !== null ? ctx.state.units.find((u) => u.id === selUnit) : undefined;
   const tile = selTile ? tileAt(ctx.state.map, selTile.x, selTile.y) : null;
   const tileSettlement = tile?.settlement != null ? ctx.state.settlements.find((s) => s.id === tile.settlement) : undefined;
@@ -239,7 +341,9 @@ export function App() {
         const odds = st.a / (st.a + st.d);
         if (!confirm(`Attack ${def.design.name}? Your strength ${st.a.toFixed(1)} against ${st.d.toFixed(1)} (about ${Math.round(odds * 100)}% per round).`)) return;
       }
-      const r = orderMove(ctx, sel.id, t.x, t.y);
+      const fights = ctx.state.log.length, r = orderMove(ctx, sel.id, t.x, t.y);
+      const fought = ctx.state.log.slice(fights).some((e) => FIGHT.has(e.kind)), alive = ctx.state.units.some((u) => u.id === sel.id);
+      if (fought) { play("combat"); play(alive ? "win" : "lose", 1.15); } else play(r === "blocked" ? "error" : "move");
       if (r === "blocked") say("No path there.");
       bump();
       const moved = ctx.state.units.find((u) => u.id === sel.id);
@@ -254,7 +358,7 @@ export function App() {
     if (ownHere.length) {
       const i = sameTile ? ownHere.findIndex((u) => u.id === sel!.id) : -1;
       const pick = sameTile ? ownHere[(i + 1) % ownHere.length]! : ownHere.find((u) => u.movesLeft > 0 && !u.task) ?? ownHere[0]!;
-      setSelUnit(pick.id);
+      setSelUnit(pick.id); play("select");
     } else setSelUnit(null);
   };
   const onTileDouble = (t: Tile) => {
@@ -268,12 +372,14 @@ export function App() {
   return (
     <div className="app" style={{ "--accent": me.def.color } as React.CSSProperties}>
       <div className="topbar">
-        <span className="faction"><span className="swatch" style={{ background: me.def.color }} />{me.def.name}</span>
+        <span className="faction"><Face def={me.def} size={34} />{me.def.name}</span>
         <span className="stat"><span className="label">Year</span><span className="num">{year(ctx)} <span className="dim">T{ctx.state.turn}</span></span></span>
         <span className="stat"><span className="label">Credits</span><span className="num">{me.credits} <span className={creditsPerTurn >= 0 ? "good" : "bad"}>{creditsPerTurn >= 0 ? "+" : ""}{creditsPerTurn}</span></span></span>
         <span className="stat" style={{ cursor: "pointer", minWidth: 170 }} onClick={() => setModal({ kind: "research" })}>
           <span className="label" style={{ color: SCREENS.research.hue }}><Icon of="research" size={11} /> Research (R)</span>
           <span>{cur ? cur.name : me.blind ? "Blind" : <span className="bad">Pick a tech</span>} <span className="num dim">{cur && labsPerTurn > 0 ? `${Math.max(1, Math.ceil((curCost - me.labsBox) / labsPerTurn))}t` : ""}</span></span>
+          {cur && <span className="techbar" style={{ "--hue": aimB?.path.color ?? SCREENS.research.hue } as React.CSSProperties}><i style={{ width: `${Math.min(100, (me.labsBox / curCost) * 100)}%` }} /></span>}
+          {aimB && <span className="aimnote" style={{ color: aimB.path.color }}><PathSign id={aimB.path.id} size={11} /> {aimB.step.name}</span>}
         </span>
         <span className="stat" style={{ cursor: "pointer", position: "relative" }} onClick={() => setShowSliders((v) => !v)}>
           <span className="label">Power split</span>
@@ -298,6 +404,7 @@ export function App() {
         ))}
         <button onClick={downloadSave} title="Download a save file. The game also autosaves in this browser every turn.">Save</button>
         <button onClick={() => { if (confirm("Leave this game? It stays autosaved in this browser.")) { ctxRef.current = null; setModal(null); bump(); } }}>Menu</button>
+        <SoundControl />
         <button onClick={() => setModal({ kind: "help" })}>?</button>
         <button className="primary" title="End turn (Enter)" disabled={busy || !!ctx.state.over} onClick={endTurn}>End turn</button>
         </span>
@@ -305,7 +412,7 @@ export function App() {
 
       <div className="mapwrap">
         <MapView ctx={ctx} me={me} version={version} camera={camera} setCamera={setCamera}
-          selectedUnit={selUnit} selectedTile={selTile} yields={yields} onTileClick={onTileClick} onTileDoubleClick={onTileDouble} onHover={setHoverTile} />
+          selectedUnit={selUnit} selectedTile={selTile} yields={yields} strike={strike} onTileClick={onTileClick} onTileDoubleClick={onTileDouble} onHover={setHoverTile} />
         <div className="mapcorner">
           {hoverTile && me.explored?.[hoverTile.y * ctx.state.map.width + hoverTile.x] ? (() => {
             const y = tileYield(ctx, me, hoverTile, null);
@@ -322,6 +429,10 @@ export function App() {
           })() : null}
           <button className="tb" onClick={() => setYields((v) => (v === "auto" ? "all" : v === "all" ? "off" : "auto"))} title="Show tile yields: where they help, on every known tile, or never (Y)">Yields: {yields}<span className="key">Y</span></button>
         </div>
+        {ideas.length > 0 && !modal && (
+          <div className="ideas">{ideas.slice(0, 4).map((id) => <button key={id} onClick={() => { setIdeas([]); setModal({ kind: "research" }); }}><Bulb size={26} on /><span><b>{data.techById.get(id)?.name}: {Math.round(data.rules.research.sparkDiscount * 100)}% cheaper</b><i>{data.sparks[id]?.line}</i></span></button>)}</div>
+        )}
+        <PowerBar ctx={ctx} me={me} use={firePower} />
         {toast && <div className="toast" onClick={() => setToast(null)} style={{ cursor: "pointer" }}>{toast}</div>}
         {busy && <div className="busy">The other factions are moving...</div>}
       </div>
@@ -334,6 +445,14 @@ export function App() {
           </div>
         </div>
 
+        {me.incident && (
+          <div className="section"><button className="owed" style={{ "--hue": "#ffb86b" } as React.CSSProperties} onClick={() => setModal({ kind: "incident" })}><span><b>{data.incidents.find((i) => i.id === me.incident!.id)?.title}</b><span className="legend">Waiting for your answer</span></span></button></div>
+        )}
+        {!!me.pendingBreakthroughs?.length && (
+          <div className="section">
+            {me.pendingBreakthroughs.map((id) => { const b = data.breakthroughOf.get(id)!; return <button key={id} className="owed" style={{ "--hue": b.path.color } as React.CSSProperties} onClick={() => setModal({ kind: "discovery", techs: [id] })}><PathSign id={b.path.id} size={18} /><span><b>{b.step.name}</b><span className="legend">Pick what to make of it</span></span></button>; })}
+          </div>
+        )}
         {(() => {
           const idleS = mine.filter((s) => s.build.kind === "stockpile" && !s.autoBuild && !s.queue?.length);
           return idleS.length ? (
@@ -396,10 +515,12 @@ export function App() {
           </div>
         ) : null}
 
+        <Leads ctx={ctx} me={me} open={() => setModal({ kind: "research" })} />
+
         <div className="section events">
           <h3 style={{ marginTop: 0 }}>Last turn</h3>
           {events.length === 0 && <div className="dim">Nothing yet.</div>}
-          {events.map((e, i) => <div key={i}>{e}</div>)}
+          {events.map((e, i) => <div key={i} className={`ev-${e.kind}`}>{e.text}</div>)}
         </div>
       </div>
 
@@ -409,27 +530,16 @@ export function App() {
       })()}
       {modal?.kind === "research" && <ResearchScreen ctx={ctx} me={me} labsPerTurn={labsPerTurn} bump={bump} close={closeModal} />}
       {modal?.kind === "charter" && <CharterScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} />}
-      {modal?.kind === "factions" && <DiplomacyScreen ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
+      {modal?.kind === "factions" && <DiplomacyScreen key={modal.open} open={modal.open} ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
+      {modal?.kind === "call" && (() => { const o = ctx.state.factions.find((f) => f.id === modal.faction)!; return <CallScreen key={o.id + modal.why} ctx={ctx} me={me} o={o} why={modal.why} close={closeModal} talk={() => setModal({ kind: "factions", open: o.id })} />; })()}
       {modal?.kind === "assembly" && <AssemblyScreen ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
       {modal?.kind === "workshop" && <WorkshopScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
       {modal?.kind === "victory" && <VictoryScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
       {modal?.kind === "log" && <LogScreen ctx={ctx} me={me} close={() => setModal(null)} />}
       {modal?.kind === "end" && <EndScreen ctx={ctx} me={me} close={() => setModal(null)} newGame={() => { ctxRef.current = null; setModal(null); bump(); }} />}
       {modal?.kind === "help" && <HelpScreen close={() => setModal(null)} />}
-      {modal?.kind === "discovery" && (
-        <Screen id="discovery" width={620} close={closeModal} closeLabel="Continue" title={modal.techs.length === 1 ? "Discovery" : `${modal.techs.length} discoveries`}>
-            {modal.techs.map((id) => {
-              const t = data.techById.get(id); const p = passage(ctx, id);
-              return (
-                <div key={id} className="card" style={{ marginTop: 8, borderLeft: `3px solid ${p?.color ?? "var(--accent)"}` }}>
-                  <b>{t?.name}</b>
-                  {p && <div style={{ fontStyle: "italic", margin: "4px 0" }}>"{p.text}"<div className="legend" style={{ color: p.color }}>{p.by}</div></div>}
-                  {t?.unlocks.length ? <div className="legend">Unlocks: {t.unlocks.map((u) => unlockInfo(data, u).name).join(", ")}</div> : null}
-                </div>
-              );
-            })}
-        </Screen>
-      )}
+      {modal?.kind === "incident" && <IncidentCard ctx={ctx} me={me} bump={bump} close={(learned) => { if (learned.length) { setModalQueue((q) => q.filter((m) => m?.kind !== "research")); setModal({ kind: "discovery", techs: learned }); } else closeModal(); }} />}
+      {modal?.kind === "discovery" && <Reveal key={modal.techs.join()} ctx={ctx} me={me} techs={modal.techs} labsPerTurn={labsPerTurn} bump={bump} close={closeModal} tree={() => setModal({ kind: "research" })} />}
     </div>
   );
 }
@@ -470,17 +580,17 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
         <>
           <h3>Orders</h3>
           {kind === "settler" && (canFoundHere(ctx, u.id)
-            ? act("F", "Found settlement", "Start a new settlement on this tile.", () => { orderFound(ctx, u.id); bump(); next(); }, true)
+            ? act("F", "Found settlement", "Start a new settlement on this tile.", () => { play(orderFound(ctx, u.id) ? "found" : "error"); bump(); next(); }, true)
             : <div className="legend">Can't found here: too close to another settlement, or not your land. Move at least 3 tiles from other settlements.</div>)}
           {tf.map((o, i) => act(String(i + 1), `${o.name} (${o.turns} turns)`,
             `${IMPROVEMENT_TEXT[o.id] ?? ""} This tile: ${yieldsText(o.before)} to ${yieldsText(o.after)}.${o.stress > 0 ? " Adds Remnant stress." : ""}`,
-            () => { if (terraform(ctx, u.id, o.id)) { bump(); next(); } else say("Can't do that here."); }))}
+            () => { if (terraform(ctx, u.id, o.id)) { play("work"); bump(); next(); } else { play("error"); say("Can't do that here."); } }))}
           {intrusion.map((s) => (
             <div key={s.id}>
               <div className="legend" style={{ marginTop: 4 }}>At {s.name} ({ctx.state.factions.find((f) => f.id === s.owner)?.def.name}):</div>
               {intrusionOptions(ctx, me, u, s).map((o) => (
                 <div key={o.id} className={`card ${o.ok ? "selectable" : "disabled"}`} style={{ padding: "3px 8px", marginTop: 3 }}
-                  onClick={() => { if (!o.ok || u.movesLeft <= 0) return; const r = performIntrusion(ctx, me, u, s.id, o.id); say(r.text); bump(); next(); }}>
+                  onClick={() => { if (!o.ok || u.movesLeft <= 0) return; const r = performIntrusion(ctx, me, u, s.id, o.id); play("alert"); say(r.text); bump(); next(); }}>
                   <b>{o.name}</b> <span className="num dim">{Math.round(o.odds * 100)}%{o.cost ? `, ${o.cost} Credits` : ""}</span>
                   <div className="legend">{o.text}{o.reason ? <span className={o.ok ? "" : "bad"}> {o.reason}</span> : null}</div>
                 </div>
@@ -489,8 +599,8 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
             </div>
           ))}
           {kind === "shapers" && tf.length === 0 && <div className="legend">Nothing to do on this tile. Move onto a tile in your territory, outside the settlement itself.</div>}
-          {act("A", u.auto ? "Stop automation" : "Automate", u.auto ? "Take this unit back under your orders." : "Let the AI run this unit every turn.", () => { setAuto(ctx, u.id, !u.auto); bump(); if (!u.auto) next(); })}
-          {act("H", "Hold", "Stay here until you give a new order.", () => { holdUnit(ctx, u.id); bump(); next(); })}
+          {act("A", u.auto ? "Stop automation" : "Automate", u.auto ? "Take this unit back under your orders." : "Let the AI run this unit every turn.", () => { setAuto(ctx, u.id, !u.auto); play("order"); bump(); if (!u.auto) next(); })}
+          {act("H", "Hold", "Stay here until you give a new order.", () => { holdUnit(ctx, u.id); play("order"); bump(); next(); })}
           {act("Space", "Skip", "Leave it for this turn.", skip)}
           {act("Del", "Disband", "Remove the unit and stop paying its upkeep.", () => { if (confirm(`Disband ${u.design.name}?`)) { disband(ctx, u.id); bump(); next(); } })}
           <div className="legend" style={{ marginTop: 4 }}>Move: click a tile. Attack: click an enemy next to you.</div>
@@ -510,9 +620,11 @@ function HelpScreen({ close }: { close: () => void }) {
     ["Enter", "End turn"],
     ["N or Tab", "Next unit that needs orders"],
     ["F / A / H / Space", "Found, automate, hold, skip the selected unit"],
+    ["Shift + 1 to 9", "Use an ability from the bar under the map"],
     ["B", "Open the selected settlement"],
     ["R / C / D / L", "Research, charter, diplomacy, log"],
     ["V / W / G", "Assembly, workshop, victory paths"],
+    ["M", "Mute or unmute. The speaker button has separate sliders for music and effects."],
     ["Esc", "Close a screen or deselect"],
   ];
   return (

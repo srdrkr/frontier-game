@@ -8,12 +8,12 @@ interface Passage { faction: string; leader: number; text: string }
 const passages = passagesJson as Record<string, Passage>;
 const voices = voicesJson as { lines: Record<string, Record<string, string[]>>; specials: Record<string, string> };
 
-export function passage(ctx: Ctx, id: string): { text: string; by: string; color: string } | null {
+export function passage(ctx: Ctx, id: string): { text: string; by: string; color: string; portrait?: string } | null {
   const p = passages[id];
   if (!p) return null;
   const def = [...ctx.data.factions, ...ctx.data.expansionFactions].find((f) => f.id === p.faction);
   const leader = def?.leaders[p.leader] ?? def?.leaders[0];
-  return { text: p.text, by: leader ? `${leader.name}, ${def!.name}` : def?.name ?? "", color: def?.color ?? "#ccc" };
+  return { text: p.text, by: leader ? `${leader.name}, ${def!.name}` : def?.name ?? "", color: def?.color ?? "#ccc", portrait: leader?.portrait };
 }
 
 export type VoiceKey = "greetWarm" | "greetNeutral" | "greetCold" | "accept" | "refuse" | "treaty" | "pact" | "demand" | "war" | "truce";

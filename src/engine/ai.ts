@@ -6,7 +6,8 @@ import { canStartComputeCorner, computeCornerPrice, startComputeCorner } from ".
 import { level, refreshRatings } from "./ratings";
 import { charterChoiceAvailable, clampSliders, setCharter, sliderCap } from "./research";
 import { buildCost, evaluate, isMilitary, rushBuy, rushCost } from "./settlement";
-import { BuildItem, Ctx, Design, dist, FactionState, isSea, log, neighbors, Settlement, tileAt, Unit, workRadius } from "./state";
+import { sparkWants } from "./sparks";
+import { BuildItem, Ctx, Design, dist, FactionState, finalBid, isSea, log, neighbors, Settlement, tileAt, Unit, workRadius } from "./state";
 import { available, bestAvailable, makeDesign, parts } from "./units";
 import { factionEffects, settlementEffects, tileYield } from "./yields";
 
@@ -97,6 +98,7 @@ export function updateDesigns(ctx: Ctx, f: FactionState) {
     attacker: add(makeDesign(ctx, fast.id, weapon.id, armor.cost > 3 ? midArmor(ctx, f) : armor.id, core.id)),
     settler: f.designs.find((d) => d.payload === "pay_settler_module")!,
     shapers: add(makeDesign(ctx, "frame_walker", "pay_shapers_kit", "sh_none", "core_fission", shapersMod)),
+    convoy: f.human && available(ctx, f, "pay_convoy_hold") ? add(makeDesign(ctx, fast.id, "pay_convoy_hold", "sh_none", core.id)) : null,
     intrusion: available(ctx, f, "pay_intrusion_kit") ? add(makeDesign(ctx, fast.id, "pay_intrusion_kit", "sh_none", core.id)) : null,
   };
 }
@@ -158,13 +160,13 @@ export function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnT
     if (ahead || f.atWar.length) return { kind: "unit", design: d.intrusion };
   }
   // Military if aggressive and at war
-  const bid = ctx.state.market;
+  const bid = finalBid(ctx);
   if (bid?.faction === f.id && s.id === bid.settlement && garrison < 6) return { kind: "unit", design: d.defender };
   if (bid && f.atWar.includes(bid.faction) && ctx.state.rng.chance(0.6)) return { kind: "unit", design: d.attacker };
   if (f.atWar.length && ctx.state.rng.chance(0.15 + 0.08 * goalWeight(f, "conquer"))) return { kind: "unit", design: d.attacker };
   // Facilities by value per cost
   const opts = ctx.data.facilities.filter((x) => !s.facilities.includes(x.id) && available(ctx, f, x.id) && facilityValue[x.id]);
-  const scored = opts.map((x) => ({ x, v: facilityValue[x.id]!(ctx, f, s) / Math.max(1, buildCost(ctx, f, s, { kind: "facility", id: x.id }) / 40) - x.upkeep * 0.4 })).filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v);
+  const scored = opts.map((x) => ({ x, v: (facilityValue[x.id]!(ctx, f, s) + (sparkWants(ctx, f).includes(x.id) ? 1.5 : 0)) / Math.max(1, buildCost(ctx, f, s, { kind: "facility", id: x.id }) / 40) - x.upkeep * 0.4 })).filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v);
   if (scored.length && (f.credits > 0 || scored[0]!.x.upkeep === 0)) return { kind: "facility", id: scored[0]!.x.id };
   // orbitals late
   const orb = ctx.data.orbitals.find((o) => available(ctx, f, o.id) && (f.orbitals[o.id] ?? 0) < mine.length);
@@ -275,7 +277,7 @@ function improvementGain(ctx: Ctx, f: FactionState, t: ReturnType<typeof tileAt>
   const after = tileYield(ctx, f, t, s);
   t.improvements = saved.imps; t.cover = saved.cover; t.rockiness = saved.rock;
   const v = (y: typeof before) => y.nutrients * 1.3 + y.materials * 1.4 + y.power * 1.0;
-  return (v(after) - v(before)) / Math.max(1, def.turns / 4) - def.stressWeight * 2;
+  return (v(after) - v(before)) / Math.max(1, def.turns / 4) - def.stressWeight * 2 + (sparkWants(ctx, f).includes(imp) ? 0.8 : 0);
 }
 
 export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
@@ -293,7 +295,7 @@ export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {
     if (dist(map, t.x, t.y, u.x, u.y) <= 6) { moveToward(ctx, u, t.x, t.y); return; }
   }
   // war: attackers march on the nearest enemy settlement
-  const bid = ctx.state.market;
+  const bid = finalBid(ctx);
   if (isAttacker && bid && f.atWar.includes(bid.faction)) {
     const seat = ctx.state.settlements.find((s) => s.id === bid.settlement);
     if (seat && dist(map, seat.x, seat.y, u.x, u.y) <= 45) { moveToward(ctx, u, seat.x, seat.y); return; }

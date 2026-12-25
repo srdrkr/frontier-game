@@ -1,3 +1,4 @@
+import { play } from "./sound";
 import { RATINGS, type CharterCategory, type Rating } from "../spec/schema";
 import type { Ctx, FactionState } from "../src/engine/state";
 import { hasSpecial } from "../src/engine/state";
@@ -75,7 +76,7 @@ export function CharterScreen({ ctx, me, bump, close }: Props) {
                 const req = c.requires ? d.techById.get(c.requires)?.name : null;
                 return (
                   <div key={c.id} className={`card ${ok && !active ? "selectable" : ""} ${active ? "active" : ""} ${ok ? "" : "disabled"}`} style={{ marginBottom: 6 }}
-                    onClick={() => ok && adopt(cat, c.id)}>
+                    onClick={() => { if (ok) { play("vote"); adopt(cat, c.id); } }}>
                     <b>{c.name}</b>
                     {c.id === me.def.favored && <span className="tag good" style={{ marginLeft: 6 }}>favored</span>}
                     {c.id === me.def.hated && <span className="tag bad" style={{ marginLeft: 6 }}>hated</span>}

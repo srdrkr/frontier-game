@@ -64,7 +64,7 @@ export class MapScene {
   private readonly units = new Map<number, UnitView>();
   private readonly geoCache = new Map<string, THREE.BufferGeometry>();
   private readonly labelViews = new Map<string, Label>();
-  private readonly bursts: { mesh: THREE.Mesh; t: number }[] = [];
+  private readonly bursts: { mesh: THREE.Mesh; t: number; beam?: boolean }[] = [];
   private readonly pips: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private readonly path: THREE.InstancedMesh;
   private readonly fogNow: Uint8Array;
@@ -619,12 +619,27 @@ export class MapScene {
     this.selected = selected;
   }
 
-  private burst(at: THREE.Vector3, color: string) {
+  private burst(at: THREE.Vector3, color: string, t = 0) {
     const mesh = new THREE.Mesh(this.geometry("burst", () => new THREE.RingGeometry(0.75, 1, 40).rotateX(-Math.PI / 2)), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(3), transparent: true, depthTest: false }));
     mesh.position.copy(at).setY(at.y + 0.15);
     mesh.renderOrder = 6;
+    mesh.visible = t >= 0;
     this.scene.add(mesh);
-    this.bursts.push({ mesh, t: 0 });
+    this.bursts.push({ mesh, t });
+  }
+
+  /** A power lands: a beam from the sky and two rings at each tile, one tile after another. */
+  strike(at: { x: number; y: number }[], color: string) {
+    const c = new THREE.Color(color).lerp(new THREE.Color("#ffffff"), 0.25);
+    [...new Map(at.map((p) => [`${p.x},${p.y}`, p])).values()].slice(0, 40).forEach((p, i) => {
+      const x = this.now.cx + this.wrapDelta(p.x + 0.5 - this.now.cx), z = p.y + 0.5, spot = new THREE.Vector3(x, this.heights.stand(x, z), z), wait = -Math.min(1.4, i * 0.11);
+      this.burst(spot, color, wait); this.burst(spot, "#ffffff", wait - 0.25);
+      const mesh = new THREE.Mesh(this.geometry("beam", () => new THREE.CylinderGeometry(0.16, 0.3, 14, 20, 1, true).translate(0, 7, 0)), new THREE.MeshBasicMaterial({ color: c.clone().multiplyScalar(2.4), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+      mesh.position.copy(spot); mesh.visible = false; mesh.renderOrder = 6;
+      this.scene.add(mesh);
+      this.bursts.push({ mesh, t: wait, beam: true });
+    });
+    this.wake();
   }
 
   // ---------------------------------------------------------------- yields
@@ -792,8 +807,11 @@ export class MapScene {
     if (sel) { this.marker.position.copy(sel.mesh.position).setY(sel.mesh.position.y + 1.3 + Math.sin(this.clock * 4) * 0.05); this.marker.rotation.y = this.clock * 1.5; }
     for (const b of [...this.bursts]) {
       b.t += dt / 0.7;
-      b.mesh.scale.setScalar(0.2 + b.t * 0.9);
-      (b.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - b.t);
+      this.wake();
+      if (b.t < 0) continue;
+      b.mesh.visible = true;
+      if (b.beam) b.mesh.scale.set(1.3 - b.t * 0.9, 1, 1.3 - b.t * 0.9); else b.mesh.scale.setScalar(0.2 + b.t * 0.9);
+      (b.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - b.t) * (b.beam ? 0.6 : 1);
       if (b.t >= 1) { this.scene.remove(b.mesh); (b.mesh.material as THREE.Material).dispose(); this.bursts.splice(this.bursts.indexOf(b), 1); }
       this.wake();
     }

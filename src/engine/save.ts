@@ -1,4 +1,5 @@
 import type { GameData } from "../data";
+import { chooseBreakthrough } from "./research";
 import { Rng } from "./rng";
 import type { Ctx, GameState } from "./state";
 
@@ -35,6 +36,13 @@ export function loadGame(data: GameData, json: string): Ctx {
       if (f.id < c && !state.relations.some((r) => (r.a === f.id && r.b === c) || (r.a === c && r.b === f.id)))
         state.relations.push({ a: f.id, b: c, state: f.atWar.includes(c) ? "war" : "contact", since: raw.turn });
     }
+  }
+  // Saves from before breakthroughs: the ones already learned still get their pick.
+  for (const f of factions) if (!f.breakthroughs && !f.pendingBreakthroughs) {
+    const owed = f.techs.filter((t) => data.breakthroughOf.has(t));
+    if (!owed.length) continue;
+    if (f.human) f.pendingBreakthroughs = owed;
+    else for (const t of owed) chooseBreakthrough({ data, state }, f, t, state.rng.chance(0.5) ? 0 : 1);
   }
   return { data, state };
 }

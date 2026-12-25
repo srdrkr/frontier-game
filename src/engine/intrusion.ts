@@ -7,7 +7,7 @@ import { claimTerritory } from "./settlement";
 import { Ctx, dist, FactionState, log, Settlement, Unit } from "./state";
 import { parts } from "./units";
 import { settlementPrice } from "./victory";
-import { factionEffects } from "./yields";
+import { factionEffects, settlementEffects } from "./yields";
 
 /** Intrusion teams (spec section 14). */
 
@@ -35,6 +35,7 @@ function costPercent(ctx: Ctx, target: FactionState): number {
 
 export function successChance(ctx: Ctx, f: FactionState, u: Unit, target: FactionState): number {
   const R = ctx.data.rules.intrusion;
+  if (factionEffects(ctx, target).some((e) => e.kind === "ruleHook" && e.hook === "immuneToIntrusion")) return 0;
   let bonus = 0;
   for (const m of parts(ctx, u.design).modules) for (const e of m.effects) if (e.kind === "ruleHook" && e.hook === "intrusionSuccess") bonus += Number(e.params?.percent ?? 0);
   for (const e of factionEffects(ctx, f)) if (e.kind === "ruleHook" && e.hook === "intrusionSuccess") bonus += Number(e.params?.percent ?? 0);
@@ -53,7 +54,8 @@ export function intrusionTargets(ctx: Ctx, f: FactionState, u: Unit): Settlement
 export function intrusionOptions(ctx: Ctx, f: FactionState, u: Unit, s: Settlement): IntrusionOption[] {
   const target = ctx.state.factions.find((x) => x.id === s.owner)!;
   const odds = successChance(ctx, f, u, target);
-  const pct = 1 + costPercent(ctx, target) / 100;
+  const local = settlementEffects(ctx, target, s).reduce((m, e) => (e.kind === "ruleHook" && e.hook === "localIntrusionCost" ? m * Number(e.params?.mult ?? 1) : m), 1);
+  const pct = (1 + costPercent(ctx, target) / 100) * local;
   const immune = effectsOf(ratingEffects(ctx.data, target, "security"), "immuneToBuyout").length > 0;
   const st = relState(ctx, f.id, target.id);
   const treachery = st === "treaty" || st === "pact" ? ` Exposure would break your ${REL_NAMES[st]}.` : "";
@@ -66,8 +68,9 @@ export function intrusionOptions(ctx: Ctx, f: FactionState, u: Unit, s: Settleme
     if (a.id === "int_sabotage" && !s.facilities.some((x) => x !== "fac_seat")) { ok = false; reason = "No facilities to sabotage."; }
     if (a.id === "int_buy_settlement" && (immune || s.id === target.seatId)) { ok = false; reason = s.id === target.seatId ? "A Seat cannot be bought." : "Their Security makes them immune."; }
     if (a.id === "int_buy_unit" && (immune || !ctx.state.units.some((v) => v.owner === target.id && dist(ctx.state.map, v.x, v.y, u.x, u.y) <= 1))) { ok = false; reason = immune ? "Their Security makes them immune." : "No unit next to the team."; }
+    if (ok && odds === 0) { ok = false; reason = `${target.def.name} is immune to intrusion.`; }
     if (ok && cost > f.credits) { ok = false; reason = `Costs ${cost} Credits.`; }
-    return { id: a.id, name: a.name, text: ACTION_TEXT[a.id] ?? "", cost, odds: a.id === "int_datalink" ? Math.min(0.95, odds + 0.2) : odds, ok, reason: reason || treachery.trim() };
+    return { id: a.id, name: a.name, text: ACTION_TEXT[a.id] ?? "", cost, odds: a.id === "int_datalink" ? odds ? Math.min(0.95, odds + 0.2) : 0 : odds, ok, reason: reason || treachery.trim() };
   });
 }
 

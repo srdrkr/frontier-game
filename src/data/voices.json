@@ -233,7 +233,7 @@
   "firstToMarket": "Credits bonus for discovering a tech before anyone else.",
   "indexedWorld": "Starts with the whole map's terrain revealed.",
   "selfPlay": "Units gain experience twice as fast from training facilities.",
-  "openWeights": "Any tech known by two or more of their contacts is free. Techs they research are given to their Treaty and Pact partners.",
+  "openWeights": "Any tech known by three or more of their contacts is free. Techs they research are given to their Treaty and Pact partners.",
   "network": "+1 Steady citizen in every settlement of size 6 or more.",
   "partnership": "Takes half of each Pact partner's Labs as research, and pays the partner Credits in return.",
   "enterprise": "Trade income doubled.",

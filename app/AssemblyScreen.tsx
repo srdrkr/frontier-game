@@ -1,6 +1,8 @@
 import type { Ctx, FactionState } from "../src/engine/state";
 import { callSession, castVote, PROPOSAL_TEXT, proposalName, proposalOptions, tally, totalVotes, votesOf } from "../src/engine/assembly";
 import { canStartComputeCorner, startComputeCorner, victoryPaths } from "../src/engine/victory";
+import { Face } from "./Leader";
+import { play } from "./sound";
 import { Hemicycle, Ring, Screen } from "./ui";
 
 const fname = (ctx: Ctx, id: string) => ctx.state.factions.find((f) => f.id === id)?.def.name ?? id;
@@ -30,7 +32,7 @@ export function AssemblyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
                 <div className="legend">Called by {fname(ctx, s.caller)}. {PROPOSAL_TEXT[s.proposal]} {s.caller !== me.id ? "The vote is counted at the end of this turn." : "The vote is counted when you end the turn."}</div>
                 <div className="actions">
                   {(s.candidates ?? ["yes", "no"]).concat("abstain").map((v) => (
-                    <button key={v} className={s.votes[me.id] === v ? "primary small" : "small"} onClick={() => { castVote(ctx, me, v); bump(); }}>
+                    <button key={v} className={s.votes[me.id] === v ? "primary small" : "small"} onClick={() => { castVote(ctx, me, v); play("vote"); bump(); }}>
                       {voteLabel(v)}
                     </button>
                   ))}
@@ -40,7 +42,7 @@ export function AssemblyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
                   <thead><tr><th>Faction</th><th className="num">Votes</th><th>Vote</th><th>Why</th></tr></thead>
                   <tbody>
                     {t.voters.map((v) => (
-                      <tr key={v.id}><td>{fname(ctx, v.id)}{v.id === me.id ? " (you)" : ""}</td><td className="num">{v.votes}</td><td>{voteLabel(v.vote)}</td><td className="legend">{v.reason}</td></tr>
+                      <tr key={v.id}><td><span className="seat"><Face def={ctx.state.factions.find((f) => f.id === v.id)!.def} size={30} /> {fname(ctx, v.id)}{v.id === me.id ? " (you)" : ""}</span></td><td className="num">{v.votes}</td><td>{voteLabel(v.vote)}</td><td className="legend">{v.reason}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -68,7 +70,7 @@ export function AssemblyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
               <thead><tr><th>Faction</th><th className="num">Votes</th><th className="num">Share</th></tr></thead>
               <tbody>
                 {ctx.state.factions.filter((f) => f.alive).sort((x, y) => votesOf(ctx, y) - votesOf(ctx, x)).map((f) => (
-                  <tr key={f.id}><td><span className="swatch" style={{ background: f.def.color }} /> {f.def.name}{f.id === me.id ? " (you)" : ""}</td><td className="num">{votesOf(ctx, f)}</td><td className="num">{Math.round((votesOf(ctx, f) / Math.max(1, total)) * 100)}%</td></tr>
+                  <tr key={f.id}><td><span className="seat"><Face def={f.def} size={30} /> {f.def.name}{f.id === me.id ? " (you)" : ""}{a.chair === f.id ? <span className="tag">Chair</span> : null}</span></td><td className="num">{votesOf(ctx, f)}</td><td className="num">{Math.round((votesOf(ctx, f) / Math.max(1, total)) * 100)}%</td></tr>
                 ))}
               </tbody>
             </table>

@@ -7,12 +7,13 @@ import { applyImprovement, canFoundAt, found, improvementOptions, moveToward, re
 import { declareWar as dipDeclareWar, propose } from "./diplomacy";
 import { chooseBuild, runMilitary, runScout, runSettler, runShapers, updateDesigns } from "./ai";
 import { findPath } from "./movement";
+import { expireBoosts } from "./powers";
 import { refreshRatings } from "./ratings";
 import { clampSliders, nextTowardGoal, setCharter, sliderCap, availableTechs } from "./research";
 import { buildCost, previewReport, rushBuy, rushCost } from "./settlement";
 import { BuildItem, Ctx, FactionState, hasSpecial, log, neighbors, Settlement, Tile, tileAt, Unit } from "./state";
 import { available } from "./units";
-import { tileYield } from "./yields";
+import { factionEffects, tileYield } from "./yields";
 
 export const SIGHT = 2;
 
@@ -23,6 +24,7 @@ const payloadKind = (ctx: Ctx, u: Unit) => ctx.data.payloads.find((p) => p.id ==
 /** Start-of-turn work for a human faction: moves, ongoing orders, automated units, designs, fog. */
 export function startHumanTurn(ctx: Ctx, f: FactionState) {
   if (!f.alive) return;
+  expireBoosts(ctx, f);
   refreshRatings(ctx, f);
   resetMoves(ctx, f);
   if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
@@ -76,8 +78,9 @@ function seers(ctx: Ctx, f: FactionState): Set<string> {
 
 function eachSight(ctx: Ctx, f: FactionState, add: (x: number, y: number, r: number) => void) {
   const who = seers(ctx, f);
-  for (const u of ctx.state.units) if (who.has(u.owner)) add(u.x, u.y, SIGHT);
-  for (const s of ctx.state.settlements) if (who.has(s.owner) || f.datalinks?.includes(s.id)) add(s.x, s.y, SIGHT + 1);
+  for (const u of ctx.state.units) if (who.has(u.owner)) add(u.x, u.y, u.design.modules.includes("mod_long_sensors") ? SIGHT + 2 : SIGHT);
+  const choir = factionEffects(ctx, f).some((e) => e.kind === "ruleHook" && e.hook === "seeAllStats");
+  for (const s of ctx.state.settlements) if (choir || who.has(s.owner) || f.datalinks?.includes(s.id)) add(s.x, s.y, SIGHT + 1);
 }
 
 export function updateFog(ctx: Ctx, f: FactionState) {
@@ -92,6 +95,8 @@ export function updateFog(ctx: Ctx, f: FactionState) {
   });
 }
 
+const seesAll = (ctx: Ctx, f: FactionState) => ctx.state.assembly?.chair === f.id || factionEffects(ctx, f).some((e) => e.kind === "ruleHook" && e.hook === "seeAll");
+
 /** Tiles the faction can see right now (for hiding other units). The Assembly Chair sees every unit. */
 export function visibleSet(ctx: Ctx, f: FactionState): Set<number> {
   const { map } = ctx.state;
@@ -101,7 +106,7 @@ export function visibleSet(ctx: Ctx, f: FactionState): Set<number> {
     if (c) out.add(c.y * map.width + c.x);
     for (const t of neighbors(map, x, y, r)) out.add(t.y * map.width + t.x);
   });
-  if (ctx.state.assembly?.chair === f.id) for (const u of ctx.state.units) out.add(u.y * map.width + ((u.x % map.width) + map.width) % map.width);
+  if (seesAll(ctx, f)) for (const u of ctx.state.units) out.add(u.y * map.width + ((u.x % map.width) + map.width) % map.width);
   return out;
 }
 

@@ -1,7 +1,7 @@
 import { ratingEffects } from "./ratings";
 import { techCost, grantTech } from "./research";
 import { isMilitary } from "./settlement";
-import { Ctx, Deal, FactionState, hasSpecial, log, MemoryEntry, Relation, RelState, Settlement, specialParam, Terms, dist } from "./state";
+import { Ctx, Deal, FactionState, hasSpecial, log, MemoryEntry, Relation, RelState, Settlement, specialParam, Terms, dist, finalBid } from "./state";
 import { attackValue, defenseValue } from "./units";
 
 // ---------------------------------------------------------------------------
@@ -101,7 +101,8 @@ export function mood(ctx: Ctx, f: FactionState, other: FactionState): Mood {
   const standing = (3 - other.standing) * 0.5;
   if (standing) add(`Standing: ${STANDING[other.standing]}`, standing);
   if ((f.def.aiWeights.conquer ?? 1) >= 4) add("Aggressive by nature", -1);
-  if (ctx.state.market && ctx.state.market.faction === other.id && !victoryAllies(ctx, other).includes(f.id)) add("Building the Compute Corner", -3);
+  const bid = finalBid(ctx);
+  if (bid?.faction === other.id && !victoryAllies(ctx, other).includes(f.id)) add(`Building the ${bid.what}`, -3);
   const t = ctx.state.turn;
   const byText = new Map<string, number>();
   for (const m of f.memory) if (m.about === other.id && m.until > t) {
@@ -578,8 +579,8 @@ export function aiDiplomacy(ctx: Ctx, f: FactionState) {
     if (st === "contact" && str.ratio <= 0.6 && conquer >= 2 && o.credits > 80 && rng.chance(0.02 * conquer)) {
       if (ask({ kind: "demand", get: { credits: Math.round(Math.min(o.credits * 0.3, 150) / 10) * 10 } }, 20)) continue;
     }
-    // Market victory alarm: go to war with the bidder.
-    const bid = ctx.state.market;
+    // Someone is about to win: go to war with them.
+    const bid = finalBid(ctx);
     if (bid && bid.faction === o.id && !victoryAllies(ctx, o).includes(f.id) && (st === "contact" || st === "truce" || (st === "treaty" && rng.chance(0.3)))) {
       if (st === "treaty") giveNotice(ctx, f, o.id);
       else if (str.ratio < 2.5 && rng.chance(0.5)) declareWar(ctx, f, o.id);

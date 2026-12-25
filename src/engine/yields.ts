@@ -1,5 +1,5 @@
 import type { Effect } from "../../spec/schema";
-import { effectsOf, ratingEffects } from "./ratings";
+import { breakthroughEffects, effectsOf, ratingEffects } from "./ratings";
 import { Ctx, FactionState, isSea, neighbors, Settlement, Tile } from "./state";
 
 export interface Yields {
@@ -27,9 +27,13 @@ function latticeYield(ctx: Ctx, f: FactionState): Yields {
   return y;
 }
 
-/** Effects that apply to this faction everywhere: its Landmarks. */
+const fxCaches = new WeakMap<FactionState, { l: number; v: number; out: Effect[] }>();
+
+/** Effects that apply to this faction everywhere: Landmarks, breakthroughs, masteries and powers in use. */
 export function factionEffects(ctx: Ctx, f: FactionState): Effect[] {
-  const out: Effect[] = [];
+  const hit = fxCaches.get(f), v = f.fxVersion ?? 0;
+  if (hit && hit.l === f.landmarks.length && hit.v === v) return hit.out;
+  const out: Effect[] = breakthroughEffects(ctx.data, f);
   for (const id of f.landmarks) {
     const lm = ctx.data.landmarks.find((l) => l.id === id);
     if (!lm) continue;
@@ -37,6 +41,7 @@ export function factionEffects(ctx: Ctx, f: FactionState): Effect[] {
     if (lm.effects.some((e) => e.kind === "ruleHook" && e.hook === "landmarkLocal")) continue;
     for (const e of lm.effects) if (!("scope" in e) || e.scope !== "here") out.push(e);
   }
+  fxCaches.set(f, { l: f.landmarks.length, v, out });
   return out;
 }
 
@@ -61,7 +66,7 @@ export function settlementEffects(ctx: Ctx, f: FactionState, s: Settlement): Eff
 }
 
 interface YieldCache {
-  t: number; l: number; g: string; e: string; v: string; h: string; rv: number; ac: number;
+  t: number; l: number; x: number; g: string; e: string; v: string; h: string; rv: number; ac: number;
   cap: { nutrients: boolean; materials: boolean; power: boolean };
   lattice: Yields;
   effects: Extract<Effect, { kind: "yieldPerTile" }>[];
@@ -72,9 +77,9 @@ const yieldCaches = new WeakMap<FactionState, YieldCache>();
 function yieldCache(ctx: Ctx, f: FactionState): YieldCache {
   const hit = yieldCaches.get(f);
   const ch = f.charter;
-  if (hit && hit.t === f.techsLearned && hit.l === f.landmarks.length && hit.g === ch.governance && hit.e === ch.economy && hit.v === ch.values && hit.h === ch.horizon && hit.rv === f.ratings.revenue && hit.ac === f.ratings.accord) return hit;
+  if (hit && hit.t === f.techsLearned && hit.l === f.landmarks.length && hit.x === (f.fxVersion ?? 0) && hit.g === ch.governance && hit.e === ch.economy && hit.v === ch.values && hit.h === ch.horizon && hit.rv === f.ratings.revenue && hit.ac === f.ratings.accord) return hit;
   const c: YieldCache = {
-    t: f.techsLearned, l: f.landmarks.length, g: ch.governance, e: ch.economy, v: ch.values, h: ch.horizon, rv: f.ratings.revenue, ac: f.ratings.accord,
+    t: f.techsLearned, l: f.landmarks.length, x: f.fxVersion ?? 0, g: ch.governance, e: ch.economy, v: ch.values, h: ch.horizon, rv: f.ratings.revenue, ac: f.ratings.accord,
     cap: { nutrients: capLifted(ctx, f, "nutrients"), materials: capLifted(ctx, f, "materials"), power: capLifted(ctx, f, "power") },
     lattice: latticeYield(ctx, f),
     effects: effectsOf([...ratingEffects(ctx.data, f, "revenue"), ...ratingEffects(ctx.data, f, "accord"), ...factionEffects(ctx, f)], "yieldPerTile"),

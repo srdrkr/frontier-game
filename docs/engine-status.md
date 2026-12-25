@@ -36,7 +36,7 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 ## Stubbed or missing (later phases)
 
 - Sea and air AI, transports, artillery, air refuel rules, zone of control. Dominion needs cross-water invasion, so the AI almost never wins by it yet.
-- Atrocities (the ban proposals only flip a flag).
+- Atrocities (the ban proposals only flip a flag). The transport bay and the amphibious module do nothing yet.
 - Climate (warming, sea level): phase 5.
 - Sell Cores, settlement cap, convergence-only rules: not built yet.
 
@@ -50,3 +50,7 @@ AI-vs-AI games on a Standard map run 300 turns without errors in about 25 to 50 
 ## 3D map (phase 7)
 
 The map view is three.js now. See [art.md](art.md). The engine didn't change.
+
+## Fun passes (phase 8)
+
+Breakthroughs, abilities, sparks, incidents and the Keystone alarm. See [fun.md](fun.md). Artillery, medics, cloak, Gates, warheads, convoys, drop rigs and the other modules listed as stubs before now have code.

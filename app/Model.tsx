@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type * as THREE from "three";
 import type { Design } from "../src/engine/state";
 import { settlementModel, type CityLook } from "./map3d/cities";
+import { emblemModel } from "./map3d/emblems";
 import { portrait, type Fit } from "./map3d/studio";
 import { unitKey, unitModel } from "./map3d/units";
 
@@ -44,3 +45,8 @@ export function UnitPortrait({ design, color, still, className }: { design: Desi
 export function CityPortrait({ look, half = 0.52, y = 0.2, className }: { look: CityLook; half?: number; y?: number; className?: string }) {
   return <Model id={`c|${JSON.stringify(look)}`} make={() => settlementModel(look)} fit={{ half, y }} className={className} />;
 }
+/** A research path's emblem, with `level` of its four breakthroughs in place. */
+export function Emblem({ path, level, color, still, className }: { path: string; level: number; color: string; still?: boolean; className?: string }) {
+  return <Model id={`e|${path}|${level}`} make={() => emblemModel(path, level, color)} fit={EMBLEM} still={still} className={className} />;
+}
+const EMBLEM: Fit = { half: 0.4, y: 0.27 };

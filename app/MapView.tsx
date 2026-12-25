@@ -46,6 +46,8 @@ function Map3D(p: MapProps) {
     return () => window.clearTimeout(id);
   }, [camera]);
 
+  useEffect(() => { if (p.strike) scene.current?.strike(p.strike.at, p.strike.color); }, [p.strike]);
+
   // route preview for the selected unit
   useEffect(() => {
     const s = scene.current; if (!s) return;

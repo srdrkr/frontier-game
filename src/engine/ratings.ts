@@ -2,6 +2,15 @@ import { RATINGS, type Effect, type Rating } from "../../spec/schema";
 import type { GameData } from "../data";
 import type { Ctx, FactionState } from "./state";
 
+/** Everything the faction's picks give it: breakthroughs, masteries and powers in use. */
+export function breakthroughEffects(data: GameData, f: FactionState): Effect[] {
+  const out: Effect[] = [];
+  for (const [tech, pick] of Object.entries(f.breakthroughs ?? {})) out.push(...(data.breakthroughOf.get(tech)?.step.options[pick].effects ?? []));
+  for (const id of f.masteries ?? []) out.push(...(data.breakthroughs.paths.find((p) => p.id === id)?.mastery.effects ?? []));
+  for (const b of f.boosts ?? []) out.push(...b.effects);
+  return out;
+}
+
 /** Raw (unclamped) ratings: faction offsets + charter + favored bonus + Landmark rating hooks. */
 export function computeRatings(data: GameData, f: FactionState): Record<Rating, number> {
   const r = Object.fromEntries(RATINGS.map((k) => [k, f.def.ratings[k] ?? 0])) as Record<Rating, number>;
@@ -23,6 +32,7 @@ export function computeRatings(data: GameData, f: FactionState): Record<Rating, 
       }
     }
   }
+  for (const e of breakthroughEffects(data, f)) if (e.kind === "ruleHook" && e.hook === "ratingDelta") r[e.params?.rating as Rating] += Number(e.params?.amount ?? 0);
   return r;
 }
 
