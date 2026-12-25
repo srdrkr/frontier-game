@@ -76,12 +76,10 @@ export function sparkLeads(ctx: Ctx, f: FactionState): Lead[] {
     .sort((a, b) => b.have / b.need - a.have / a.need || a.need - b.need);
 }
 
-const wants = new WeakMap<FactionState, { turn: number; ids: Set<string> }>();
-/** Facilities and improvements that would bring the faction's next few sparks closer. Worked out once a turn. */
-export function sparkWants(ctx: Ctx, f: FactionState): Set<string> {
-  const was = wants.get(f);
-  if (was?.turn === ctx.state.turn) return was.ids;
-  const ids = new Set(sparkLeads(ctx, f).slice(0, 6).flatMap((l) => { const n = ctx.data.sparks[l.tech]!.need; return (n.kind === "imp" || n.kind === "fac") && l.need - l.have <= 4 ? n.of ?? [] : []; }));
-  wants.set(f, { turn: ctx.state.turn, ids });
+/** Facilities and improvements that would bring the faction's next few sparks closer. Worked out once a turn, and saved so a loaded game plays on the same way. */
+export function sparkWants(ctx: Ctx, f: FactionState): string[] {
+  if (f.wants?.turn === ctx.state.turn) return f.wants.ids;
+  const ids = [...new Set(sparkLeads(ctx, f).slice(0, 6).flatMap((l) => { const n = ctx.data.sparks[l.tech]!.need; return (n.kind === "imp" || n.kind === "fac") && l.need - l.have <= 4 ? n.of ?? [] : []; }))];
+  f.wants = { turn: ctx.state.turn, ids };
   return ids;
 }

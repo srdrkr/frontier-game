@@ -36,13 +36,13 @@ export function rollIncident(ctx: Ctx, f: FactionState) {
 /** Takes one of the two ways out. Returns what happened and where. */
 export function answerIncident(ctx: Ctx, f: FactionState, pick: 0 | 1): { outcome: IncidentOutcome; learned: string[]; at: { x: number; y: number } } | null {
   const now = incidentOf(ctx, f);
-  if (!now) { f.incident = undefined; return null; }
+  if (!now) { delete f.incident; return null; }
   const { incident, town: s } = now, o = incident.options[pick]!;
   const outcome = o.outcomes.length > 1 && !ctx.state.rng.chance((o.outcomes[0]!.p ?? 50) / 100) ? o.outcomes[1]! : o.outcomes[0]!;
   const learned: string[] = [];
   for (const g of outcome.get) take(ctx, f, s, g, learned);
   (f.incidents ??= []).push(incident.id);
-  f.incident = undefined;
+  delete f.incident;
   log(ctx, "incident", `${incident.title}, ${s.name}: ${o.name.replace("{town}", s.name)}`, f.id);
   return { outcome, learned, at: { x: s.x, y: s.y } };
 }

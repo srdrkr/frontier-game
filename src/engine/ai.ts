@@ -166,7 +166,7 @@ export function chooseBuild(ctx: Ctx, f: FactionState, s: Settlement, d: ReturnT
   if (f.atWar.length && ctx.state.rng.chance(0.15 + 0.08 * goalWeight(f, "conquer"))) return { kind: "unit", design: d.attacker };
   // Facilities by value per cost
   const opts = ctx.data.facilities.filter((x) => !s.facilities.includes(x.id) && available(ctx, f, x.id) && facilityValue[x.id]);
-  const scored = opts.map((x) => ({ x, v: (facilityValue[x.id]!(ctx, f, s) + (sparkWants(ctx, f).has(x.id) ? 1.5 : 0)) / Math.max(1, buildCost(ctx, f, s, { kind: "facility", id: x.id }) / 40) - x.upkeep * 0.4 })).filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v);
+  const scored = opts.map((x) => ({ x, v: (facilityValue[x.id]!(ctx, f, s) + (sparkWants(ctx, f).includes(x.id) ? 1.5 : 0)) / Math.max(1, buildCost(ctx, f, s, { kind: "facility", id: x.id }) / 40) - x.upkeep * 0.4 })).filter((o) => o.v > 0.5).sort((a, b) => b.v - a.v);
   if (scored.length && (f.credits > 0 || scored[0]!.x.upkeep === 0)) return { kind: "facility", id: scored[0]!.x.id };
   // orbitals late
   const orb = ctx.data.orbitals.find((o) => available(ctx, f, o.id) && (f.orbitals[o.id] ?? 0) < mine.length);
@@ -277,7 +277,7 @@ function improvementGain(ctx: Ctx, f: FactionState, t: ReturnType<typeof tileAt>
   const after = tileYield(ctx, f, t, s);
   t.improvements = saved.imps; t.cover = saved.cover; t.rockiness = saved.rock;
   const v = (y: typeof before) => y.nutrients * 1.3 + y.materials * 1.4 + y.power * 1.0;
-  return (v(after) - v(before)) / Math.max(1, def.turns / 4) - def.stressWeight * 2 + (sparkWants(ctx, f).has(imp) ? 0.8 : 0);
+  return (v(after) - v(before)) / Math.max(1, def.turns / 4) - def.stressWeight * 2 + (sparkWants(ctx, f).includes(imp) ? 0.8 : 0);
 }
 
 export function runMilitary(ctx: Ctx, f: FactionState, u: Unit) {

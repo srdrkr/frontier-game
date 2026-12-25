@@ -1,3 +1,31 @@
+# Balance findings, fun passes (phase 8)
+
+Breakthroughs, sparks and incidents changed the race, so the phase 6 numbers no longer hold. 40 games, 500 turns, Standard map, seeds from 1000:
+
+| Faction | First run with breakthroughs (28 games) | Final (40 games) |
+| --- | --- | --- |
+| OpenAI | 39% | 33% |
+| DeepMind | 11% | 20% |
+| Meta | 25% | 15% |
+| xAI | 0% | 15% |
+| Anthropic | 7% | 8% |
+| Hugging Face | 14% | 8% |
+| Microsoft | 4% | 3% |
+
+Not on target yet: OpenAI is above 20% and Microsoft rarely wins. With 40 games, the 95% range on OpenAI is about 20% to 48%.
+
+Victory mix: Convergence 36, Mandate 4. Games end around turn 195 (139 to 243).
+
+What changed:
+
+1. Research had started to run away late (one tech a turn by turn 145), so tech cost gained a cubic term: `costCubic` 0.01, `costQuadratic` 0.6.
+2. The head start for being first in the world went from 35% to 25% of the next tech.
+3. Techs known by factions you've met are cheaper than before (12% each, up to 50%), which helps whoever is behind.
+4. Open Weights needs three contacts who know a tech (was two). First to Market pays 15 Credits (was 25).
+5. Ratings: OpenAI, Meta and xAI lost some; Anthropic, DeepMind and Microsoft gained one point where they were weakest.
+
+Ideas to test: OpenAI without its Industry point; a reason to win by something other than the Keystone (Convergence is 90% of wins).
+
 # Balance findings, phase 6
 
 Final run: [run 9](2026-12-19-phase6-run9-final.md), 100 games, 500 turns, Standard map. Target met: no faction above 20%.

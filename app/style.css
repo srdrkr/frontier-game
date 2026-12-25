@@ -280,7 +280,7 @@ button .key { font-family: var(--mono); font-size: 10px; color: var(--dim); marg
 .unl { margin-top: 5px; }
 .leads { display: flex; flex-wrap: wrap; gap: 5px; } .holders { display: flex; gap: 5px; flex-wrap: wrap; }
 .detail .quote { margin-top: 16px; font-size: 12px; }
-@media (max-width: 1500px) { .aim { position: relative; grid-template-columns: 1fr; padding-left: 9px; } .aim .emblem { position: absolute; right: 0; top: -2px; width: 64px; height: 72px; margin: 0; } .aim .aimtext { position: relative; } .aim .aimtext > b { margin-top: 9px; } .nowcard { grid-template-columns: 82px 1fr; } }
+@media (max-width: 1500px) { .aim { position: relative; grid-template-columns: 1fr; padding-left: 9px; } .aim .emblem { position: absolute; right: 0; top: -5px; width: 58px; height: 64px; margin: 0; } .aim .aimtext { position: relative; } .aim .aimtext > b { margin-top: 9px; } .nowcard { grid-template-columns: 82px 1fr; } }
 
 /* reveal */
 .reveal { position: fixed; inset: 0; z-index: 12; display: grid; place-items: center; overflow: auto; background: radial-gradient(ellipse at 50% 34%, color-mix(in srgb, var(--hue) 42%, #0a0d16), #070910 68%); animation: fade 0.35s; }

@@ -177,6 +177,8 @@ export interface FactionState {
   boosts?: { name: string; effects: Effect[]; until: number }[];
   /** Techs made cheaper by something the faction did. */
   sparks?: string[];
+  /** What would finish the next sparks, for the AI and automated units. */
+  wants?: { turn: number; ids: string[] };
   /** An incident waiting for an answer, and the settlement it happens in. */
   incident?: { id: string; at: number };
   /** Incidents this faction has had. */

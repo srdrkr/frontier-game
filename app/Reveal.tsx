@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
-import type { Tech } from "../spec/schema";
+import type { Effect, Tech } from "../spec/schema";
 import type { Ctx, Design, FactionState } from "../src/engine/state";
 import { availableTechs, chooseBreakthrough, routeTo } from "../src/engine/research";
 import { refreshPreviews, setResearch } from "../src/engine/player";
@@ -13,6 +13,9 @@ import { play } from "./sound";
 import { passage } from "./text";
 
 interface Props { ctx: Ctx; me: FactionState; techs: string[]; labsPerTurn: number; bump: () => void; close: () => void; tree: () => void }
+
+/** Gains that arrive all at once, the turn you pick them. */
+const once = (e: Effect) => e.kind === "freeTechs" || (e.kind === "ruleHook" && ["orbitalGift", "revealMap"].includes(e.hook));
 
 /** What the labs just finished, one at a time. Breakthroughs take the whole screen and ask for a decision. */
 export function Reveal({ ctx, me, techs, labsPerTurn, bump, close, tree }: Props) {
@@ -57,7 +60,7 @@ export function Reveal({ ctx, me, techs, labsPerTurn, bump, close, tree }: Props
                   <button key={o.name} disabled={!open && pick !== i} className={`pick ${pick === i ? "won" : ""} ${pick !== null && pick !== i ? "lost" : ""}`} onClick={() => open && choose(i as 0 | 1)}>
                     <span className="picksign"><OptionSign of={o} /></span>
                     <b>{o.name}</b>
-                    <span className="tag">{o.power ? `New ability, every ${o.power.recharge} turns` : "Always on"}</span>
+                    <span className="tag">{o.power ? `New ability, every ${o.power.recharge} turns` : o.effects.every(once) ? "Right now" : "Always on"}</span>
                     <span>{describeOption(d, o)}</span>
                   </button>
                 ))}
