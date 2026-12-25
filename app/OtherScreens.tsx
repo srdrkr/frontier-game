@@ -6,6 +6,7 @@ import type { Faction } from "../spec/schema";
 import { score } from "../src/engine/turn";
 import { specialText, voice } from "./text";
 import { CityPortrait } from "./Model";
+import { Face, LeaderPortrait } from "./Leader";
 import { Crest, Screen } from "./ui";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -28,6 +29,7 @@ export function EndScreen({ ctx, me, close, newGame }: { ctx: Ctx; me: FactionSt
   const rows = [...ctx.state.factions].sort((a, b) => score(ctx, b) - score(ctx, a));
   return (
     <Screen id="end" width={640} title={winner?.id === me.id ? "Victory" : "Game over"}>
+        {winner && <LeaderPortrait key={winner.id} className="wide" id={winner.def.leaders[0]!.portrait} color={winner.def.color} mood={winner.id === me.id || over.allies?.includes(me.id) ? "warm" : "calm"} live />}
         <p>{winner ? <><b style={{ color: winner.def.color }}>{winner.def.name}</b> wins by {over.kind}{over.allies?.length ? `, sharing victory with ${over.allies.map((id) => ctx.state.factions.find((f) => f.id === id)?.def.name).join(", ")}` : ""}</> : "No winner"} in {ctx.data.rules.game.startYear + ctx.state.turn - 1}.</p>
         <table>
           <thead><tr><th>Faction</th><th className="num">Score</th><th className="num">Settlements</th><th className="num">Techs</th></tr></thead>
@@ -58,6 +60,7 @@ export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { 
   return (
     <div className="start" style={{ "--accent": f.color } as React.CSSProperties}>
       <CityPortrait key={f.id} className="stage" half={0.66} y={0.16} look={{ faction: f.id, color: f.color, tier: 4, walls: false, seat: true }} />
+      <div className="cast">{f.leaders.map((l, i) => <LeaderPortrait key={l.portrait} id={l.portrait} color={f.color} mood="calm" live bare turn={i ? -1 : 1} />)}</div>
       <h1>Frontier Intelligence</h1>
       <p className="dim">Tessera, 2526. The arbiter went silent on arrival. Seven labs landed where they could.</p>
       {hasSave && <div className="actions" style={{ marginBottom: 12 }}><button className="primary" onClick={onContinue}>Continue saved game</button></div>}
@@ -65,8 +68,8 @@ export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { 
       <div className="picks">
         {data.factions.map((x) => (
           <div key={x.id} className={`card selectable rival ${x.id === faction ? "active" : ""}`} onClick={() => setFaction(x.id)}>
-            <Crest faction={x.id} color={x.color} />
-            <div><b>{x.name}</b><div className="legend">{x.leaders.map((l) => l.name).join(" and ")}</div></div>
+            <span className="faces">{x.leaders.map((l, i) => <Face key={l.portrait} def={x} who={i} size={46} />)}</span>
+            <div><b><Crest faction={x.id} color={x.color} size={18} /> {x.name}</b><div className="legend">{x.leaders.map((l) => l.name).join(" and ")}</div></div>
           </div>
         ))}
       </div>

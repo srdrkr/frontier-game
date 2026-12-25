@@ -20,18 +20,20 @@ import { SettlementScreen } from "./SettlementScreen";
 import { ResearchScreen } from "./ResearchScreen";
 import { CharterScreen } from "./CharterScreen";
 import { EndScreen, LogScreen, NewGameScreen, type NewGameChoice } from "./OtherScreens";
-import { DiplomacyScreen } from "./DiplomacyScreen";
+import { CallScreen, DiplomacyScreen } from "./DiplomacyScreen";
 import { AssemblyScreen, VictoryScreen } from "./AssemblyScreen";
 import { WorkshopScreen } from "./WorkshopScreen";
 import { intrusionOptions, intrusionTargets, isIntrusionTeam, performIntrusion } from "../src/engine/intrusion";
 import { IMPROVEMENT_TEXT, itemName, terrainName, unlockInfo, year, yieldsText } from "./describe";
 import { passage } from "./text";
 import { UnitPortrait } from "./Model";
+import { Face, LeaderPortrait } from "./Leader";
+import { relState } from "../src/engine/diplomacy";
 import { Icon, Screen, SCREENS, type ScreenId } from "./ui";
 
 const SAVE_KEY = "frontier-intelligence-save";
 
-type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions" } | { kind: "assembly" } | { kind: "workshop" } | { kind: "victory" } | { kind: "log" } | { kind: "end" } | { kind: "help" } | { kind: "discovery"; techs: string[] };
+type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | { kind: "charter" } | { kind: "factions"; open?: string } | { kind: "call"; faction: string; why: "contact" | "war" } | { kind: "assembly" } | { kind: "workshop" } | { kind: "victory" } | { kind: "log" } | { kind: "end" } | { kind: "help" } | { kind: "discovery"; techs: string[] };
 
 function storageGet(): string | null { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } }
 function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
@@ -62,6 +64,25 @@ export function App() {
   const me = ctx ? humanFaction(ctx) : undefined;
   // For automated playtests and the browser console.
   (window as unknown as { __frontier?: unknown }).__frontier = { ctx, bump };
+
+  // Someone new, or someone who just declared war, calls you before anything else.
+  const stances = useRef<{ of: Ctx; by: Map<string, string> } | null>(null);
+  useEffect(() => {
+    if (!ctx || !me) { stances.current = null; return; }
+    const now = new Map(ctx.state.factions.filter((f) => f !== me && f.alive).map((f) => [f.id, me.contacts.includes(f.id) ? relState(ctx, me.id, f.id) : "none"]));
+    const was = stances.current?.of === ctx ? stances.current.by : null;
+    stances.current = { of: ctx, by: now };
+    if (!was || ctx.state.over) return;
+    const calls: Modal[] = [];
+    for (const [id, st] of now) {
+      const before = was.get(id) ?? "none", theirs = ctx.state.log.slice(-60).some((e) => e.kind === "war" && e.faction === id && e.text.includes(me.def.name));
+      if (st === "war" && before !== "war" && (theirs || before === "none")) calls.push({ kind: "call", faction: id, why: "war" });
+      else if (before === "none" && st !== "none") calls.push({ kind: "call", faction: id, why: "contact" });
+    }
+    if (!calls.length) return;
+    setModalQueue((q) => [...calls.slice(1), ...(modal ? [modal] : []), ...q]); setModal(calls[0]!);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [version]);
 
   const say = useCallback((s: string) => { setToast(s); window.setTimeout(() => setToast((t) => (t === s ? null : t)), 4000); }, []);
 
@@ -268,7 +289,7 @@ export function App() {
   return (
     <div className="app" style={{ "--accent": me.def.color } as React.CSSProperties}>
       <div className="topbar">
-        <span className="faction"><span className="swatch" style={{ background: me.def.color }} />{me.def.name}</span>
+        <span className="faction"><Face def={me.def} size={34} />{me.def.name}</span>
         <span className="stat"><span className="label">Year</span><span className="num">{year(ctx)} <span className="dim">T{ctx.state.turn}</span></span></span>
         <span className="stat"><span className="label">Credits</span><span className="num">{me.credits} <span className={creditsPerTurn >= 0 ? "good" : "bad"}>{creditsPerTurn >= 0 ? "+" : ""}{creditsPerTurn}</span></span></span>
         <span className="stat" style={{ cursor: "pointer", minWidth: 170 }} onClick={() => setModal({ kind: "research" })}>
@@ -409,7 +430,8 @@ export function App() {
       })()}
       {modal?.kind === "research" && <ResearchScreen ctx={ctx} me={me} labsPerTurn={labsPerTurn} bump={bump} close={closeModal} />}
       {modal?.kind === "charter" && <CharterScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} />}
-      {modal?.kind === "factions" && <DiplomacyScreen ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
+      {modal?.kind === "factions" && <DiplomacyScreen key={modal.open} open={modal.open} ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
+      {modal?.kind === "call" && (() => { const o = ctx.state.factions.find((f) => f.id === modal.faction)!; return <CallScreen key={o.id + modal.why} ctx={ctx} me={me} o={o} why={modal.why} close={closeModal} talk={() => setModal({ kind: "factions", open: o.id })} />; })()}
       {modal?.kind === "assembly" && <AssemblyScreen ctx={ctx} me={me} bump={bump} close={closeModal} say={say} />}
       {modal?.kind === "workshop" && <WorkshopScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
       {modal?.kind === "victory" && <VictoryScreen ctx={ctx} me={me} bump={bump} close={() => setModal(null)} say={say} />}
@@ -422,8 +444,8 @@ export function App() {
               const t = data.techById.get(id); const p = passage(ctx, id);
               return (
                 <div key={id} className="card" style={{ marginTop: 8, borderLeft: `3px solid ${p?.color ?? "var(--accent)"}` }}>
-                  <b>{t?.name}</b>
-                  {p && <div style={{ fontStyle: "italic", margin: "4px 0" }}>"{p.text}"<div className="legend" style={{ color: p.color }}>{p.by}</div></div>}
+                  <div className="big">{t?.name}</div>
+                  {p && <div className="quote">{p.portrait && <span className="face" style={{ "--fc": p.color } as React.CSSProperties}><LeaderPortrait id={p.portrait} color={p.color} /></span>}<div>"{p.text}"<div className="legend" style={{ color: p.color }}>{p.by}</div></div></div>}
                   {t?.unlocks.length ? <div className="legend">Unlocks: {t.unlocks.map((u) => unlockInfo(data, u).name).join(", ")}</div> : null}
                 </div>
               );

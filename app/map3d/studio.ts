@@ -87,7 +87,7 @@ function openStage(): Stage | null {
       renderer.setSize(w, h, false); u.uTime.value = time; rim.color.set(color).lerp(new THREE.Color("#ffffff"), 0.35);
       body.geometry = p.body; head.geometry = p.head; hair.geometry = p.hair;
       body.scale.setScalar(1 + pose.breath * 0.006); body.position.y = pose.breath * 0.003;
-      neck.position.set(0, -0.34 + pose.breath * 0.004, -0.05); neck.rotation.set(pose.pitch, pose.yaw, pose.tilt, "YXZ");
+      neck.position.set(0, -0.34 + pose.breath * 0.004, -0.05); neck.rotation.set(pose.pitch, pose.yaw, pose.tilt, "YXZ"); neck.scale.set(1.07, 1, 1.02);
       head.position.set(0, 0.3, 0.05); hair.position.copy(head.position);
       for (const [i, s] of [-1, 1].entries()) {
         const at = new THREE.Vector3(s * p.eyeAt[0], p.eyeAt[1] + 0.3, p.eyeAt[2] + 0.05);
@@ -107,6 +107,18 @@ export function leaderShot(c: CanvasRenderingContext2D, p: LeaderParts, color: s
   if (stage === undefined) { try { stage = openStage(); } catch { stage = null; } }
   const { width: w, height: h } = c.canvas;
   if (!stage || !w || !h) return false;
-  c.drawImage(stage.draw(p, w, h, color, time, pose, half, y), 0, 0);
+  const shot = stage.draw(p, w, h, color, time, pose, half, y);
+  if (!p.ghost) { c.drawImage(shot, 0, 0); return true; }
+  // This one is a projection: fine scan lines, a blue cast, and now and then a slice that slips.
+  veil ??= document.createElement("canvas"); veil.width = w; veil.height = h;
+  const v = veil.getContext("2d")!, step = Math.max(2, Math.round(h / 170));
+  v.drawImage(shot, 0, 0); v.globalCompositeOperation = "source-atop";
+  v.fillStyle = "rgba(70,150,255,0.10)"; v.fillRect(0, 0, w, h); v.fillStyle = "rgba(6,20,60,0.20)";
+  if (h > 220) for (let i = Math.floor((time * 12) % (step * 2)) - step * 2; i < h; i += step * 2) v.fillRect(0, i, w, step);
+  const band = ((time * 0.16) % 1.4) * h; const g = v.createLinearGradient(0, band - h * 0.09, 0, band + h * 0.02); g.addColorStop(0, "rgba(140,200,255,0)"); g.addColorStop(1, "rgba(160,215,255,0.28)"); v.fillStyle = g; v.fillRect(0, band - h * 0.09, w, h * 0.11);
+  v.globalCompositeOperation = "source-over";
+  c.globalAlpha = 0.95; c.drawImage(veil, 0, 0); c.globalAlpha = 1;
+  const slip = Math.sin(time * 0.9) * Math.sin(time * 2.3); if (slip > 0.86) { const y0 = Math.floor(h * (0.25 + 0.4 * Math.abs(Math.sin(Math.floor(time * 9))))), th = Math.floor(h * 0.045); c.drawImage(veil, 0, y0, w, th, w * 0.02, y0, w, th); }
   return true;
 }
+let veil: HTMLCanvasElement | undefined;
