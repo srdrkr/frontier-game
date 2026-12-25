@@ -1,7 +1,7 @@
 import type * as THREE from "three";
 import type { Design } from "../../src/engine/state";
 import { YIELD_COLORS } from "../mapShared";
-import { BLINK, Builder, COOL, ngon, type P2, type V3, WARM } from "./builder";
+import { BLINK, Builder, type P2, type Slice, type V3, WARM } from "./builder";
 
 const PI = Math.PI;
 const HULL = "#ece6d8", STEEL = "#8d93a1", GUN = "#3c404c", DARK = "#262932", GLASS = "#7fe9ff", AMBER = "#ffb347", HAZARD = "#ffc21f";
@@ -32,34 +32,50 @@ export const unitKey = (d: Design) => `${d.frame}|${d.payload}|${d.shielding}`;
 /** A weapon with its breech at the origin, pointing along +z. */
 function weapon(b: Builder, payload: string, k = 1) {
   const w = WEAPON[payload] ?? WEAPON.pay_sidearm!, L = w.len, c = w.color;
+  const barrel = (x: number, y: number, r: number, l: number) => b.group([x, y, 0], [PI / 2, 0, 0], () => {
+    // jacket, tube, then a slotted muzzle
+    b.lathe([[r * 1.55, 0], [r * 1.55, l * 0.24], [r * 1.05, l * 0.29], [r, l * 0.8], [r * 1.5, l * 0.82], [r * 1.5, l * 0.87], [r * 1.15, l * 0.885], [r * 1.15, l * 0.9], [r * 1.5, l * 0.915], [r * 1.5, l * 0.97], [r * 1.2, l], [0, l]], { color: GUN, shade: 0 }, 12).ball(r * 0.85, { at: [0, l, 0], scale: [1, 0.5, 1], color: c, glow: 2.4 }, 8);
+  });
+  // receiver: a rounded casing with a colored spine
+  const casing = (W: number, H: number, l: number, z = -0.05) => {
+    const body = [{ z, w: W * 0.36, h: H * 0.32 }, { z: z + l * 0.16, w: W * 0.5, h: H * 0.5 }, { z: z + l * 0.7, w: W * 0.5, h: H * 0.47 }, { z: z + l, w: W * 0.34, h: H * 0.36 }].map((q) => ({ ...q, n: 4 }));
+    b.loft(body, { color: HULL }, 14).loft(body, { color: STEEL }, 14, [0.3, 0.42], 0.0018).block(W * 0.24, 0.008, l * 0.5, { at: [0, H * 0.46, z + l * 0.45], color: c, glow: 0.8 }, 0.003);
+  };
   b.group([0, 0, 0], 0, () => {
-    const barrel = (x: number, y: number, r: number, l: number) => { b.rod([x, y, 0], [x, y, l], r, { color: GUN }, 10).rod([x, y, l * 0.86], [x, y, l + 0.004], r * 1.35, { color: STEEL }, 10).ball(r * 0.95, { at: [x, y, l + 0.006], color: c, glow: 2.4 }, 8); };
     switch (w.shape) {
       case "rifle":
-        b.block(0.042, 0.05, 0.11, { at: [0, -0.026, 0], color: HULL }).box(0.012, 0.05, 0.03, { at: [0, -0.045, 0.02], color: GUN }).box(0.046, 0.01, 0.07, { at: [0, 0.012, 0], color: c, glow: 0.8 }); barrel(0, 0, 0.0115, L); b.box(0.012, 0.018, 0.045, { at: [0, 0.036, 0.01], color: GUN }); break;
+        casing(0.044, 0.054, 0.13); barrel(0, 0, 0.0105, L);
+        b.limb([0, -0.02, 0.01], [0, -0.07, 0.026], [[0, 0.008, 0.014], [1, 0.007, 0.011]], { color: GUN }, { n: 4 }).block(0.012, 0.014, 0.05, { at: [0, 0.03, 0.01], color: GUN }, 0.004).ball(0.006, { at: [0, 0.038, 0.035], color: c, glow: 1.6 }, 6); break;
       case "cannon":
-        b.block(0.075, 0.075, 0.12, { at: [0, -0.038, -0.01], color: HULL }); barrel(0, 0, 0.022, L); b.rod([0, 0, L * 0.3], [0, 0, L * 0.6], 0.029, { color: STEEL }, 10); break;
+        casing(0.08, 0.08, 0.14, -0.07); barrel(0, 0, 0.02, L); b.lathe([[0.021, 0], [0.031, 0.008], [0.031, L * 0.2], [0.021, L * 0.24]], { at: [0, 0, L * 0.34], rot: [PI / 2, 0, 0], color: STEEL }, 14); break;
       case "twin":
-        b.block(0.105, 0.06, 0.12, { at: [0, -0.03, -0.01], color: HULL }); barrel(-0.028, 0, 0.0135, L); barrel(0.028, 0, 0.0135, L); b.box(0.075, 0.012, 0.02, { at: [0, 0, L * 0.55], color: STEEL }); break;
+        casing(0.11, 0.064, 0.14, -0.07); barrel(-0.028, 0, 0.0125, L); barrel(0.028, 0, 0.0125, L); b.block(0.08, 0.014, 0.02, { at: [0, -0.007, L * 0.52], color: STEEL }, 0.004); break;
       case "rack": {
-        b.block(0.13, 0.09, L, { at: [0, -0.045, L * 0.3], color: HULL }).box(0.134, 0.012, L * 0.6, { at: [0, 0.03, L * 0.25], color: STEEL });
-        for (const x of [-0.04, 0, 0.04]) for (const y of [-0.02, 0.02]) b.rod([x, y, L * 0.7], [x, y, L * 0.82], 0.0145, { color: DARK }, 8).ball(0.0105, { at: [x, y, L * 0.82], color: c, glow: 1.6 }, 8);
+        b.block(0.136, 0.094, L, { at: [0, -0.047, L * 0.3], color: HULL }, 0.016).block(0.14, 0.014, L * 0.6, { at: [0, 0.022, L * 0.25], color: STEEL }, 0.004).block(0.05, 0.006, L * 0.5, { at: [0, 0.046, L * 0.3], color: c, glow: 0.7 }, 0.002);
+        for (const x of [-0.04, 0, 0.04]) for (const y of [-0.02, 0.02]) b.group([x, y, L * 0.76], [PI / 2, 0, 0], () => b.lathe([[0.016, 0], [0.0175, 0.018], [0.0125, 0.02], [0.012, 0.006], [0, 0.006]], { color: DARK }, 12).lathe([[0.011, 0], [0.009, 0.012], [0, 0.026]], { color: c, glow: 1.5 }, 8, true));
         break;
       }
       case "coil":
-        b.block(0.085, 0.08, 0.13, { at: [0, -0.04, -0.02], color: HULL }); barrel(0, 0, 0.0145, L);
-        for (let i = 0; i < 5; i++) b.hoop(0.031, 0.0065, { at: [0, 0, 0.07 + (i * (L - 0.09)) / 5], rot: [PI / 2, 0, 0], color: i % 2 ? STEEL : c, glow: i % 2 ? 0 : 1.1 }, PI * 2, 14); break;
+        casing(0.09, 0.084, 0.15, -0.08); barrel(0, 0, 0.0135, L);
+        for (let i = 0; i < 5; i++) b.hoop(0.031, 0.0068, { at: [0, 0, 0.085 + (i * (L - 0.12)) / 5], rot: [PI / 2, 0, 0], color: i % 2 ? STEEL : c, glow: i % 2 ? 0 : 1.1 }, PI * 2, 16);
+        for (const x of [-1, 1]) b.rod([x * 0.031, 0, 0.05], [x * 0.031, 0, L * 0.78], 0.0045, { color: STEEL }, 6); break;
       case "lance":
-        b.block(0.07, 0.075, 0.15, { at: [0, -0.038, -0.03], color: HULL }).group([0, 0, 0.04], [PI / 2, 0, 0], () => b.prism(4, 0.026, 0.006, L - 0.04, { color: GUN }));
-        b.rod([0, 0.018, 0.05], [0, 0.006, L], 0.0055, { color: c, glow: 2 }, 5).ball(0.016, { at: [0, 0, L], color: c, glow: 2.6 }, 10); break;
+        casing(0.074, 0.08, 0.17, -0.1);
+        b.limb([0, 0, 0.04], [0, 0, L], [[0, 0.028, 0.026], [0.2, 0.02, 0.03], [0.7, 0.011, 0.018], [1, 0.004, 0.005]], { color: GUN }, { n: 2 }).rod([0, 0.028, 0.06], [0, 0.007, L], 0.005, { color: c, glow: 2 }, 6).ball(0.015, { at: [0, 0, L], color: c, glow: 2.6 }, 10).hoop(0.026, 0.005, { at: [0, 0, 0.1], rot: [PI / 2, 0, 0], color: c, glow: 1 }, PI * 2, 14); break;
       case "prongs":
-        b.block(0.09, 0.07, 0.12, { at: [0, -0.035, -0.01], color: HULL });
-        for (const x of [-1, 1]) b.rod([x * 0.036, 0, 0.04], [x * 0.03, 0, L], 0.0095, { color: GUN }, 6).box(0.02, 0.02, 0.05, { at: [x * 0.036, 0, L * 0.6], color: STEEL });
-        b.ball(0.019, { at: [0, 0, L * 0.92], color: c, glow: 2.6 }, 10).rod([0, 0, 0.05], [0, 0, L * 0.9], 0.0045, { color: c, glow: 1.6 }, 4); break;
+        casing(0.094, 0.074, 0.14, -0.07);
+        for (const x of [-1, 1]) b.limb([x * 0.036, 0, 0.03], [x * 0.026, 0, L], [[0, 0.013, 0.016], [0.35, 0.011, 0.021], [0.75, 0.009, 0.014], [1, 0.002, 0.004]], { color: GUN }, { n: 3 }).limb([x * 0.039, 0, L * 0.4], [x * 0.034, 0, L * 0.7], [[0, 0.01, 0.014], [0.5, 0.013, 0.02], [1, 0.01, 0.012]], { color: STEEL }, { n: 4 });
+        b.ball(0.018, { at: [0, 0, L * 0.92], color: c, glow: 2.6 }, 10).rod([0, 0, 0.05], [0, 0, L * 0.9], 0.0045, { color: c, glow: 1.6 }, 5); break;
       case "emitter":
-        b.block(0.07, 0.07, 0.1, { at: [0, -0.035, -0.01], color: HULL }).group([0, 0, L * 0.45], [PI / 2, 0, 0], () => b.lathe([[0.012, 0], [0.03, 0.02], [0.07, 0.055], [0.066, 0.058], [0.02, 0.026], [0, 0.026]], { color: STEEL }, 18, true).ball(0.02, { at: [0, 0.05, 0], color: c, glow: 2.4 }, 10)); break;
+        casing(0.074, 0.074, 0.12, -0.06);
+        b.group([0, 0, L * 0.45], [PI / 2, 0, 0], () => { b.lathe([[0.012, 0], [0.024, 0.01], [0.034, 0.022], [0.07, 0.055], [0.066, 0.058], [0.03, 0.028], [0, 0.024]], { color: STEEL }, 22, true).ball(0.018, { at: [0, 0.052, 0], color: c, glow: 2.4 }, 10); for (let i = 0; i < 3; i++) { const q = (i / 3) * PI * 2; b.rod([Math.cos(q) * 0.05, 0.044, Math.sin(q) * 0.05], [0, 0.052, 0], 0.003, { color: HULL }, 5); } }); break;
     }
   }, k);
+}
+
+/** Painted chevrons lying on a surface: the marking every faction puts on its machines. */
+function chevrons(b: Builder, at: V3, rot: V3, size: number, n = 2, color = HULL) {
+  b.detail(() => b.group(at, rot, () => { for (let k = 0; k < n; k++) b.slab([[0, size * 0.5 - k * size * 0.42], [size * 0.5, -k * size * 0.42], [size * 0.5, -size * 0.2 - k * size * 0.42], [0, size * 0.3 - k * size * 0.42], [-size * 0.5, -size * 0.2 - k * size * 0.42], [-size * 0.5, -k * size * 0.42]], 0.002, { color, shade: 0 }, 0); }));
 }
 
 /** A swept outline mirrored left to right, for wings and hulls. */
@@ -72,18 +88,19 @@ function tracks(b: Builder, x: number) {
   for (let k = 0; k <= 6; k++) { const a = PI / 2 + (k / 6) * PI; loop.push([Math.sin(a) * H, -L + Math.cos(a) * H]); }
   b.group([x - 0.045, 0.115, 0], [0, 0, -PI / 2], () => b.slab(loop.map(([y, z]): P2 => [-y, z]), 0.09, { color: DARK, shade: 0.05 }, 0.01));
   const s = Math.sign(x);
-  for (const z of [-0.17, -0.085, 0, 0.085, 0.17]) b.rod([x + s * 0.044, 0.112, z], [x + s * 0.054, 0.112, z], z % 0.17 ? 0.032 : 0.04, { color: STEEL }, 12).rod([x + s * 0.053, 0.112, z], [x + s * 0.058, 0.112, z], 0.013, { color: HULL }, 8);
-  b.detail(() => { for (let k = 0; k < 11; k++) for (const y of [0.062, 0.171]) b.box(0.096, 0.01, 0.016, { at: [x, y, -0.19 + k * 0.038], color: "#474b57" }); });
+  for (const z of [-0.17, -0.085, 0, 0.085, 0.17]) { const r = z % 0.17 ? 0.034 : 0.042; b.lathe([[r, 0], [r, 0.01], [r * 0.78, 0.013], [r * 0.7, 0.006], [r * 0.4, 0.008], [r * 0.36, 0.016], [0, 0.018]], { at: [x + s * 0.042, 0.112, z], rot: [0, 0, -s * PI / 2], color: STEEL }, 16); }
+  b.detail(() => { for (let k = 0; k < 11; k++) for (const y of [0.062, 0.171]) b.block(0.098, 0.011, 0.024, { at: [x, y - 0.0055, -0.19 + k * 0.038], color: "#474b57" }, 0.004); });
 }
 
 /** A unit as a painted miniature on a base in its faction's color. Faces +z. */
 export function unitModel(d: Design, color: string, fine = true): THREE.BufferGeometry {
   const b = new Builder(fine);
+  b.plates = 1;
   // base: dark rim, lit ring, scenic top
-  b.lathe([[0.3, -0.155], [0.325, 0], [0.325, 0.03], [0.3, 0.05], [0, 0.05]], { color: "#1b1d25", shade: 0 }, 34);
-  b.hoop(0.316, 0.017, { at: [0, 0.045, 0], color, glow: 0.95 }, PI * 2, 44).cyl(0.292, 0.288, 0.012, { at: [0, 0.045, 0], color: "#8a7355", shade: 0 }, 30);
-  const G = 0.057;
-  b.detail(() => {
+  b.lathe([[0.3, -0.155], [0.322, -0.01], [0.328, 0], [0.328, 0.028], [0.322, 0.038], [0.3, 0.05], [0, 0.05]], { color: "#1b1d25", shade: 0 }, 34);
+  b.hoop(0.316, 0.017, { at: [0, 0.045, 0], color, glow: 0.95 }, PI * 2, 44).cyl(0.292, 0.288, 0.012, { at: [0, 0.045, 0], color: "#8a7355", shade: 0, surface: "matte" }, 30);
+  const G = 0.057, sea = /skiff|hull/.test(d.frame);
+  if (!sea) b.detail(() => {
     for (const [x, z, s, k] of [[-0.2, 0.15, 0.03, 0], [-0.235, 0.105, 0.019, 1], [0.21, -0.16, 0.034, 2], [0.12, -0.24, 0.02, 1], [0.24, 0.09, 0.017, 0]] as const) b.stone(s, k, { at: [x, G, z], color: "#9b8f86" });
     for (const [x, z] of [[-0.16, 0.2], [0.25, -0.1], [0.19, 0.17], [-0.24, -0.06], [-0.08, -0.25]] as const) for (let k = 0; k < 4; k++) b.cyl(0.006, 0, 0.034, { at: [x + Math.cos(k * 1.7) * 0.012, G - 0.002, z + Math.sin(k * 1.7) * 0.012], rot: [Math.sin(k * 1.7) * 0.35, 0, -Math.cos(k * 1.7) * 0.35], color: "#8fb04c" }, 4);
   });
@@ -95,73 +112,120 @@ export function unitModel(d: Design, color: string, fine = true): THREE.BufferGe
   switch (d.frame) {
     case "frame_crawler": {
       tracks(b, -0.165); tracks(b, 0.165);
-      // sloped hull, seen from the side and pushed across
-      const side: P2[] = [[0.1, 0.235], [0.155, 0.19], [0.205, 0.08], [0.205, -0.2], [0.17, -0.225], [0.09, -0.225], [0.075, 0.2]];
-      b.group([-0.12, 0, 0], [0, 0, -PI / 2], () => b.slab(side.map(([y, z]): P2 => [-y, z]), 0.24, { color, glow: 0.1, shade: 0 }, 0.008));
-      for (const x of [-0.165, 0.165]) b.block(0.115, 0.016, 0.44, { at: [x, 0.177, 0], color }, 0.005).block(0.06, 0.012, 0.13, { at: [x, 0.193, -0.13], color: HULL }, 0.003);
-      b.block(0.22, 0.012, 0.24, { at: [0, 0.203, -0.075], color: HULL }, 0.004);
-      for (const x of [-0.075, 0.075]) b.ball(0.014, { at: [x, 0.135, 0.216], color: "#fff2c8", glow: 2 }, 8);
-      b.detail(() => { for (const x of [-0.06, 0, 0.06]) b.box(0.036, 0.006, 0.07, { at: [x, 0.217, -0.17], color: DARK }); b.rod([0.1, 0.2, -0.2], [0.115, 0.42, -0.23], 0.0032, { color: "#dfe3ea" }, 4).gem(0.009, { at: [0.115, 0.42, -0.23], color: "#ff5b4d", glow: BLINK + 3 }); for (const x of [-0.07, 0.07]) b.rod([x, 0.13, -0.225], [x, 0.15, -0.25], 0.015, { color: GUN }, 8); });
-      deck = 0.215; break;
+      const hull: Slice[] = [{ z: -0.235, w: 0.095, h: 0.036, y: 0.15 }, { z: -0.215, w: 0.118, h: 0.058, y: 0.146 }, { z: -0.05, w: 0.12, h: 0.064, y: 0.144 }, { z: 0.09, w: 0.12, h: 0.06, y: 0.14 }, { z: 0.19, w: 0.116, h: 0.036, y: 0.122 }, { z: 0.245, w: 0.1, h: 0.014, y: 0.104 }].map((q) => ({ ...q, n: 5 }));
+      b.loft(hull, { color, glow: 0.06 }, 24).loft(hull, { color: HULL }, 24, [0.74, 0.82], 0.0015);
+      // mudguards that curl down over each end of the tracks
+      for (const x of [-0.166, 0.166]) {
+        const guard: Slice[] = [{ z: -0.24, w: 0.05, h: 0.005, y: 0.138 }, { z: -0.205, w: 0.06, h: 0.011, y: 0.174 }, { z: -0.1, w: 0.062, h: 0.013, y: 0.186 }, { z: 0.1, w: 0.062, h: 0.013, y: 0.186 }, { z: 0.205, w: 0.06, h: 0.011, y: 0.172 }, { z: 0.243, w: 0.05, h: 0.005, y: 0.132 }].map((q) => ({ ...q, n: 5 }));
+        b.group([x, 0, 0], 0, () => { b.loft(guard, { color, glow: 0.06 }, 14).loft(guard, { color: HULL }, 14, [0.66, 0.73], 0.0012); });
+        b.block(0.062, 0.026, 0.11, { at: [x, 0.196, -0.12], color: HULL }, 0.008).detail(() => { for (const z of [-0.15, -0.09]) b.block(0.066, 0.028, 0.008, { at: [x, 0.196, z], color: GUN }, 0.002); });
+        b.group([x * 0.52, 0.146, 0.196], [-0.2, 0, 0], () => b.lathe([[0.012, -0.01], [0.021, 0.012], [0.017, 0.016], [0, 0.012]], { rot: [PI / 2, 0, 0], color: GUN }, 14).ball(0.0145, { at: [0, 0, 0.012], scale: [1, 1, 0.5], color: "#fff2c8", glow: 2 }, 10));
+      }
+      chevrons(b, [0.166, 0.199, 0.04], [0, 0, 0], 0.05); chevrons(b, [-0.166, 0.199, 0.04], [0, 0, 0], 0.05);
+      b.detail(() => {
+        // engine deck: louvers, exhausts, a rolled tarp, a tow line
+        for (const x of [-0.05, 0.05]) { b.block(0.076, 0.012, 0.09, { at: [x, 0.202, -0.165], color: GUN }, 0.004); for (let k = 0; k < 5; k++) b.box(0.062, 0.005, 0.007, { at: [x, 0.216, -0.197 + k * 0.016], rot: [0.5, 0, 0], color: STEEL }); }
+        for (const x of [-0.08, 0.08]) b.tube([[x, 0.17, -0.21], [x, 0.19, -0.25], [x, 0.235, -0.255]], 0.012, { color: GUN }, false, 10).cyl(0.0135, 0.0135, 0.012, { at: [x, 0.23, -0.255], color: STEEL }, 10);
+        b.rod([-0.06, 0.13, -0.25], [0.06, 0.13, -0.25], 0.019, { color: "#9a8560", surface: "matte" }, 10); for (const x of [-0.035, 0.035]) b.rod([x - 0.005, 0.13, -0.25], [x + 0.005, 0.13, -0.25], 0.0205, { color: DARK }, 10);
+        b.tube([[-0.09, 0.118, 0.236], [-0.05, 0.1, 0.258], [0.05, 0.1, 0.258], [0.09, 0.118, 0.236]], 0.005, { color: STEEL }, false, 14);
+        b.rod([0.1, 0.2, -0.2], [0.115, 0.42, -0.23], 0.0032, { color: "#dfe3ea" }, 4).gem(0.009, { at: [0.115, 0.42, -0.23], color: "#ff5b4d", glow: BLINK + 3 });
+      });
+      deck = 0.206; break;
     }
     case "frame_hover": {
-      b.slab(ngon(16, 0.2).map(([x, z]): P2 => [x * 0.86, z * 1.18]), 0.05, { at: [0, 0.075, 0], color: DARK }, 0.012, 0.9).hoop(0.192, 0.012, { at: [0, 0.085, 0], scale: [0.86, 1, 1.18], color: "#5fd8ff", glow: 1.5 }, PI * 2, 32);
-      b.slab(mirrored([[0, 0.26], [0.085, 0.225], [0.17, 0.05], [0.18, -0.18], [0.11, -0.23]]), 0.075, { at: [0, 0.122, 0], color, glow: 0.1 }, 0.02, 0.88);
-      b.group([0, 0.19, 0.09], [0.12, 0, 0], () => b.ball(0.075, { scale: [0.85, 0.62, 1.15], color: "#1d3a55" }, 16).ball(0.05, { at: [0.0, 0.018, 0.03], scale: [0.7, 0.55, 0.9], color: GLASS, glow: 0.7 }, 12));
-      for (const x of [-0.15, 0.15]) b.lathe([[0.03, 0], [0.044, 0.03], [0.044, 0.1], [0.03, 0.12], [0.02, 0.1], [0, 0.09]], { at: [x, 0.17, -0.12], rot: [-PI / 2, 0, 0], color: HULL }, 14).ball(0.022, { at: [x, 0.17, -0.235], color: "#5fd8ff", glow: 2 }, 8);
-      b.block(0.16, 0.012, 0.13, { at: [0, 0.196, -0.09], color: HULL }, 0.004);
-      deck = 0.208; seat = -0.09; break;
+      // an inflated skirt under a teardrop body
+      b.hoop(0.155, 0.044, { at: [0, 0.092, 0], scale: [0.98, 0.9, 1.3], color: DARK, surface: "matte" }, PI * 2, 32).hoop(0.186, 0.009, { at: [0, 0.066, 0], scale: [0.94, 1, 1.26], color: "#5fd8ff", glow: 1.7 }, PI * 2, 32);
+      b.float(0.006, () => {
+        const body: Slice[] = [{ z: -0.255, w: 0.07, h: 0.022, y: 0.158 }, { z: -0.215, w: 0.14, h: 0.042, y: 0.155 }, { z: -0.08, w: 0.186, h: 0.05, y: 0.15 }, { z: 0.08, w: 0.17, h: 0.046, y: 0.146 }, { z: 0.21, w: 0.1, h: 0.03, y: 0.136 }, { z: 0.285, w: 0.02, h: 0.008, y: 0.126 }].map((q) => ({ ...q, n: 2.9 }));
+        b.loft(body, { color, glow: 0.06 }, 28).loft(body, { color: HULL }, 28, [0.8, 0.87], 0.0015).loft(body, { color: GUN }, 28, [0.02, 0.12], 0.0015);
+        b.loft([{ z: -0.02, w: 0.02, h: 0.012, y: 0.188 }, { z: 0.03, w: 0.058, h: 0.04, y: 0.187 }, { z: 0.1, w: 0.062, h: 0.042, y: 0.178 }, { z: 0.16, w: 0.045, h: 0.026, y: 0.166 }, { z: 0.195, w: 0.012, h: 0.006, y: 0.158 }], { color: "#2b8fb5", glow: 0.35, surface: "glass" }, 20).tube([[0, 0.202, -0.018], [0, 0.23, 0.05], [0, 0.219, 0.11], [0, 0.17, 0.18]], 0.0045, { color: HULL }, false, 12);
+        for (const x of [-0.14, 0.14]) {
+          b.lathe([[0, -0.045], [0.022, -0.035], [0.042, 0], [0.045, 0.05], [0.036, 0.115], [0.03, 0.125], [0.026, 0.11], [0, 0.1]], { at: [x, 0.196, -0.12], rot: [-PI / 2, 0, 0], color: HULL }, 18, true).ball(0.024, { at: [x, 0.196, -0.232], scale: [1, 1, 0.7], color: "#5fd8ff", glow: 2.2 }, 10).hoop(0.0455, 0.004, { at: [x, 0.196, -0.165], rot: [PI / 2, 0, 0], color, glow: 0.3 }, PI * 2, 16);
+          b.limb([x, 0.225, -0.16], [x * 1.2, 0.31, -0.225], [[0, 0.04, 0.006], [1, 0.018, 0.003]], { color, glow: 0.06 }, { up: [1, 0, 0], n: 2 });
+        }
+        chevrons(b, [0.105, 0.1955, 0.06], [0.02, 0.1, -0.22], 0.045); chevrons(b, [-0.105, 0.1955, 0.06], [0.02, -0.1, 0.22], 0.045);
+      });
+      deck = 0.2; seat = -0.09; break;
     }
     case "frame_skiff":
     case "frame_hull": {
       const big = d.frame === "frame_hull", L = big ? 1.22 : 1;
-      const hull = mirrored([[0, 0.3 * L], [0.055, 0.21 * L], [0.1, 0.08 * L], [0.108, -0.14 * L], [0.085, -0.27 * L]]);
-      b.cyl(0.29, 0.29, 0.006, { at: [0, 0.056, 0], color: "#2f9fb0", glow: 0.12 }, 30);
-      b.slab(hull.map(([x, z]): P2 => [x * 0.8, z * 0.9]), 0.05, { at: [0, 0.055, 0], color: "#a63c2e" }, 0, 1.18).slab(hull, 0.065, { at: [0, 0.1, 0], color, glow: 0.08 }, 0.006, 1.06).slab(hull.map(([x, z]): P2 => [x * 0.94, z * 0.95]), 0.008, { at: [0, 0.163, 0], color: HULL }, 0.002);
-      for (let k = 0; k < 2; k++) b.tube([[(k ? 1 : -1) * 0.02, 0.07, 0.29 * L], [(k ? 1 : -1) * 0.085, 0.064, 0.16 * L], [(k ? 1 : -1) * 0.135, 0.062, -0.05 * L]], 0.008, { color: "#f4fbff" }, false, 10);
-      b.block(0.12, 0.05, 0.15 * L, { at: [0, 0.17, -0.1 * L], color: HULL, win: COOL }).block(0.105, 0.04, 0.075, { at: [0, 0.22, -0.075 * L], color, glow: 0.08 }).box(0.108, 0.014, 0.05, { at: [0, 0.243, -0.058 * L], color: GLASS, glow: 0.9 });
-      b.rod([0, 0.26, -0.1 * L], [0, 0.4, -0.115 * L], 0.006, { color: STEEL }, 6).gem(0.01, { at: [0, 0.405, -0.115 * L], color: "#ff5b4d", glow: BLINK + 3 }).turn(0, 0, -0.112 * L, 2.4, () => b.box(0.1, 0.022, 0.008, { at: [0, 0.35, -0.112 * L], color: HULL }));
-      b.cyl(0.026, 0.021, 0.075, { at: [0, 0.18, -0.2 * L], color: GUN }, 10).cyl(0.0225, 0.0225, 0.014, { at: [0, 0.236, -0.2 * L], color }, 10);
-      deck = 0.172; seat = 0.09 * L; break;
+      b.cyl(0.29, 0.29, 0.006, { at: [0, 0.056, 0], color: "#2f9fb0", glow: 0.12, surface: "smooth" }, 30);
+      const at = (w: number, y: number, h: number): Slice[] => [{ z: -0.285 * L, w: 0.07 + w, h: h * 0.9, y, n: 4 }, { z: -0.24 * L, w: 0.1 + w, h, y, n: 5 }, { z: -0.05 * L, w: 0.112 + w, h, y, n: 5 }, { z: 0.12 * L, w: 0.092 + w, h, y: y + 0.004, n: 3.6 }, { z: 0.24 * L, w: 0.045 + w, h: h * 1.02, y: y + 0.014, n: 2.6 }, { z: 0.335 * L, w: 0.004, h: h * 0.8, y: y + 0.036, n: 2 }];
+      const hull = at(0, 0.108, 0.056);
+      b.loft(hull, { color, glow: 0.06, shade: 0.3 }, 24).loft(at(0.0025, 0.066, 0.016), { color: "#a63c2e" }, 20);
+      b.slab(mirrored([[0, 0.24 * L], [0.034, 0.2 * L], [0.076, 0.1 * L], [0.098, -0.05 * L], [0.09, -0.24 * L]]), 0.008, { at: [0, 0.16, 0], color: "#cdb48c", surface: "matte" }, 0.002);
+      for (const s of [-1, 1]) {
+        b.tube([[s * 0.066, 0.166, -0.28 * L], [s * 0.1, 0.168, -0.22 * L], [s * 0.106, 0.168, -0.05 * L], [s * 0.084, 0.172, 0.12 * L], [s * 0.038, 0.184, 0.24 * L], [0, 0.198, 0.328 * L]], 0.0055, { color: HULL }, false, 22);
+        b.tube([[s * 0.02, 0.07, 0.3 * L], [s * 0.085, 0.064, 0.18 * L], [s * 0.14, 0.062, -0.05 * L], [s * 0.15, 0.06, -0.2 * L]], 0.008, { color: "#f4fbff", surface: "matte" }, false, 14);
+        b.detail(() => { for (let k = 0; k < 5; k++) b.rod([s * 0.1, 0.166, (-0.2 + k * 0.045) * L], [s * 0.1, 0.194, (-0.2 + k * 0.045) * L], 0.0022, { color: STEEL }, 4); b.rod([s * 0.1, 0.194, -0.2 * L], [s * 0.1, 0.194, -0.02 * L], 0.0022, { color: STEEL }, 4); });
+      }
+      // wheelhouse with a wraparound window
+      const house: Slice[] = [{ z: -0.17 * L, w: 0.046, h: 0.03, y: 0.196 }, { z: -0.15 * L, w: 0.058, h: 0.034, y: 0.198 }, { z: -0.04 * L, w: 0.056, h: 0.034, y: 0.198 }, { z: 0.005 * L, w: 0.034, h: 0.024, y: 0.188 }].map((q) => ({ ...q, n: 4.5 }));
+      b.loft(house, { color: HULL }, 20);
+      b.group([0, 0.034, -0.02 * L], 0, () => { b.loft(house.map((q) => ({ ...q, w: q.w * 0.86, h: q.h * 0.92, z: q.z * 0.72 - 0.02 })), { color, glow: 0.06 }, 20).loft([{ z: -0.05 * L, w: 0.0505, h: 0.01, y: 0.21, n: 4 }, { z: -0.03 * L, w: 0.05, h: 0.0115, y: 0.21, n: 4 }, { z: -0.006 * L, w: 0.036, h: 0.0105, y: 0.206, n: 3 }], { color: GLASS, glow: 1.1 }, 18); });
+      b.rod([0, 0.25, -0.1 * L], [0, 0.4, -0.115 * L], 0.006, { color: STEEL }, 6).rod([-0.035, 0.325, -0.108 * L], [0.035, 0.325, -0.108 * L], 0.0035, { color: STEEL }, 5).gem(0.01, { at: [0, 0.405, -0.115 * L], color: "#ff5b4d", glow: BLINK + 3 }).turn(0, 0, -0.112 * L, 2.4, () => b.limb([-0.055, 0.355, -0.112 * L], [0.055, 0.355, -0.112 * L], [[0, 0.004, 0.009], [0.5, 0.008, 0.013], [1, 0.004, 0.009]], { color: HULL }));
+      b.limb([0, 0.165, -0.2 * L], [0, 0.26, -0.225 * L], [[0, 0.03, 0.034], [0.3, 0.024, 0.029], [1, 0.02, 0.025]], { color, glow: 0.06 }).limb([0, 0.165, -0.2 * L], [0, 0.26, -0.225 * L], [[0, 0.03, 0.034], [0.3, 0.024, 0.029], [1, 0.02, 0.025]], { color: GUN }, { span: [0.72, 1], grow: 0.002 });
+      deck = 0.17; seat = 0.09 * L; break;
     }
     case "frame_jet":
     case "frame_strike_drone": {
       const drone = d.frame === "frame_strike_drone";
-      b.rod([0, G, -0.05], [0, 0.4, -0.02], 0.009, { color: "#b9c6da" }, 6);
-      b.group([0, 0.42, 0], [-0.1, 0, 0.12], () => {
-        b.lathe([[0, -0.3], [0.018, -0.25], [0.045, -0.13], [0.058, 0.02], [0.052, 0.16], [0.036, 0.225], [0.03, 0.225], [0, 0.2]], { rot: [-PI / 2, 0, 0], scale: [1, 1, 0.82], color: HULL, shade: 0 }, 18, true);
-        b.slab(mirrored(drone ? [[0.02, 0.12], [0.3, -0.12], [0.3, -0.17], [0.03, -0.12]] : [[0.03, 0.13], [0.09, 0.05], [0.3, -0.14], [0.3, -0.18], [0.05, -0.17]]), 0.014, { at: [0, -0.012, 0], color, glow: 0.12 }, 0.005, 1);
-        b.slab(mirrored([[0.02, -0.15], [0.12, -0.23], [0.12, -0.255], [0.02, -0.23]]), 0.01, { at: [0, 0.0, 0], color: HULL }, 0.003);
-        for (const x of [-0.045, 0.045]) b.group([x, 0.02, -0.17], [0, 0, -PI / 2 - Math.sign(x) * 0.32], () => b.slab([[0, 0.055], [-0.09, -0.03], [-0.09, -0.06], [0, -0.05]], 0.008, { color, glow: 0.1 }, 0.003));
-        if (drone) b.ball(0.022, { at: [0, 0.03, 0.2], color: "#ff4a3d", glow: 2 }, 10); else b.ball(0.036, { at: [0, 0.034, 0.1], scale: [0.72, 0.62, 1.9], color: "#22486b" }, 14).ball(0.026, { at: [0, 0.045, 0.12], scale: [0.6, 0.5, 1.6], color: GLASS, glow: 0.9 }, 10);
-        for (const x of [-0.055, 0.055]) b.lathe([[0.024, 0], [0.03, 0.04], [0.027, 0.17], [0.018, 0.175], [0, 0.16]], { at: [x, -0.022, -0.05], rot: [-PI / 2, 0, 0], color: GUN }, 12).ball(0.02, { at: [x, -0.022, -0.225], scale: [1, 1, 1.7], color: "#ff9a3d", glow: 2.6 }, 8);
-        if (armed) for (const x of [-0.17, 0.17]) b.group([x, -0.03, 0.0], 0, () => weapon(b, d.payload, 0.5));
+      b.rod([0, G, -0.05], [0, 0.4, -0.02], 0.009, { color: "#b9c6da" }, 8);
+      b.group([0, 0.42, 0], [-0.1, 0, 0.12], () => b.float(0.007, () => {
+        const body: Slice[] = [{ z: -0.235, w: 0.03, h: 0.024, y: 0 }, { z: -0.15, w: 0.052, h: 0.038, y: 0.002 }, { z: -0.02, w: 0.056, h: 0.044, y: 0.004 }, { z: 0.09, w: 0.042, h: 0.042, y: 0.004 }, { z: 0.2, w: 0.027, h: 0.028, y: -0.002 }, { z: 0.275, w: 0.012, h: 0.012, y: -0.008 }, { z: 0.32, w: 0.001, h: 0.001, y: -0.012 }].map((q) => ({ ...q, n: 2.3 }));
+        b.loft(body, { color: HULL }, 22).loft(body, { color, glow: 0.06 }, 22, [0.8, 1], 0.0012).loft(body, { color, glow: 0.06 }, 22, [0.3, 0.36], 0.0012);
+        for (const s of [-1, 1]) {
+          // wings swept back from the root, thin at the tip
+          const root: V3 = [s * 0.035, -0.006, -0.03], tip: V3 = drone ? [s * 0.31, 0.004, -0.13] : [s * 0.31, -0.012, -0.165], cut: [number, number, number][] = drone ? [[0, 0.1, 0.013], [0.35, 0.06, 0.009], [1, 0.022, 0.003]] : [[0, 0.135, 0.014], [0.3, 0.085, 0.01], [1, 0.026, 0.003]];
+          b.limb(root, tip, cut, { color, glow: 0.06 }, { n: 1.8, seg: 14 }).limb(root, tip, cut, { color: HULL }, { n: 1.8, seg: 14, span: [0.62, 0.72], grow: 0.0012 }).limb(root, tip, cut, { color: GUN }, { n: 1.8, seg: 14, span: [0.93, 1], grow: 0.0012 });
+          b.limb([s * 0.03, 0.002, -0.19], [s * 0.13, 0.004, -0.25], [[0, 0.036, 0.007], [1, 0.014, 0.002]], { color: HULL }, { n: 1.8 });
+          b.limb([s * 0.036, 0.03, -0.165], [s * 0.075, 0.13, -0.235], [[0, 0.045, 0.007], [0.6, 0.03, 0.005], [1, 0.018, 0.002]], { color, glow: 0.06 }, { n: 1.8, up: [1, 0, 0] }).limb([s * 0.036, 0.03, -0.165], [s * 0.075, 0.13, -0.235], [[0, 0.045, 0.007], [0.6, 0.03, 0.005], [1, 0.018, 0.002]], { color: HULL }, { n: 1.8, up: [1, 0, 0], span: [0.7, 0.82], grow: 0.001 });
+          // engines: scooped intake to glowing nozzle
+          b.loft([{ z: -0.235, w: 0.021, h: 0.021 }, { z: -0.19, w: 0.028, h: 0.027 }, { z: -0.05, w: 0.03, h: 0.032 }, { z: 0.045, w: 0.024, h: 0.03 }].map((q) => ({ ...q, x: s * 0.055, y: -0.02, n: 3.2 })), { color: HULL }, 16).block(0.034, 0.044, 0.004, { at: [s * 0.055, -0.042, 0.046], color: DARK }, 0.001);
+          b.lathe([[0.023, 0], [0.025, 0.02], [0.019, 0.04], [0.016, 0.038], [0, 0.02]], { at: [s * 0.055, -0.02, -0.228], rot: [-PI / 2, 0, 0], color: GUN }, 16).ball(0.0165, { at: [s * 0.055, -0.02, -0.252], scale: [1, 1, 2.1], color: "#ff9a3d", glow: 2.6 }, 10);
+        }
+        if (drone) b.ball(0.022, { at: [0, 0.03, 0.19], color: "#ff4a3d", glow: 2 }, 12).hoop(0.022, 0.004, { at: [0, 0.03, 0.19], color: GUN });
+        else b.loft([{ z: 0.0, w: 0.012, h: 0.008, y: 0.044 }, { z: 0.05, w: 0.026, h: 0.026, y: 0.044 }, { z: 0.12, w: 0.026, h: 0.028, y: 0.034 }, { z: 0.19, w: 0.014, h: 0.012, y: 0.022 }, { z: 0.215, w: 0.002, h: 0.002, y: 0.016 }], { color: "#2b8fb5", glow: 0.35, surface: "glass" }, 16).tube([[-0.024, 0.044, 0.085], [-0.014, 0.066, 0.085], [0.014, 0.066, 0.085], [0.024, 0.044, 0.085]], 0.003, { color: HULL }, false, 10);
+        chevrons(b, [0.15, 0.0055, -0.075], [0, 0.35, 0.03], 0.05); chevrons(b, [-0.15, 0.0055, -0.075], [0, -0.35, -0.03], 0.05);
+        if (armed) for (const x of [-0.17, 0.17]) b.block(0.01, 0.03, 0.06, { at: [x, -0.028, -0.06], color: GUN }, 0.003).group([x, -0.036, -0.03], 0, () => weapon(b, d.payload, 0.5));
         else cargo(b, d.payload, color, -0.075, 0);
-        b.detail(() => { for (const x of [-0.29, 0.29]) b.gem(0.008, { at: [x, 0, -0.15], color: x < 0 ? "#ff5b4d" : "#5dff9b", glow: BLINK + 3 }); b.box(0.42, 0.003, 0.014, { at: [0, 0.0035, -0.13], color: HULL }); });
-      });
+        b.detail(() => { for (const x of [-0.31, 0.31]) b.gem(0.008, { at: [x, 0, -0.15], color: x < 0 ? "#ff5b4d" : "#5dff9b", glow: BLINK + 3 }); });
+      }));
       break;
     }
     case "frame_rotor": {
-      b.rod([0, G, 0], [0, 0.34, 0], 0.009, { color: "#b9c6da" }, 6);
-      b.group([0, 0.38, 0.02], [0.08, 0, 0], () => {
-        b.ball(0.1, { scale: [0.82, 0.86, 1.35], color, glow: 0.1 }, 20).ball(0.075, { at: [0, 0.018, 0.075], scale: [0.84, 0.8, 0.95], color: "#22486b" }, 16).ball(0.05, { at: [0, 0.04, 0.1], scale: [0.8, 0.7, 0.8], color: GLASS, glow: 0.8 }, 12);
-        b.rod([0, 0.02, -0.1], [0, 0.045, -0.34], 0.017, { color: HULL }, 8).group([0, 0.045, -0.33], [0, 0, -PI / 2], () => b.slab([[0.01, 0.03], [-0.09, -0.03], [-0.09, -0.055], [0.03, -0.03]], 0.01, { at: [0, -0.005, 0], color, glow: 0.1 }, 0.003));
-        b.box(0.2, 0.01, 0.05, { at: [0, -0.01, -0.02], color: HULL });
-        for (const x of [-0.07, 0.07]) b.rod([x, -0.12, -0.1], [x, -0.12, 0.13], 0.007, { color: STEEL }, 6).rod([x, -0.12, 0.05], [x * 0.7, -0.06, 0.04], 0.005, { color: STEEL }, 5).rod([x, -0.12, -0.05], [x * 0.7, -0.06, -0.04], 0.005, { color: STEEL }, 5);
-        b.block(0.07, 0.045, 0.13, { at: [0, 0.07, -0.03], color: HULL }).cyl(0.013, 0.01, 0.05, { at: [0, 0.11, -0.01], color: GUN }, 8);
-        b.turn(0, 0, -0.01, 9, () => { for (let k = 0; k < 4; k++) b.group([0, 0.155, -0.01], (k / 4) * PI * 2, () => b.box(0.27, 0.005, 0.03, { at: [0.15, 0, 0], color: k % 2 ? HULL : "#d8d2c4" }).box(0.03, 0.006, 0.031, { at: [0.275, 0, 0], color, glow: 0.8 })); b.ball(0.02, { at: [0, 0.155, -0.01], color: GUN }, 8); });
-        b.turn(0.014, 0.05, -0.34, 12, () => b.box(0.01, 0.1, 0.012, { at: [0.014, 0.05, -0.34], color: HULL }), true);
-        if (armed) for (const x of [-0.105, 0.105]) b.group([x, -0.03, 0.0], 0, () => weapon(b, d.payload, 0.52)); else cargo(b, d.payload, color, -0.14, 0);
-      });
+      b.rod([0, G, 0], [0, 0.34, 0], 0.009, { color: "#b9c6da" }, 8);
+      b.group([0, 0.38, 0.02], [0.08, 0, 0], () => b.float(0.007, () => {
+        // cabin and tail boom are one body
+        const body: Slice[] = [{ z: -0.37, w: 0.009, h: 0.011, y: 0.05 }, { z: -0.25, w: 0.016, h: 0.02, y: 0.04 }, { z: -0.13, w: 0.044, h: 0.046, y: 0.026 }, { z: -0.03, w: 0.082, h: 0.082, y: 0.004 }, { z: 0.07, w: 0.08, h: 0.08, y: 0 }, { z: 0.145, w: 0.052, h: 0.05, y: -0.012 }, { z: 0.185, w: 0.006, h: 0.006, y: -0.024 }].map((q) => ({ ...q, n: 2.4 }));
+        b.loft(body, { color, glow: 0.06 }, 26).loft(body, { color: "#2b8fb5", glow: 0.35, surface: "glass" }, 26, [0.72, 1], 0.0015).loft(body, { color: HULL }, 26, [0.24, 0.31], 0.0015).loft(body, { color: HULL }, 26, [0.69, 0.725], 0.003);
+        b.tube([[0, 0.085, 0.052], [0, 0.066, 0.11], [0, 0.02, 0.166], [0, -0.024, 0.187]], 0.0045, { color: HULL }, false, 12);
+        for (const s of [-1, 1]) {
+          b.limb([s * 0.05, -0.012, -0.02], [s * 0.15, -0.02, -0.03], [[0, 0.036, 0.009], [1, 0.024, 0.005]], { color: HULL }, { n: 2 });
+          b.loft([{ z: -0.13, w: 0.014, h: 0.014 }, { z: -0.1, w: 0.024, h: 0.024 }, { z: 0, w: 0.026, h: 0.026 }, { z: 0.04, w: 0.018, h: 0.02 }].map((q) => ({ ...q, x: s * 0.042, y: 0.09 })), { color: HULL }, 14).ball(0.0135, { at: [s * 0.042, 0.09, -0.13], color: "#ff9a3d", glow: 1.6 }, 8).cyl(0.014, 0.013, 0.004, { at: [s * 0.042, 0.09, 0.039], rot: [PI / 2, 0, 0], color: DARK }, 10);
+          b.tube([[s * 0.075, -0.125, -0.13], [s * 0.075, -0.13, -0.08], [s * 0.075, -0.13, 0.1], [s * 0.075, -0.115, 0.15]], 0.0068, { color: STEEL }, false, 14).tube([[s * 0.075, -0.13, 0.06], [s * 0.066, -0.09, 0.05], [s * 0.04, -0.06, 0.04]], 0.005, { color: STEEL }, false, 6).tube([[s * 0.075, -0.13, -0.06], [s * 0.066, -0.09, -0.05], [s * 0.04, -0.06, -0.04]], 0.005, { color: STEEL }, false, 6);
+          b.limb([0, 0.055, -0.32], [s * 0.075, 0.06, -0.335], [[0, 0.02, 0.005], [1, 0.013, 0.002]], { color: HULL }, { n: 2 });
+        }
+        b.limb([0, 0.05, -0.335], [0, 0.15, -0.395], [[0, 0.032, 0.007], [1, 0.016, 0.003]], { color, glow: 0.06 }, { n: 2, up: [1, 0, 0] });
+        b.limb([0, 0.07, -0.02], [0, 0.155, -0.01], [[0, 0.034, 0.055], [0.45, 0.022, 0.034], [0.7, 0.011, 0.012], [1, 0.01, 0.01]], { color: GUN });
+        b.turn(0, 0, -0.01, 9, () => { for (let k = 0; k < 4; k++) b.group([0, 0.155, -0.01], (k / 4) * PI * 2, () => b.limb([0.02, 0, 0], [0.295, -0.008, 0], [[0, 0.007, 0.005], [0.2, 0.016, 0.004], [0.9, 0.016, 0.0025], [1, 0.01, 0.002]], { color: "#e4ded0" }, { n: 2, seg: 8 }).limb([0.02, 0, 0], [0.295, -0.008, 0], [[0, 0.007, 0.005], [0.2, 0.016, 0.004], [0.9, 0.016, 0.0025], [1, 0.01, 0.002]], { color, glow: 0.8 }, { n: 2, seg: 8, span: [0.86, 1], grow: 0.0008 })); b.lathe([[0.024, -0.008], [0.026, 0.004], [0.014, 0.018], [0, 0.022]], { at: [0, 0.155, -0.01], color: STEEL }, 14, true); });
+        b.turn(0.014, 0.05, -0.36, 12, () => b.box(0.01, 0.1, 0.012, { at: [0.014, 0.05, -0.36], color: HULL }).box(0.1, 0.01, 0.012, { at: [0.014, 0.05, -0.36], color: HULL }), true);
+        if (armed) for (const x of [-0.13, 0.13]) b.group([x, -0.036, -0.01], 0, () => weapon(b, d.payload, 0.52)); else cargo(b, d.payload, color, -0.14, 0);
+      }));
       break;
     }
     case "frame_grav":
-      b.rod([0, G, 0], [0, 0.3, 0], 0.009, { color: "#b9c6da" }, 6).cyl(0.02, 0.1, 0.2, { at: [0, 0.1, 0], color: "#5dffb0", glow: 0.22 }, 16);
-      b.lathe([[0.06, 0], [0.16, 0.022], [0.25, 0.052], [0.262, 0.066], [0.24, 0.08], [0.14, 0.108], [0.1, 0.112], [0, 0.112]], { at: [0, 0.31, 0], color, glow: 0.08, shade: 0.2 }, 32, true);
-      b.hoop(0.258, 0.01, { at: [0, 0.376, 0], color: "#5dffb0", glow: 1.7 }, PI * 2, 40);
-      b.turn(0, 0, 0, 0.9, () => { for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2; b.block(0.05, 0.018, 0.03, { at: [Math.cos(a) * 0.185, 0.392, Math.sin(a) * 0.185], rot: [0, -a, 0], color: HULL }, 0.004); } });
-      b.dome(0.075, { at: [0, 0.418, -0.02], color: "#22486b" }, 18).dome(0.05, { at: [0, 0.44, 0.0], color: GLASS, glow: 0.8 }, 14).hoop(0.08, 0.008, { at: [0, 0.42, -0.02], color: HULL });
-      deck = 0.41; seat = 0.03; break;
+      b.rod([0, G, 0], [0, 0.3, 0], 0.009, { color: "#b9c6da" }, 8).cyl(0.02, 0.1, 0.2, { at: [0, 0.1, 0], color: "#5dffb0", glow: 0.22 }, 18);
+      b.float(0.008, () => {
+        b.lathe([[0.05, -0.012], [0.09, 0], [0.18, 0.02], [0.25, 0.05], [0.266, 0.066], [0.25, 0.08], [0.17, 0.104], [0.11, 0.122], [0, 0.126]], { at: [0, 0.31, 0], color, glow: 0.05, shade: 0.2 }, 40, true);
+        b.hoop(0.263, 0.0085, { at: [0, 0.376, 0], color: "#5dffb0", glow: 1.7 }, PI * 2, 44).lathe([[0.2, 0.0935], [0.2, 0.099], [0.176, 0.1055], [0.176, 0.1]], { at: [0, 0.311, 0], color: HULL }, 40);
+        // three drive pods faired into the rim
+        for (let k = 0; k < 3; k++) b.group([0, 0.376, 0], (k / 3) * PI * 2 + PI / 3, () => b.loft([{ z: 0.13, w: 0.016, h: 0.01, y: 0.028 }, { z: 0.18, w: 0.034, h: 0.026, y: 0.016 }, { z: 0.25, w: 0.036, h: 0.03, y: 0 }, { z: 0.295, w: 0.022, h: 0.018, y: -0.006 }].map((q) => ({ ...q, n: 3 })), { color: HULL }, 16).ball(0.015, { at: [0, -0.006, 0.294], scale: [1, 0.8, 0.5], color: "#5dffb0", glow: 2.2 }, 10));
+        b.turn(0, 0, 0, 0.9, () => { for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2; b.block(0.04, 0.008, 0.02, { at: [Math.cos(a) * 0.145, 0.424, Math.sin(a) * 0.145], rot: [0, -a, 0], color: GUN }, 0.003); } });
+        b.dome(0.072, { at: [0, 0.428, -0.02], color: "#2b8fb5", glow: 0.35, surface: "glass" }, 22).hoop(0.076, 0.009, { at: [0, 0.43, -0.02], color: HULL }, PI * 2, 24).hoop(0.0725, 0.0035, { at: [0, 0.428, -0.02], rot: [-PI / 2, 0, 0], color: HULL }, PI, 16);
+      });
+      deck = 0.424; seat = 0.03; break;
     default: walker(b, d, color, armor, plate); break;
   }
 
@@ -178,52 +242,79 @@ export function unitModel(d: Design, color: string, fine = true): THREE.BufferGe
       const k = d.frame === "frame_crawler" ? 1.05 : 0.85;
       // turret
       b.group([0, deck, seat], 0, () => {
-        b.cyl(0.085, 0.085, 0.014, { color: GUN }, 20).slab(mirrored([[0, 0.095], [0.06, 0.08], [0.088, 0], [0.075, -0.08], [0.04, -0.11]]), 0.07, { at: [0, 0.012, 0], color, glow: 0.1 }, 0.012, 0.86).cyl(0.026, 0.024, 0.016, { at: [0.03, 0.08, -0.04], color: HULL }, 12);
-        b.group([0, 0.05, 0.06], [-0.06, 0, 0], () => weapon(b, d.payload, k));
-        b.detail(() => b.rod([-0.05, 0.08, -0.07], [-0.055, 0.2, -0.085], 0.0026, { color: "#dfe3ea" }, 4));
+        const shell: Slice[] = [{ z: -0.125, w: 0.045, h: 0.022, y: 0.052 }, { z: -0.085, w: 0.076, h: 0.034, y: 0.048 }, { z: 0, w: 0.09, h: 0.04, y: 0.046 }, { z: 0.07, w: 0.066, h: 0.03, y: 0.044 }, { z: 0.105, w: 0.034, h: 0.018, y: 0.044 }].map((q) => ({ ...q, n: 3.2 }));
+        b.lathe([[0.088, 0], [0.09, 0.008], [0.08, 0.016], [0, 0.016]], { color: GUN }, 24).loft(shell, { color, glow: 0.06 }, 22).loft(shell, { color: HULL }, 22, [0.1, 0.2], 0.0015);
+        b.lathe([[0.03, 0], [0.031, 0.012], [0.024, 0.02], [0, 0.022]], { at: [0.032, 0.078, -0.035], color: HULL }, 16).ball(0.009, { at: [0.032, 0.1, -0.02], color: GLASS, glow: 1.2 }, 8);
+        b.group([0, 0.05, 0.06], [-0.06, 0, 0], () => { b.ball(0.034, { at: [0, -0.002, 0.024], scale: [1.25, 0.8, 0.9], color: GUN }, 14); weapon(b, d.payload, k); });
+        chevrons(b, [-0.035, 0.0855, 0.01], [0.05, 0, 0.06], 0.034, 1);
+        b.detail(() => { b.rod([-0.05, 0.08, -0.07], [-0.055, 0.2, -0.085], 0.0026, { color: "#dfe3ea" }, 4); for (const x of [-1, 1]) for (let q = 0; q < 3; q++) b.rod([x * 0.078, 0.05, -0.03 + q * 0.02], [x * 0.105, 0.066, -0.022 + q * 0.02], 0.0075, { color: GUN }, 8); });
       }, d.frame === "frame_grav" ? 0.8 : 1);
     } else cargo(b, d.payload, color, deck, seat);
   }
   return b.build();
 }
 
-/** A two-legged machine, built up joint by joint. */
+/** A two-legged machine, sculpted joint by joint. */
 function walker(b: Builder, d: Design, color: string, armor: number, plate: string) {
-  const G = 0.055, armed = d.payload in WEAPON;
+  const G = 0.057, armed = d.payload in WEAPON, paint = { color, glow: 0.06 };
+  const disc = (at: V3, r: number, w: number) => b.rod([at[0] - w, at[1], at[2]], [at[0] + w, at[1], at[2]], r, { color: GUN }, 14).rod([at[0] - w - 0.003, at[1], at[2]], [at[0] + w + 0.003, at[1], at[2]], r * 0.52, { color: HULL }, 10);
   for (const s of [-1, 1]) {
     // a stride: left foot forward
-    const f = s < 0 ? 0.07 : -0.05, hip: V3 = [s * 0.07, 0.265, 0], knee: V3 = [s * 0.092, 0.17, f + 0.045], heel: V3 = [s * 0.094, 0.082, f];
-    b.rod(hip, knee, 0.026, { color: STEEL }, 8).ball(0.026, { at: knee, color: GUN }, 10).rod(knee, heel, 0.02, { color: GUN }, 8);
-    b.group([knee[0], knee[1], knee[2]], [0.42, 0, 0], () => b.block(0.056, 0.082, 0.026, { at: [0, -0.07, 0.014], color }, 0.007).block(0.044, 0.034, 0.022, { at: [0, -0.008, 0.02], color: HULL }, 0.006));
-    b.block(0.07, 0.026, 0.085, { at: [heel[0], G, f + 0.01], color: HULL }, 0.007).block(0.062, 0.02, 0.05, { at: [heel[0], G, f + 0.065], color }, 0.007).block(0.044, 0.018, 0.034, { at: [heel[0], G, f - 0.045], color: GUN }, 0.004);
-    b.ball(0.034, { at: hip, color: GUN }, 10);
+    const f = s < 0 ? 0.075 : -0.055, hip: V3 = [s * 0.066, 0.268, 0], knee: V3 = [s * 0.09, 0.178, f * 0.9 + 0.042], heel: V3 = [s * 0.094, 0.092, f];
+    b.ball(0.034, { at: hip, color: GUN }, 14);
+    b.limb(hip, knee, [[0, 0.02, 0.022], [0.28, 0.034, 0.036, 0.004], [0.7, 0.028, 0.03], [1, 0.016, 0.018]], paint, { n: 3, seg: 14 }).limb(hip, knee, [[0, 0.02, 0.022], [0.28, 0.034, 0.036, 0.004], [0.7, 0.028, 0.03], [1, 0.016, 0.018]], { color: HULL }, { n: 3, seg: 14, span: [0.62, 0.74], grow: 0.0014 });
+    disc(knee, 0.024, 0.021);
+    const shin: [number, number, number, number?][] = [[0, 0.017, 0.018], [0.2, 0.03, 0.034, 0.006], [0.55, 0.031, 0.038, 0.004], [0.85, 0.024, 0.028], [1, 0.018, 0.02]];
+    b.limb(knee, heel, shin, { color: HULL }, { n: 3, seg: 14 }).limb(knee, heel, shin, paint, { n: 3, seg: 14, span: [0.16, 0.66], grow: 0.0025 });
+    // knee guard and calf ram
+    b.group(knee, [0.35, 0, 0], () => b.ball(0.026, { at: [0, 0.004, 0.018], scale: [0.95, 1.15, 0.6], color: HULL }, 14)).detail(() => b.rod([knee[0], knee[1] - 0.008, knee[2] - 0.026], [heel[0], heel[1] + 0.012, heel[2] - 0.034], 0.0065, { color: "#dfe3ea" }, 8).rod([knee[0], knee[1] - 0.03, knee[2] - 0.03], [heel[0], heel[1] + 0.01, heel[2] - 0.034], 0.0095, { color: GUN }, 8));
+    disc([heel[0], heel[1] - 0.004, heel[2]], 0.017, 0.022);
+    const foot: Slice[] = [{ z: -0.056, w: 0.016, h: 0.01 }, { z: -0.03, w: 0.029, h: 0.018 }, { z: 0.02, w: 0.035, h: 0.02 }, { z: 0.065, w: 0.036, h: 0.014 }, { z: 0.098, w: 0.022, h: 0.007 }].map((q) => ({ ...q, y: q.h, n: 3.4 }));
+    b.group([heel[0], G - 0.002, f], 0, () => b.loft(foot, { color: HULL }, 16).loft(foot, paint, 16, [0.68, 1], 0.0014).loft(foot, { color: DARK }, 16, [0.62, 0.67], 0.001));
   }
-  b.block(0.12, 0.05, 0.1, { at: [0, 0.25, 0], color: STEEL }).block(0.085, 0.026, 0.115, { at: [0, 0.245, 0], color: HULL }, 0.005);
-  b.group([0, 0.295, 0], [0.04, 0.12, 0], () => {
-    // torso: waist, chest, collar
-    b.cyl(0.045, 0.05, 0.03, { color: GUN }, 12);
-    b.slab(mirrored([[0, 0.092], [0.066, 0.078], [0.112, 0.02], [0.106, -0.06], [0.06, -0.078]]), 0.125, { at: [0, 0.022, 0], color, glow: 0.1 }, 0.018, 1.02);
-    b.block(0.1, 0.055, 0.024, { at: [0, 0.052, 0.078], color: HULL }, 0.008).gem(0.016, { at: [0, 0.082, 0.104], scale: [1, 1, 0.5], color: AMBER, glow: 2 });
-    b.detail(() => { for (const x of [-0.062, 0.062]) for (const y of [0, 1, 2]) b.box(0.024, 0.005, 0.012, { at: [x, 0.048 + y * 0.013, 0.074], color: DARK }); });
-    // head
-    b.block(0.074, 0.05, 0.08, { at: [0, 0.148, 0.014], color: HULL }, 0.014, 0.88).box(0.064, 0.017, 0.012, { at: [0, 0.174, 0.054], color: GLASS, glow: 2 }).block(0.028, 0.018, 0.09, { at: [0, 0.192, 0.008], color, glow: 0.12 }, 0.005);
-    b.detail(() => b.rod([0.036, 0.17, -0.01], [0.044, 0.27, -0.03], 0.0028, { color: "#dfe3ea" }, 4).gem(0.007, { at: [0.044, 0.272, -0.03], color, glow: BLINK + 3 }));
-    // power pack
-    b.block(0.13, 0.1, 0.05, { at: [0, 0.04, -0.1], color: STEEL }, 0.01);
-    for (const x of [-0.04, 0.04]) b.lathe([[0.018, 0], [0.024, 0.012], [0.02, 0.07], [0, 0.075]], { at: [x, 0.03, -0.128], color: GUN }, 10).ball(0.015, { at: [x, 0.028, -0.128], color: "#6fd8ff", glow: 1.8 }, 8);
-    const pack = !armed && d.payload !== "pay_shapers_kit";
-    for (const s of [-1, 1]) {
-      const heavy = armor > 0 ? 1.1 + armor * 0.03 : 1;
-      b.ball(0.034, { at: [s * 0.122, 0.112, 0], color: GUN }, 10);
-      b.group([s * 0.142, 0.095, 0], [0, 0, -s * 0.22], () => b.block(0.066 * heavy, 0.062 * heavy, 0.108 * heavy, { color: s < 0 && armor > 0 ? plate : color, glow: s < 0 && armor > 0 ? 0 : 0.1 }, 0.016).box(0.068 * heavy, 0.012, 0.11 * heavy, { at: [0, 0.02, 0], color: HULL }));
-      const elbow: V3 = [s * 0.158, 0.035, 0.015], wrist: V3 = [s * 0.15, 0.01, 0.1];
-      b.rod([s * 0.14, 0.1, 0], elbow, 0.018, { color: STEEL }, 8).ball(0.021, { at: elbow, color: GUN }, 8).rod(elbow, wrist, 0.023, { color: HULL }, 8).ball(0.02, { at: wrist, color: GUN }, 8);
-      if (s > 0 && armed) b.group([0.15, 0.012, 0.1], [0, -0.12, 0], () => weapon(b, d.payload, 0.92));
-    }
-    // shields are carried on the left arm
-    if (armor > 0 && armed) b.group([-0.172, 0.045, 0.1], [PI / 2, 0, 0.35], () => b.slab(mirrored([[0, 0.12], [0.05, 0.09], [0.058, -0.03], [0, -0.13]]), 0.016, { color: plate }, 0.005).slab(mirrored([[0, 0.07], [0.026, 0.05], [0.03, -0.02], [0, -0.07]]), 0.006, { at: [0, 0.015, 0], color, glow: 0.3 }, 0.002));
-    if (pack) cargo(b, d.payload, color, 0.05, -0.17);
-    if (d.payload === "pay_shapers_kit") b.group([0.15, 0.01, 0.12], 0, () => b.cyl(0.03, 0.03, 0.05, { rot: [PI / 2, 0, 0], color: HAZARD }, 10).cyl(0.026, 0.002, 0.09, { at: [0, 0, 0.05], rot: [PI / 2, 0, 0], color: STEEL }, 8));
+  b.float(0.0035, () => {
+    b.limb([0, 0.235, 0], [0, 0.3, 0], [[0, 0.03, 0.03], [0.4, 0.062, 0.05], [1, 0.046, 0.042]], { color: STEEL }, { n: 3, seg: 16 }).limb([0, 0.292, 0.05], [0, 0.23, 0.046], [[0, 0.034, 0.012], [0.5, 0.026, 0.014], [1, 0.01, 0.008]], { color: HULL }, { n: 3 });
+    b.group([0, 0.295, 0], [0.04, 0.12, 0], () => {
+      // a waist bellows, then a chest that swells and closes in at the collar
+      for (let k = 0; k < 3; k++) b.hoop(0.043, 0.0085, { at: [0, 0.006 + k * 0.012, 0], scale: [1.05, 1, 0.95], color: GUN }, PI * 2, 18);
+      const chest: [number, number, number, number?][] = [[0, 0.048, 0.046], [0.2, 0.074, 0.066, 0.004], [0.55, 0.112, 0.088, 0.01], [0.82, 0.106, 0.076, 0.002], [1, 0.05, 0.044, -0.004]], base: V3 = [0, 0.028, 0], top: V3 = [0, 0.158, 0];
+      b.limb(base, top, chest, paint, { n: 3, seg: 26 }).limb(base, top, chest, { color: HULL }, { n: 3, seg: 26, span: [0.3, 0.37], grow: 0.0016 });
+      b.limb([0, 0.05, 0.075], [0, 0.132, 0.084], [[0, 0.02, 0.008], [0.4, 0.052, 0.016], [0.85, 0.044, 0.014], [1, 0.024, 0.006]], { color: HULL }, { n: 3.4, seg: 18 });
+      b.lathe([[0.022, 0], [0.022, 0.006], [0.016, 0.009], [0.014, 0.004], [0, 0.004]], { at: [0, 0.095, 0.094], rot: [PI / 2, 0, 0], color: STEEL }, 18).ball(0.0135, { at: [0, 0.095, 0.098], scale: [1, 1, 0.5], color: AMBER, glow: 2.2 }, 12);
+      b.detail(() => { for (const x of [-0.07, 0.07]) b.group([x, 0.1, 0.082], [0, x * 6, 0], () => { for (let k = 0; k < 3; k++) b.block(0.026, 0.005, 0.008, { at: [0, k * 0.0125 - 0.012, 0], color: DARK }, 0.002); }); });
+      b.hoop(0.04, 0.01, { at: [0, 0.158, -0.002], color: GUN }, PI * 2, 20);
+      // head: a smooth helmet with a wraparound visor and a painted crest
+      const helm: Slice[] = [{ z: -0.05, w: 0.016, h: 0.018, y: 0.194 }, { z: -0.03, w: 0.034, h: 0.034, y: 0.196 }, { z: 0.015, w: 0.039, h: 0.036, y: 0.194 }, { z: 0.045, w: 0.031, h: 0.026, y: 0.19 }, { z: 0.062, w: 0.016, h: 0.014, y: 0.186 }].map((q) => ({ ...q, n: 2.8 }));
+      b.loft(helm, { color: HULL }, 20);
+      b.loft([{ z: 0.012, w: 0.0405, h: 0.0095 }, { z: 0.042, w: 0.0345, h: 0.0105 }, { z: 0.064, w: 0.02, h: 0.0095 }, { z: 0.07, w: 0.008, h: 0.006 }].map((q) => ({ ...q, y: 0.197, n: 3 })), { color: GLASS, glow: 2 }, 16);
+      b.limb([0, 0.2, -0.048], [0, 0.214, 0.05], [[0, 0.006, 0.012], [0.3, 0.009, 0.026], [0.65, 0.009, 0.021], [1, 0.005, 0.006]], paint, { n: 2.4 });
+      disc([0, 0.192, -0.008], 0.014, 0.041);
+      b.detail(() => b.rod([0.043, 0.196, -0.012], [0.05, 0.285, -0.034], 0.0026, { color: "#dfe3ea" }, 5).gem(0.007, { at: [0.05, 0.287, -0.034], color, glow: BLINK + 3 }));
+      // power pack
+      b.limb([0, 0.03, -0.094], [0, 0.15, -0.088], [[0, 0.046, 0.022], [0.2, 0.066, 0.034], [0.8, 0.062, 0.034], [1, 0.044, 0.02]], { color: STEEL }, { n: 4, seg: 18 });
+      for (const x of [-0.04, 0.04]) b.lathe([[0.014, 0], [0.024, 0.01], [0.022, 0.05], [0.026, 0.062], [0.02, 0.084], [0, 0.092]], { at: [x, 0.03, -0.13], color: GUN }, 14, true).ball(0.015, { at: [x, 0.03, -0.13], color: "#6fd8ff", glow: 1.8 }, 10);
+      const pack = !armed && d.payload !== "pay_shapers_kit";
+      for (const s of [-1, 1]) {
+        const heavy = armor > 0 ? 1.1 + armor * 0.03 : 1, metal = s < 0 && armor > 0;
+        b.ball(0.034, { at: [s * 0.12, 0.112, 0], color: GUN }, 12);
+        // pauldron: a flared shell with a light rim and a painted stripe
+        b.group([s * 0.146, 0.128, 0], [0, 0, -s * 0.3], () => {
+          const shell: Slice[] = [{ z: -0.062, w: 0.022, h: 0.016, y: -0.012 }, { z: -0.04, w: 0.036, h: 0.032, y: -0.002 }, { z: 0, w: 0.041, h: 0.038, y: 0.002 }, { z: 0.04, w: 0.036, h: 0.032, y: -0.002 }, { z: 0.062, w: 0.022, h: 0.016, y: -0.012 }].map((q) => ({ ...q, n: 2.8 }));
+          b.loft(shell, metal ? { color: plate } : paint, 18).loft(shell, { color: metal ? color : HULL }, 18, [0.44, 0.56], 0.0016);
+          b.block(0.08, 0.012, 0.112, { at: [s * 0.002, -0.036, 0], color: HULL }, 0.005);
+        }, heavy);
+        const elbow: V3 = [s * 0.164, 0.036, 0.01], wrist: V3 = [s * 0.152, 0.012, 0.1];
+        b.limb([s * 0.142, 0.106, 0], elbow, [[0, 0.018, 0.018], [0.4, 0.022, 0.023], [1, 0.016, 0.016]], { color: STEEL }); disc(elbow, 0.02, 0.02);
+        const fore: [number, number, number, number?][] = [[0, 0.016, 0.017], [0.25, 0.027, 0.029], [0.75, 0.025, 0.027], [1, 0.018, 0.018]];
+        b.limb(elbow, wrist, fore, { color: HULL }, { n: 3, seg: 14 }).limb(elbow, wrist, fore, paint, { n: 3, seg: 14, span: [0.5, 0.86], grow: 0.0016 });
+        b.ball(0.019, { at: [wrist[0], wrist[1], wrist[2] + 0.008], color: GUN }, 10).detail(() => { if (s < 0 || !armed) for (const k of [-1, 0, 1]) b.limb([wrist[0] + k * 0.011, wrist[1] + 0.004, wrist[2] + 0.018], [wrist[0] + k * 0.013, wrist[1] - 0.012, wrist[2] + 0.042], [[0, 0.005, 0.006], [1, 0.0035, 0.004]], { color: GUN }, { seg: 6 }); });
+        if (s > 0 && armed) b.group([0.15, 0.012, 0.11], [0, -0.12, 0], () => weapon(b, d.payload, 0.92));
+      }
+      // shields are carried on the left arm
+      if (armor > 0 && armed) b.group([-0.176, 0.045, 0.11], [PI / 2, 0, 0.35], () => b.slab(mirrored([[0, 0.13], [0.032, 0.12], [0.056, 0.085], [0.062, 0.02], [0.054, -0.06], [0.03, -0.11], [0, -0.135]]), 0.017, { color: plate }, 0.007).slab(mirrored([[0, 0.085], [0.034, 0.055], [0.038, -0.02], [0, -0.085]]), 0.007, { at: [0, 0.0155, 0], color, glow: 0.3 }, 0.003).lathe([[0.016, 0], [0.014, 0.007], [0, 0.01]], { at: [0, 0.022, 0], color: HULL }, 14, true));
+      if (pack) cargo(b, d.payload, color, 0.05, -0.17);
+      if (d.payload === "pay_shapers_kit") b.group([0.15, 0.01, 0.12], 0, () => b.cyl(0.03, 0.03, 0.05, { rot: [PI / 2, 0, 0], color: HAZARD }, 14).lathe([[0.027, 0], [0.018, 0.03], [0.019, 0.034], [0.01, 0.06], [0.011, 0.064], [0, 0.09]], { at: [0, 0, 0.05], rot: [PI / 2, 0, 0], color: STEEL }, 12));
+    });
   });
 }
 

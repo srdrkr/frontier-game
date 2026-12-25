@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { has3D } from "../mapShared";
-import { sharedUniforms, SUN, toyMaterial } from "./shaders";
+import { sharedUniforms, skyMap, SUN, toyMaterial } from "./shaders";
 
 /** Draws single models for the menus: one hidden renderer shared by every portrait. */
 interface Studio { draw: (g: THREE.BufferGeometry, w: number, h: number, turn: number, time: number, fit: Fit) => HTMLCanvasElement }
@@ -21,6 +21,7 @@ function open(): Studio | null {
   seen.needsUpdate = true;
   u.uFog.value = seen;
   const scene = new THREE.Scene(), mesh = new THREE.Mesh(new THREE.BufferGeometry(), toyMaterial(u));
+  mesh.material.envMap = skyMap(renderer);
   mesh.position.set(32, 0, 32); mesh.castShadow = mesh.receiveShadow = true;
   const sun = new THREE.DirectionalLight("#ffe2bd", 3.2);
   sun.position.copy(mesh.position).addScaledVector(SUN, 10); sun.target = mesh; sun.castShadow = true;

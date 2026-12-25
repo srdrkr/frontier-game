@@ -141,8 +141,26 @@ const bind = (s: Shader, u: Shared) => { for (const [k, v] of Object.entries(u))
 
 /** Lit windows, worked out per pixel from the `win` attribute: cell coordinates, then shape * 8 + light color + a random fraction. */
 const WINDOWS = /* glsl */ `
-varying vec3 vWin; varying vec3 vObj;
+varying vec3 vWin; varying vec3 vObj; varying vec3 vObjN; varying vec3 vSurf;
 float gWin; vec3 gWinLight;
+/** Seams between plates, and a slightly different tone for each plate. */
+void panels(inout vec3 c) {
+  if (vSurf.z < 0.05 || vWin.z > 0.5) return;
+  vec3 a = abs(vObjN), w = fwidth(vObj);
+  float px = max(w.x, max(w.y, w.z)), size = floor(vSurf.z), k = 1.0 + size * 0.75;
+  float show = fract(vSurf.z) * 1.1 * (1.0 - smoothstep(0.0025, 0.008, px));
+  if (show < 0.01) return;
+  vec2 cell = vec2(0.074, 0.046) * k;
+  vec2 p = (a.y > 0.62 ? vObj.xz : a.x > a.z ? vObj.zy : vObj.xy) / cell + 0.31;
+  float row = floor(p.y); p.x += h21(vec2(row, 7.0)) * 3.0;
+  vec2 id = vec2(floor(p.x), row), f = fract(p), e = floor(p + 0.5);
+  vec2 d = min(f, 1.0 - f) * cell;
+  // Some plates run on into the next, so the seams never look like brickwork.
+  if (h21(vec2(e.x, row + 11.0)) < 0.42) { d.x = 1.0; id.x = e.x; }
+  if (h21(vec2(id.x + 5.0, e.y)) < 0.3) d.y = 1.0;
+  float seam = 1.0 - smoothstep(0.0005, 0.001 + px, min(d.x, d.y));
+  c *= 1.0 + show * ((h21(id + 3.0) - 0.5) * 0.12 - seam * 0.36);
+}
 void windows(inout vec3 c) {
   gWin = 0.0; gWinLight = vec3(0.0);
   if (vWin.z < 0.5) return;
@@ -157,8 +175,15 @@ void windows(inout vec3 c) {
   float on = step(0.34, fract(r + floor(uTime * 0.09 + r * 9.0) * 0.137));
   on = mix(on * (0.55 + 0.75 * h21(id.yx + seed * 57.0)), 0.6, far);
   vec3 light = hue < 1.5 ? vec3(1.0, 0.62, 0.26) : hue < 2.5 ? vec3(0.36, 0.86, 1.0) : hue < 3.5 ? vec3(0.08, 0.72, 0.42) : hue < 4.5 ? vec3(0.92, 0.95, 1.0) : hue < 5.5 ? vec3(0.22, 0.52, 1.0) : vec3(1.0, 0.80, 0.22);
-  c = mix(c, c * 0.24 + vec3(0.02, 0.035, 0.06), mask * 0.92);
-  gWin = mask; gWinLight = light * on * mask;
+  // Sunk into the wall: shaded under the lintel, with a pale sill below. Floors are marked by a thin line.
+  vec2 g = fract(vWin.xy);
+  float near = 1.0 - far, sill = smoothstep(0.5 - fill.y * 0.5 - 0.13, 0.5 - fill.y * 0.5 - 0.02, g.y) * (1.0 - m.y) * step(g.y, 0.5) * m.x;
+  c *= 1.0 + near * (0.28 * sill - 0.16 * (1.0 - smoothstep(0.0, 0.05 + aa.y, min(g.y, 1.0 - g.y))));
+  // Dark panes are tinted glass in the hue of the city's lights.
+  c = mix(c, c * 0.05 + light * light * 0.075 + vec3(0.012, 0.02, 0.04), mask * 0.94);
+  float lintel = smoothstep(0.5 + fill.y * 0.5 - 0.16, 0.5 + fill.y * 0.5, g.y) * near;
+  c *= 1.0 - 0.6 * lintel * mask;
+  gWin = mask; gWinLight = light * on * mask * (1.0 - 0.45 * lintel);
 }
 `;
 
@@ -166,24 +191,51 @@ const SPIN = /* glsl */ `
 attribute vec4 spin;
 vec3 spun(vec3 p, bool point) {
   if (spin.x == 0.0) return p;
+  float drift = sin(uTime * 1.7 + modelMatrix[3].x * 1.9 + modelMatrix[3].z * 2.7);
+  if (spin.x > 150.0) return point ? p + vec3(0.0, drift * spin.z, 0.0) : p;
   bool wheel = spin.x > 50.0;
   float a = uTime * (wheel ? spin.x - 100.0 : spin.x), c = cos(a), s = sin(a);
-  vec3 o = point ? spin.yzw : vec3(0.0); p -= o;
+  vec3 o = point ? vec3(spin.y, wheel ? spin.z : 0.0, wheel ? 0.0 : spin.w) : vec3(0.0); p -= o;
   p = wheel ? vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z) : vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+  if (point) o.y += drift * (wheel ? spin.w : spin.z);
   return p + o;
 }
 `;
 
+/** The sky that metal and glass reflect: cool overhead, warm at the horizon, with bright panels that slide along curves. */
+export function skyMap(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide, uniforms: { uSun: { value: SUN } },
+    vertexShader: "varying vec3 vD; void main() { vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: /* glsl */ `
+      varying vec3 vD; uniform vec3 uSun;
+      void main() {
+        vec3 d = normalize(vD);
+        vec3 c = mix(vec3(1.0, 0.80, 0.58), vec3(0.30, 0.50, 0.95), smoothstep(0.0, 0.55, d.y));
+        c = mix(c, vec3(0.20, 0.13, 0.09), smoothstep(0.05, -0.12, d.y));
+        // a long cloud bank and two light panels
+        c += vec3(0.9, 0.95, 1.0) * smoothstep(0.10, 0.0, abs(d.y - 0.62 - 0.10 * d.x)) * 1.1;
+        c += vec3(1.0, 0.86, 0.66) * smoothstep(0.93, 0.985, dot(d, uSun)) * 9.0;
+        c += vec3(0.7, 0.86, 1.0) * smoothstep(0.90, 0.95, dot(d, normalize(vec3(0.9, 0.35, -0.3)))) * 1.8;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  }));
+  const scene = new THREE.Scene(); scene.add(sky);
+  const pmrem = new THREE.PMREMGenerator(renderer), map = pmrem.fromScene(scene, 0, 0.1, 20).texture;
+  pmrem.dispose(); sky.geometry.dispose(); sky.material.dispose();
+  return map;
+}
+
 /** Painted-miniature material: vertex colors, glowing lights, lit windows and turning parts. */
 export function toyMaterial(u: Shared, kind: "toy" | "plant" | "glass" = "toy"): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "glass" ? 0.18 : 0.6, metalness: kind === "glass" ? 0.1 : 0.04 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: kind === "plant" ? 0.35 : 0.8 });
   m.onBeforeCompile = (s) => {
     bind(s, u);
-    s.vertexShader = `attribute float glow; attribute vec3 win; varying float vGlow; varying vec3 vWin; varying vec3 vObj; uniform float uTime;\n${WORLD_VARY}${SPIN}` + s.vertexShader
+    s.vertexShader = `attribute float glow; attribute vec3 win; attribute vec3 surf; varying float vGlow; varying vec3 vWin; varying vec3 vObj; varying vec3 vObjN; varying vec3 vSurf; uniform float uTime;\n${WORLD_VARY}${SPIN}` + s.vertexShader
       .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\nobjectNormal = spun(objectNormal, false);`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
         transformed = spun(transformed, true);
-        vGlow = glow; vWin = win; vObj = position;
+        vGlow = glow; vWin = win; vObj = position; vObjN = normal; vSurf = surf;
         // Lights marked to blink do so out of step with each other.
         if (glow > 9.5) vGlow = (glow - 10.0) * smoothstep(0.1, 0.6, sin(uTime * 2.6 + dot(floor(position * 9.0), vec3(1.7, 2.9, 4.3))));
         ${kind === "plant" ? `
@@ -197,8 +249,12 @@ export function toyMaterial(u: Shared, kind: "toy" | "plant" | "glass" = "toy"):
       .replace("#include <color_fragment>", `#include <color_fragment>
         // Brushwork: faint wear so large faces are never one flat tone.
         diffuseColor.rgb *= 0.92 + 0.16 * grain(vObj.xz + vObj.yy * vec2(0.83, 1.27), 26.0);
+        panels(diffuseColor.rgb);
         windows(diffuseColor.rgb);`)
-      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, gWin);`)
+      // The sky is for reflections. Its soft light stays low, so painted colors keep the tone set by the lamps.
+      .replace("#include <lights_fragment_maps>", `vec3 lamps_ = irradiance;\n#include <lights_fragment_maps>\nirradiance = mix(lamps_, irradiance, 0.12);`)
+      .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>\nroughnessFactor = mix(${kind === "glass" ? "0.16" : "vSurf.x"}, 0.07, gWin);`)
+      .replace("#include <metalnessmap_fragment>", `#include <metalnessmap_fragment>\nmetalnessFactor = ${kind === "glass" ? "0.1" : "mix(vSurf.y, 0.35, gWin)"};`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         totalEmissiveRadiance += vColor.rgb * vGlow + gWinLight * 1.15;
         ${kind === "glass" ? `
