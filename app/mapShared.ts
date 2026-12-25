@@ -16,6 +16,8 @@ export interface MapProps {
   selectedUnit: number | null;
   selectedTile: { x: number; y: number } | null;
   yields: YieldMode;
+  /** A power just landed at these tiles. */
+  strike?: { at: { x: number; y: number }[]; color: string; n: number };
   onTileClick: (t: Tile, opts: { right: boolean; shift: boolean }) => void;
   onTileDoubleClick: (t: Tile) => void;
   onHover: (t: Tile | null) => void;

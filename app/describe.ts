@@ -1,4 +1,4 @@
-import type { Effect } from "../spec/schema";
+import type { BreakthroughOption, Effect } from "../spec/schema";
 import type { GameData } from "../src/data";
 import type { BuildItem, Ctx, Tile } from "../src/engine/state";
 
@@ -198,3 +198,7 @@ export const IMPROVEMENT_TEXT: Record<string, string> = {
 };
 
 export const yieldsText = (y: { nutrients: number; materials: number; power: number }) => `${y.nutrients}n ${y.materials}m ${y.power}p`;
+
+/** What a breakthrough option gives, in one line. Abilities say how often they can be used. */
+export const describeOption = (data: GameData, o: BreakthroughOption): string =>
+  [describeEffects(data, o.effects), o.power?.text ?? ""].filter(Boolean).join(" ");
