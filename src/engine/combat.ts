@@ -1,6 +1,6 @@
 import { effectsOf, level, ratingEffects } from "./ratings";
 import { Ctx, deed, dist, FactionState, hasSpecial, isSea, log, neighbors, specialParam, Tile, tileAt, Unit } from "./state";
-import { domainOf } from "./movement";
+import { afloat, carries, domainOf } from "./movement";
 import { parts } from "./units";
 import { factionEffects, settlementEffects } from "./yields";
 
@@ -95,10 +95,16 @@ export function strengths(ctx: Ctx, att: Unit, def: Unit, tile: Tile): { a: numb
   a *= wide(fa, ["attacking"]);
   d *= wide(fd, home ? ["defending", "defendingSettlement"] : ["defending"]);
   if (home) d *= 1 + Math.min(5, fd!.orbitals.orb_defense_platform ?? 0) * 0.1;
+  // Fighting off a raft is hard, and being caught on one is worse.
+  if (att.owner !== "remnant" && afloat(ctx, att) && !carries(ctx, att, "amphibious")) a *= 1 + C.modifiers.fromRaft / 100;
+  if (def.owner !== "remnant" && domainOf(ctx, def) === "land" && isSea(tile)) d *= 1 + C.modifiers.onRaft / 100;
   a *= expMult(ctx, att, fa, false);
   d *= expMult(ctx, def, fd, true);
   return { a: Math.max(0.01, a), d: Math.max(0.01, d), signal, maxDamage: 1 };
 }
+
+/** Passengers of a transport that is gone are on their own. */
+export function dropPassengers(ctx: Ctx) { for (const u of ctx.state.units) if (u.aboard !== undefined && !ctx.state.units.some((v) => v.id === u.aboard)) delete u.aboard; }
 
 const coreLevel = (ctx: Ctx, u: Unit) => (u.owner === "remnant" ? 1 : ctx.data.cores.find((c) => c.id === u.design.core)?.level ?? 1);
 

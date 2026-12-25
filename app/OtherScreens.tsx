@@ -49,11 +49,12 @@ export function EndScreen({ ctx, me, close, newGame }: { ctx: Ctx; me: FactionSt
   );
 }
 
-export interface NewGameChoice { faction: string; mapSize: string; difficulty: string; seed: number; turnLimit: number }
+export interface NewGameChoice { faction: string; mapSize: string; islands: boolean; difficulty: string; seed: number; turnLimit: number }
 
 export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { data: GameData; onStart: (c: NewGameChoice) => void; onLoad: (file: File) => void; hasSave: boolean; onContinue: () => void }) {
   const [faction, setFaction] = useState(data.factions[0]!.id);
   const [mapSize, setMapSize] = useState("small");
+  const [islands, setIslands] = useState(false);
   const [difficulty, setDifficulty] = useState("practitioner");
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e6));
   const [turnLimit, setTurnLimit] = useState(350);
@@ -78,10 +79,11 @@ export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { 
       <h3>Game</h3>
       <div className="actions" style={{ alignItems: "center", gap: 12 }}>
         <label>Map <select value={mapSize} onChange={(e) => setMapSize(e.target.value)}>{data.rules.mapSizes.map((m) => <option key={m.id} value={m.id}>{cap(m.id)} ({m.width}x{m.height})</option>)}</select></label>
+        <label>World <select value={islands ? "islands" : "continents"} onChange={(e) => setIslands(e.target.value === "islands")}><option value="continents">Continents</option><option value="islands">Islands</option></select></label>
         <label>Difficulty <select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>{data.difficulties.map((dd) => <option key={dd.id} value={dd.id}>{dd.name}</option>)}</select></label>
         <label>Turns <input type="number" value={turnLimit} min={50} max={500} step={25} onChange={(e) => setTurnLimit(Number(e.target.value))} style={{ width: 70 }} /></label>
         <label>Seed <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} style={{ width: 100 }} /></label>
-        <button className="primary" onClick={() => onStart({ faction, mapSize, difficulty, seed, turnLimit })}>Start</button>
+        <button className="primary" onClick={() => onStart({ faction, mapSize, islands, difficulty, seed, turnLimit })}>Start</button>
         <SoundControl up />
         <label className="dim" style={{ cursor: "pointer" }}>or load a save file <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && onLoad(e.target.files[0])} /></label>
       </div>

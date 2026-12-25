@@ -6,6 +6,7 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import type { Ctx, FactionState, Tile, Unit } from "../../src/engine/state";
 import { isSea, neighbors, tileAt } from "../../src/engine/state";
 import { visibleSet } from "../../src/engine/player";
+import { domainOf } from "../../src/engine/movement";
 import { isMilitary } from "../../src/engine/settlement";
 import { tileYield } from "../../src/engine/yields";
 import { factionColor, unitLetter, YIELD_COLORS, type Camera, type MapProps } from "../mapShared";
@@ -13,7 +14,7 @@ import { ContactShade } from "./ao";
 import { Heightfield, SUB, tileHash } from "./heightfield";
 import { settlementModel, type CityLook, settlementTier, VISIBLE_FACILITIES } from "./cities";
 import { propModel, TILE_IMPROVEMENTS } from "./props";
-import { remnantModel, unitKey, unitModel } from "./units";
+import { raftModel, remnantModel, unitKey, unitModel } from "./units";
 import { MAX_OWNERS, sharedUniforms, SUN, terrainDepthMaterial, terrainMaterial, skyMap, toyMaterial, waterMaterial, type Shared } from "./shaders";
 
 /** Screen pixels per tile edge at zoom 1. */
@@ -28,7 +29,7 @@ const VIEW = new THREE.Vector3(Math.cos(PITCH) * Math.sin(YAW), Math.sin(PITCH),
 
 export type MapState = Pick<MapProps, "selectedUnit" | "selectedTile" | "yields">;
 
-interface UnitView { mesh: THREE.Mesh; x: number; z: number; from: THREE.Vector3; to: THREE.Vector3; t: number; key: string; floats: boolean; shape: () => THREE.BufferGeometry }
+interface UnitView { mesh: THREE.Mesh; x: number; z: number; from: THREE.Vector3; to: THREE.Vector3; t: number; key: string; floats: boolean; shape: () => THREE.BufferGeometry; raft?: THREE.Mesh }
 interface Label { el: HTMLElement; at: THREE.Vector3; html: string; unit?: number }
 
 /** Draws the world once per visible copy, so the map wraps around in x with no seam. */
@@ -544,12 +545,14 @@ export class MapScene {
 
   private cityShape(key: string, look: CityLook) { return this.geometry(`${key}|${this.near}`, () => settlementModel(look, this.near)); }
 
+  private raftShape(color: string) { return this.geometry(`raft|${color}|${this.near}`, () => raftModel(color, this.near)); }
+
   /** Swaps detailed and simple models as the camera pulls back. */
   private setNear(near: boolean) {
     if (near === this.near) return;
     this.near = near;
     for (const v of this.settlements.values()) v.mesh.geometry = this.cityShape(v.key, v.look);
-    for (const v of this.units.values()) v.mesh.geometry = v.shape();
+    for (const v of this.units.values()) { v.mesh.geometry = v.shape(); if (v.raft) v.raft.geometry = this.raftShape(v.raft.name); }
     for (const m of this.statics.children as THREE.InstancedMesh[]) m.geometry = propModel(m.name, near)!;
   }
 
@@ -575,7 +578,7 @@ export class MapScene {
       const sel = us.find((u) => u.id === selected);
       // Units inside a settlement show as a count on its label; only a selected one steps out.
       if (t.settlement !== null && !sel) continue;
-      const top = sel ?? us.find((u) => u.owner !== me.id) ?? us.find((u) => isMilitary(ctx, u.design)) ?? us[0]!;
+      const top = sel ?? us.find((u) => u.owner !== me.id) ?? us.find((u) => u.aboard === undefined && isMilitary(ctx, u.design)) ?? us.find((u) => u.aboard === undefined) ?? us[0]!;
       shown.add(top.id);
       const inside = t.settlement !== null;
       const x = t.x + 0.5 + (inside ? -0.12 : 0), z = t.y + 0.5 + (inside ? 0.64 : 0);
@@ -603,6 +606,15 @@ export class MapScene {
         if (v.x !== t.x || v.z !== t.y) v.mesh.rotation.y = Math.atan2(dx, to.z - v.from.z);
         v.x = t.x; v.z = t.y;
       }
+      // Land units ride a raft at sea, unless a ship is carrying them.
+      const rafting = isSea(t) && !remnant && domainOf(ctx, top) === "land";
+      if (rafting && !v.raft) {
+        v.raft = new THREE.Mesh(this.raftShape(color), this.mats.toy);
+        v.raft.name = color;
+        v.raft.castShadow = v.raft.receiveShadow = true;
+        v.mesh.add(v.raft);
+      }
+      if (v.raft) v.raft.visible = rafting;
       v.mesh.material = remnant ? this.mats.glass : top.owner === me.id && top.movesLeft <= 0 && top.id !== selected ? this.mats.spent : this.mats.toy;
       const hp = top.health / top.maxHealth;
       const bar = hp < 1 ? `<i class="hp"><i style="width:${Math.round(hp * 100)}%;background:${hp > 0.5 ? "#5dff6a" : "#ff7a2f"}"></i></i>` : "";

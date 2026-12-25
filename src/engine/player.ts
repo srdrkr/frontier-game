@@ -3,15 +3,16 @@
  * so a headless playtest can drive a game through exactly the same surface.
  */
 import type { CharterCategory } from "../../spec/schema";
-import { applyImprovement, canFoundAt, found, improvementOptions, moveToward, resetMoves, terraformTurns, workTerraform } from "./actions";
+import { applyImprovement, canFoundAt, cargo, found, improvementOptions, moveToward, resetMoves, terraformTurns, workTerraform } from "./actions";
+import { dropPassengers } from "./combat";
 import { declareWar as dipDeclareWar, propose } from "./diplomacy";
 import { chooseBuild, runMilitary, runScout, runSettler, runShapers, updateDesigns } from "./ai";
-import { findPath } from "./movement";
+import { domainOf, findPath } from "./movement";
 import { expireBoosts } from "./powers";
 import { refreshRatings } from "./ratings";
 import { clampSliders, nextTowardGoal, setCharter, sliderCap, availableTechs } from "./research";
 import { buildCost, previewReport, rushBuy, rushCost } from "./settlement";
-import { BuildItem, Ctx, FactionState, hasSpecial, log, neighbors, Settlement, Tile, tileAt, Unit } from "./state";
+import { BuildItem, Ctx, dist, FactionState, hasSpecial, isSea, log, neighbors, Settlement, Tile, tileAt, Unit } from "./state";
 import { available } from "./units";
 import { factionEffects, tileYield } from "./yields";
 
@@ -27,6 +28,7 @@ export function startHumanTurn(ctx: Ctx, f: FactionState) {
   expireBoosts(ctx, f);
   refreshRatings(ctx, f);
   resetMoves(ctx, f);
+  dropPassengers(ctx);
   if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
   updateDesigns(ctx, f);
   for (const u of ctx.state.units.filter((x) => x.owner === f.id)) {
@@ -225,9 +227,29 @@ export function disband(ctx: Ctx, unitId: number) {
   log(ctx, "disband", `${o.u.design.name} disbanded`, o.f.id);
 }
 
-/** Units that still have moves and no standing order, in a stable order (for "next unit"). */
+const roomOn = (ctx: Ctx, ship: Unit) => (ctx.data.frames.find((x) => x.id === ship.design.frame)?.capacity ?? 0) - cargo(ctx, ship).length;
+
+/** A transport of ours with room, on this unit's tile or next to it. */
+export function boardable(ctx: Ctx, unitId: number): Unit | null {
+  const o = ownUnit(ctx, unitId);
+  if (!o || o.u.aboard || domainOf(ctx, o.u) !== "land") return null;
+  return ctx.state.units.filter((v) => v.owner === o.f.id && v.design.payload === "pay_transport_bay" && dist(ctx.state.map, v.x, v.y, o.u.x, o.u.y) <= 1 && roomOn(ctx, v) > 0)
+    .sort((a, b) => dist(ctx.state.map, a.x, a.y, o.u.x, o.u.y) - dist(ctx.state.map, b.x, b.y, o.u.x, o.u.y))[0] ?? null;
+}
+
+/** Puts a unit on a transport. It rides along until it steps off by itself. */
+export function board(ctx: Ctx, unitId: number): boolean {
+  const ship = boardable(ctx, unitId), o = ownUnit(ctx, unitId);
+  if (!ship || !o || (o.u.movesLeft <= 0 && (ship.x !== o.u.x || ship.y !== o.u.y))) return false;
+  if (ship.x !== o.u.x || ship.y !== o.u.y) o.u.movesLeft = 0;
+  Object.assign(o.u, { x: ship.x, y: ship.y, aboard: ship.id, auto: false, task: null });
+  return true;
+}
+
+/** Units that still have moves and no standing order, in a stable order (for "next unit"). Passengers wait for land. */
 export function idleUnits(ctx: Ctx, f: FactionState): Unit[] {
-  return ctx.state.units.filter((u) => u.owner === f.id && u.movesLeft > 0 && !u.auto && !u.task);
+  const ashore = (u: Unit) => u.aboard === undefined || neighbors(ctx.state.map, u.x, u.y).some((t) => !isSea(t));
+  return ctx.state.units.filter((u) => u.owner === f.id && u.movesLeft > 0 && !u.auto && !u.task && ashore(u));
 }
 
 // ---------------------------------------------------------------- settlement commands

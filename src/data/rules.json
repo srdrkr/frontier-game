@@ -189,7 +189,7 @@
  },
  "combat": {
   "modifiers": {
-   "settlementBase": 25,
+   "settlementBase": 45,
    "rugged": 50,
    "rolling": 25,
    "river": 25,
@@ -200,7 +200,9 @@
    "artilleryPerElevation": 25,
    "afterDrop": -50,
    "noncombatDefending": -50,
-   "shipInPort": 100
+   "shipInPort": 100,
+   "fromRaft": -40,
+   "onRaft": -50
   },
   "signalRatio": {
    "land": [
@@ -448,6 +450,8 @@
  },
  "victory": {
   "marketTurns": 20,
+  "keystoneTurns": 12,
+  "keystoneSlip": 5,
   "marketPriceFormula": "sumOfBuyPrices",
   "sharedVictoryDefault": true,
   "score": {
@@ -458,7 +462,7 @@
    "victoryBonus": 50,
    "perAccordSettlement": 0.5
   },
-  "marketPriceScale": 1.0
+  "marketPriceScale": 1.25
  },
  "landmarkRace": {
   "refundSameTurn": 1.0,

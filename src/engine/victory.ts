@@ -57,6 +57,29 @@ function checkMarket(ctx: Ctx) {
   }
 }
 
+/** The Keystone wakes over some turns. It doesn't care who built it, only who holds the settlement when it opens. */
+function checkKeystone(ctx: Ctx) {
+  const w = ctx.state.waking;
+  if (!w) return;
+  const s = ctx.state.settlements.find((x) => x.id === w.settlement), by = (id: string) => ctx.state.factions.find((x) => x.id === id)!;
+  if (!s) {
+    delete ctx.state.waking;
+    delete ctx.state.landmarkOwners["lm_keystone"];
+    log(ctx, "keystone", "The Keystone is gone with the settlement that held it. It can be built again");
+    return;
+  }
+  if (s.owner !== w.holder) {
+    const old = by(w.holder), now = by(s.owner), slip = ctx.data.rules.victory.keystoneSlip;
+    old.landmarks = old.landmarks.filter((x) => x !== "lm_keystone"); now.landmarks.push("lm_keystone");
+    ctx.state.landmarkOwners["lm_keystone"] = now.id;
+    w.holder = now.id;
+    w.opens = Math.max(w.opens, ctx.state.turn) + slip;
+    log(ctx, "keystone", `${now.def.name} took the Keystone at ${s.name}. It opens for them in ${w.opens - ctx.state.turn} turns`, now.id);
+    return;
+  }
+  if (ctx.state.turn >= w.opens) { const f = by(w.holder); ctx.state.over = { winner: f.id, kind: "Convergence", allies: victoryAllies(ctx, f).filter((x) => x !== f.id) }; }
+}
+
 /** Dominion: every faction outside the winner's Pact circle is gone or in Submission to someone inside it. */
 function dominionWinner(ctx: Ctx): FactionState | null {
   const alive = ctx.state.factions.filter((f) => f.alive);
@@ -74,6 +97,7 @@ function dominionWinner(ctx: Ctx): FactionState | null {
 export function checkVictory(ctx: Ctx, score: (f: FactionState) => number) {
   if (ctx.state.over) return;
   checkMarket(ctx);
+  if (!ctx.state.over) checkKeystone(ctx);
   if (ctx.state.over) return finish(ctx);
   const dom = dominionWinner(ctx);
   if (dom) { ctx.state.over = { winner: dom.id, kind: "Dominion", allies: victoryAllies(ctx, dom).filter((x) => x !== dom.id) }; return finish(ctx); }
@@ -129,7 +153,11 @@ export function victoryPaths(ctx: Ctx, f: FactionState): VictoryPath[] {
     : { kind: "Market", progress: Math.min(1, f.credits / Math.max(1, price)), status: `The Compute Corner would cost you ${price} Credits (you have ${f.credits}).${f.techs.includes("m_market") ? "" : " Needs Compute Markets."}` };
   const keystoneTech = ctx.data.requires.get("lm_keystone") ?? "i_keystone";
   const builder = ctx.state.settlements.find((s) => s.build.kind === "landmark" && s.build.id === "lm_keystone");
-  const convergence: VictoryPath = {
+  const w = ctx.state.waking, wakes = w && ctx.state.settlements.find((s) => s.id === w.settlement);
+  const convergence: VictoryPath = w && wakes ? {
+    kind: "Convergence", leader: w.holder, progress: Math.max(0, 1 - (w.opens - ctx.state.turn) / (w.opens - w.started)),
+    status: `The Keystone at ${wakes.name} opens on turn ${w.opens}. Whoever holds ${wakes.name} then wins. Right now that's ${name(w.holder)}.`,
+  } : {
     kind: "Convergence",
     progress: f.techs.length / ctx.data.techs.length,
     status: ctx.state.landmarkOwners["lm_keystone_prelude"]

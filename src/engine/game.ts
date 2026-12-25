@@ -11,6 +11,8 @@ import { createUnit, makeDesign } from "./units";
 export interface NewGameOptions {
   seed: number;
   mapSize?: string; // tiny..huge
+  /** Many small lands instead of a few big ones. */
+  islands?: boolean;
   factions?: string[]; // ids; defaults to the 7 core factions
   human?: string | null;
   turnLimit?: number;
@@ -29,7 +31,7 @@ export function starterDesigns(ctx: Ctx) {
 export function newGame(data: GameData, opts: NewGameOptions): Ctx {
   const rng = new Rng(opts.seed);
   const size = data.rules.mapSizes.find((m) => m.id === (opts.mapSize ?? "standard"))!;
-  const map = generateMap(rng, { width: size.width, height: size.height });
+  const map = generateMap(rng, { width: size.width, height: size.height, islands: opts.islands });
   const ids = opts.factions ?? data.factions.map((f) => f.id);
   const defs = ids.map((id) => [...data.factions, ...data.expansionFactions].find((f) => f.id === id)!);
   const state: GameState = {
@@ -42,7 +44,7 @@ export function newGame(data: GameData, opts: NewGameOptions): Ctx {
   const defaults = Object.fromEntries(
     (["governance", "economy", "values", "horizon"] as const).map((c) => [c, data.charter.find((x) => x.category === c && x.isDefault)!.id]),
   ) as FactionState["charter"];
-  const starts = pickStarts(rng, map, defs.length, data.rules.game.minSeatDistance);
+  const starts = pickStarts(rng, map, defs.length, data.rules.game.minSeatDistance, opts.islands);
   // pickStarts returns sites best first. Shuffle so no faction always gets the best seat.
   for (let i = starts.length - 1; i > 0; i--) {
     const j = Math.floor(rng.next() * (i + 1));

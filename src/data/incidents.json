@@ -1197,5 +1197,1089 @@
    }
   ],
   "turn": 30
+ },
+ {
+  "id": "defector",
+  "title": "The Engineer at the Gate",
+  "show": "rival",
+  "text": "An engineer from {rival} has walked nine days to {town}. The notebooks are heavy. So is the look over the shoulder.",
+  "options": [
+   {
+    "name": "Take the engineer in",
+    "outcomes": [
+     {
+      "then": "The notebooks are extraordinary. {rival} has noticed they're missing.",
+      "get": [
+       {
+        "k": "learn"
+       },
+       {
+        "k": "rivalMood",
+        "n": -1.5
+       }
+      ],
+      "next": {
+       "id": "defector2",
+       "in": 9
+      }
+     }
+    ]
+   },
+   {
+    "name": "Send the engineer home",
+    "outcomes": [
+     {
+      "then": "{rival} sent back a note with one word on it. The word was thanks.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 2
+       },
+       {
+        "k": "credits",
+        "n": 20
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 12,
+  "rival": "any"
+ },
+ {
+  "id": "defector2",
+  "title": "They Want Their Engineer Back",
+  "show": "rival",
+  "text": "{rival} has asked for the engineer. The letter is polite for two lines and then stops being polite.",
+  "options": [
+   {
+    "name": "Hand the engineer over",
+    "outcomes": [
+     {
+      "then": "The engineer left a last page on your desk. It's a good page.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 1.5
+       },
+       {
+        "k": "labs",
+        "n": 40
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pay for the engineer's freedom",
+    "outcomes": [
+     {
+      "then": "The engineer has bought a small house in {town} and painted the door.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -40
+       },
+       {
+        "k": "rivalMood",
+        "n": 0.5
+       },
+       {
+        "k": "keep",
+        "name": "The Defector",
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "labs",
+          "percent": 8,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "any",
+  "sequel": true
+ },
+ {
+  "id": "race",
+  "title": "The Same Idea",
+  "show": "rival",
+  "text": "{rival} is working on what you're working on. Their lights are on later than yours.",
+  "options": [
+   {
+    "name": "Race them",
+    "outcomes": [
+     {
+      "then": "You published at dawn. They published at lunch.",
+      "p": 55,
+      "get": [
+       {
+        "k": "labs",
+        "n": 80
+       }
+      ]
+     },
+     {
+      "then": "They published at dawn. You read it at lunch, twice.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 15
+       },
+       {
+        "k": "rivalMood",
+        "n": 0.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Offer to share",
+    "outcomes": [
+     {
+      "then": "Two teams, one table, one answer.",
+      "get": [
+       {
+        "k": "labs",
+        "n": 35
+       },
+       {
+        "k": "rivalMood",
+        "n": 1.5
+       }
+      ],
+      "next": {
+       "id": "race2",
+       "in": 12
+      }
+     }
+    ]
+   }
+  ],
+  "turn": 18,
+  "rival": "peace"
+ },
+ {
+  "id": "race2",
+  "title": "The Shared Table",
+  "show": "rival",
+  "text": "The team you built with {rival} won't go home. They've named themselves, and there are jackets.",
+  "options": [
+   {
+    "name": "Give them a building",
+    "outcomes": [
+     {
+      "then": "Nobody is sure whose building it is. That turns out to be the point.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -30
+       },
+       {
+        "k": "keep",
+        "name": "The Shared Table",
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "labs",
+          "percent": 8,
+          "scope": "faction"
+         }
+        ]
+       },
+       {
+        "k": "rivalMood",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Bring your half home",
+    "outcomes": [
+     {
+      "then": "They came back with everything they'd heard.",
+      "get": [
+       {
+        "k": "learn"
+       },
+       {
+        "k": "rivalMood",
+        "n": -0.5
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "peace",
+  "sequel": true
+ },
+ {
+  "id": "spy",
+  "title": "The Man With Two Umbrellas",
+  "show": "rival",
+  "text": "Someone in {town} owns two umbrellas and has never been rained on. He works for {rival}.",
+  "options": [
+   {
+    "name": "Feed him nonsense",
+    "outcomes": [
+     {
+      "then": "{rival} has spent a month building a machine that makes toast.",
+      "p": 70,
+      "get": [
+       {
+        "k": "labs",
+        "n": 40
+       },
+       {
+        "k": "rivalLabs",
+        "n": -60
+       }
+      ]
+     },
+     {
+      "then": "He knew. The nonsense he sent back was better.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -20
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Hire him",
+    "outcomes": [
+     {
+      "then": "He'd been hoping you would ask.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -25
+       },
+       {
+        "k": "learn"
+       }
+      ],
+      "next": {
+       "id": "spy2",
+       "in": 11
+      }
+     }
+    ]
+   }
+  ],
+  "turn": 20,
+  "rival": "any"
+ },
+ {
+  "id": "spy2",
+  "title": "Three Umbrellas",
+  "show": "rival",
+  "text": "Your man with two umbrellas now has three. {rival} is paying him again, and he'd like your advice.",
+  "options": [
+   {
+    "name": "Let him keep both jobs",
+    "outcomes": [
+     {
+      "then": "He is the best informed man on Tessera, and he tells you most of it.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 35
+       },
+       {
+        "k": "spark"
+       },
+       {
+        "k": "rivalMap",
+        "n": 6
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ask him to choose",
+    "outcomes": [
+     {
+      "then": "He chose you. He left them one umbrella.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": -0.5
+       },
+       {
+        "k": "keep",
+        "name": "Umbrella Man",
+        "effects": [
+         {
+          "kind": "intrusionCostPercent",
+          "percent": 40
+         },
+         {
+          "kind": "yieldPercent",
+          "target": "credits",
+          "percent": 5,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "any",
+  "sequel": true
+ },
+ {
+  "id": "wedding",
+  "title": "A Wedding Across the Border",
+  "show": "rival",
+  "text": "A baker from {town} is marrying a pilot from {rival}. Both families want to host.",
+  "options": [
+   {
+    "name": "Host it",
+    "outcomes": [
+     {
+      "then": "Four hundred guests. Six hundred stayed for breakfast.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -25
+       },
+       {
+        "k": "rivalMood",
+        "n": 2.5
+       }
+      ],
+      "next": {
+       "id": "wedding2",
+       "in": 14
+      }
+     }
+    ]
+   },
+   {
+    "name": "Let them host",
+    "outcomes": [
+     {
+      "then": "The baker sends bread home every week. It's still warm. No one knows how.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 1
+       },
+       {
+        "k": "boost",
+        "name": "Warm Bread",
+        "turns": 15,
+        "effects": [
+         {
+          "kind": "restlessDelta",
+          "amount": -1,
+          "scope": "faction"
+         },
+         {
+          "kind": "growthPercent",
+          "percent": 15
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 14,
+  "rival": "peace"
+ },
+ {
+  "id": "wedding2",
+  "title": "The Baker's Child",
+  "show": "rival",
+  "text": "The baker and the pilot have a daughter. Both governments have sent a very small flag.",
+  "options": [
+   {
+    "name": "Propose a treaty in her name",
+    "outcomes": [
+     {
+      "then": "It was signed on the back of a birthday card.",
+      "get": [
+       {
+        "k": "treaty"
+       },
+       {
+        "k": "rivalMood",
+        "n": 1.5
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Send a very large cake",
+    "outcomes": [
+     {
+      "then": "It arrived in three wagons. She ate the flag.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -15
+       },
+       {
+        "k": "rivalMood",
+        "n": 1.5
+       },
+       {
+        "k": "citizens",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "peace",
+  "sequel": true
+ },
+ {
+  "id": "border",
+  "title": "The Moved Fence",
+  "show": "rival",
+  "text": "Overnight, the fence between {town} and {rival} moved forty meters. It moved toward you.",
+  "options": [
+   {
+    "name": "Move it back, and then some",
+    "outcomes": [
+     {
+      "then": "The fence is now eighty meters the other way. There are guards on it.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 35
+       },
+       {
+        "k": "rivalMood",
+        "n": -2
+       }
+      ],
+      "next": {
+       "id": "border2",
+       "in": 7
+      }
+     }
+    ]
+   },
+   {
+    "name": "Plant an orchard on the line",
+    "outcomes": [
+     {
+      "then": "Nobody will move a fence through an orchard.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 1
+       },
+       {
+        "k": "keep",
+        "name": "Border Orchard",
+        "effects": [
+         {
+          "kind": "yieldPerSettlement",
+          "yield": "nutrients",
+          "amount": 1
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 22,
+  "rival": "peace"
+ },
+ {
+  "id": "border2",
+  "title": "Guns at the Fence",
+  "show": "rival",
+  "text": "{rival} has parked something large behind the fence near {town}. The barrel is warm.",
+  "options": [
+   {
+    "name": "Dare them",
+    "outcomes": [
+     {
+      "then": "They drove it home. It broke down on the way.",
+      "p": 60,
+      "get": [
+       {
+        "k": "keep",
+        "name": "Held the Fence",
+        "effects": [
+         {
+          "kind": "combatPercent",
+          "percent": 10,
+          "when": "defendingSettlement"
+         }
+        ]
+       },
+       {
+        "k": "rivalMood",
+        "n": -0.5
+       }
+      ]
+     },
+     {
+      "then": "They had been hoping you'd say that.",
+      "get": [
+       {
+        "k": "war"
+       },
+       {
+        "k": "unit",
+        "role": "defender",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Give back the forty meters",
+    "outcomes": [
+     {
+      "then": "Your surveyor cried a little. The barrel cooled.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 1.5
+       },
+       {
+        "k": "credits",
+        "n": -15
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "peace",
+  "sequel": true
+ },
+ {
+  "id": "prisoner",
+  "title": "The Chess Prisoner",
+  "show": "rival",
+  "text": "A captured {rival} officer has beaten everyone in {town} at chess. She's offered to teach.",
+  "options": [
+   {
+    "name": "Let her teach",
+    "outcomes": [
+     {
+      "then": "Your officers lose more slowly now.",
+      "get": [
+       {
+        "k": "keep",
+        "name": "Chess Lessons",
+        "effects": [
+         {
+          "kind": "combatPercent",
+          "percent": 8,
+          "when": "attacking"
+         },
+         {
+          "kind": "combatPercent",
+          "percent": 8,
+          "when": "defending"
+         }
+        ]
+       }
+      ],
+      "next": {
+       "id": "prisoner2",
+       "in": 10
+      }
+     }
+    ]
+   },
+   {
+    "name": "Trade her back",
+    "outcomes": [
+     {
+      "then": "{rival} paid well. She waved from the wagon.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 60
+       },
+       {
+        "k": "rivalMood",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 16,
+  "rival": "war"
+ },
+ {
+  "id": "prisoner2",
+  "title": "Her Last Game",
+  "show": "rival",
+  "text": "The {rival} officer says she can end the war in one game, if you'll let her carry the board home.",
+  "options": [
+   {
+    "name": "Let her go",
+    "outcomes": [
+     {
+      "then": "Eleven days later a truce arrived, with a pawn in the envelope.",
+      "p": 75,
+      "get": [
+       {
+        "k": "truce"
+       },
+       {
+        "k": "rivalMood",
+        "n": 2
+       }
+      ]
+     },
+     {
+      "then": "She got home. They promoted her.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ask what they fear",
+    "outcomes": [
+     {
+      "then": "She drew their lines on the tablecloth. You kept the tablecloth.",
+      "get": [
+       {
+        "k": "rivalMap",
+        "n": 8
+       },
+       {
+        "k": "boost",
+        "name": "Her Tablecloth",
+        "turns": 15,
+        "effects": [
+         {
+          "kind": "combatPercent",
+          "percent": 20,
+          "when": "attacking"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "war",
+  "sequel": true
+ },
+ {
+  "id": "deserters",
+  "title": "Boots in the Snow",
+  "show": "rival",
+  "text": "A whole {rival} patrol is standing outside {town}, unarmed. They'd like soup.",
+  "options": [
+   {
+    "name": "Soup, then uniforms",
+    "outcomes": [
+     {
+      "then": "They fit the uniforms badly and the walls well.",
+      "get": [
+       {
+        "k": "unit",
+        "role": "defender",
+        "n": 2
+       },
+       {
+        "k": "credits",
+        "n": -15
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Soup, then home",
+    "outcomes": [
+     {
+      "then": "The story got home before they did.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 2
+       },
+       {
+        "k": "mood",
+        "n": 0.5
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 16,
+  "rival": "war"
+ },
+ {
+  "id": "broadcast",
+  "title": "The Song About You",
+  "show": "rival",
+  "text": "{rival} has a hit song. It's about you. It isn't kind, and it's very catchy.",
+  "options": [
+   {
+    "name": "Write one back",
+    "outcomes": [
+     {
+      "then": "Theirs had a better tune. Yours had a better second verse.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": -1
+       },
+       {
+        "k": "boost",
+        "name": "Second Verse",
+        "turns": 16,
+        "effects": [
+         {
+          "kind": "restlessDelta",
+          "amount": -2,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Sing along",
+    "outcomes": [
+     {
+      "then": "You sang it at the harvest fair, badly. {rival} stopped playing it.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 1.5
+       },
+       {
+        "k": "mood",
+        "n": 0.7
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 15,
+  "rival": "any"
+ },
+ {
+  "id": "loan",
+  "title": "A Loan, Between Friends",
+  "show": "rival",
+  "text": "{rival} is short this season. They'd rather you heard it from them.",
+  "options": [
+   {
+    "name": "Lend it",
+    "outcomes": [
+     {
+      "then": "They wrote the sum down twice, so they wouldn't forget.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -40
+       },
+       {
+        "k": "rivalMood",
+        "n": 2
+       }
+      ],
+      "next": {
+       "id": "loan2",
+       "in": 13
+      }
+     }
+    ]
+   },
+   {
+    "name": "Buy their old machines instead",
+    "outcomes": [
+     {
+      "then": "Half of them work. That's the good half.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -20
+       },
+       {
+        "k": "materials",
+        "n": 45
+       },
+       {
+        "k": "rivalMood",
+        "n": 0.5
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 25,
+  "rival": "peace",
+  "need": {
+   "kind": "credits",
+   "n": 60
+  }
+ },
+ {
+  "id": "loan2",
+  "title": "The Loan Comes Home",
+  "show": "rival",
+  "text": "{rival} is back on its feet, and there's an envelope for you.",
+  "options": [
+   {
+    "name": "Take the money",
+    "outcomes": [
+     {
+      "then": "It's all there, with interest, and a pressed flower.",
+      "get": [
+       {
+        "k": "credits",
+        "n": 75
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Tear up the note",
+    "outcomes": [
+     {
+      "then": "They've named a street after you. It's a good street.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 3
+       },
+       {
+        "k": "mood",
+        "n": 0.8
+       },
+       {
+        "k": "learn"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "peace",
+  "sequel": true
+ },
+ {
+  "id": "wreck",
+  "title": "A Ship on the Rocks",
+  "show": "rival",
+  "text": "A {rival} ship has run aground near {town}. The crew is fine. The cargo is interesting.",
+  "options": [
+   {
+    "name": "Tow it off",
+    "outcomes": [
+     {
+      "then": "They sent the captain's own coat as thanks. It's too big.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 2
+       },
+       {
+        "k": "labs",
+        "n": 25
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Salvage it",
+    "outcomes": [
+     {
+      "then": "Finders, keepers, and one very angry letter.",
+      "get": [
+       {
+        "k": "materials",
+        "n": 50
+       },
+       {
+        "k": "credits",
+        "n": 20
+       },
+       {
+        "k": "rivalMood",
+        "n": -1.5
+       }
+      ],
+      "next": {
+       "id": "wreck2",
+       "in": 8
+      }
+     }
+    ]
+   }
+  ],
+  "turn": 18,
+  "rival": "any",
+  "need": {
+   "kind": "coast",
+   "n": 1
+  }
+ },
+ {
+  "id": "wreck2",
+  "title": "The Captain Returns",
+  "show": "rival",
+  "text": "The {rival} captain is back at {town} with a bill for the ship. It's itemized. It includes the coat.",
+  "options": [
+   {
+    "name": "Pay the bill",
+    "outcomes": [
+     {
+      "then": "The captain counted it twice and bought everyone a drink.",
+      "get": [
+       {
+        "k": "credits",
+        "n": -35
+       },
+       {
+        "k": "rivalMood",
+        "n": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Offer the captain a job",
+    "outcomes": [
+     {
+      "then": "Ships leave {town} faster now, and mostly in the right direction.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": -1
+       },
+       {
+        "k": "keep",
+        "name": "The Captain",
+        "effects": [
+         {
+          "kind": "movementBonus",
+          "domain": "sea",
+          "amount": 1
+         },
+         {
+          "kind": "yieldPercent",
+          "target": "credits",
+          "percent": 5,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 0,
+  "rival": "any",
+  "sequel": true
+ },
+ {
+  "id": "summit",
+  "title": "The Chair With No Legs",
+  "show": "rival",
+  "text": "{leader} of {rival} is coming to {town} to talk. Someone has given them a chair with no legs.",
+  "options": [
+   {
+    "name": "Sit on the floor too",
+    "outcomes": [
+     {
+      "then": "You both laughed. It went quickly after that.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": 2.5
+       },
+       {
+        "k": "credits",
+        "n": 20
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Pretend not to notice",
+    "outcomes": [
+     {
+      "then": "They noticed. They also respected it.",
+      "get": [
+       {
+        "k": "rivalMood",
+        "n": -1
+       },
+       {
+        "k": "boost",
+        "name": "The Upper Hand",
+        "turns": 16,
+        "effects": [
+         {
+          "kind": "yieldPercent",
+          "target": "credits",
+          "percent": 20,
+          "scope": "faction"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "turn": 30,
+  "rival": "any"
  }
 ]

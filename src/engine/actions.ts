@@ -15,6 +15,9 @@ export function canFoundAt(ctx: Ctx, f: FactionState, t: Tile): boolean {
   return !ctx.state.settlements.some((s) => dist(ctx.state.map, s.x, s.y, t.x, t.y) <= min);
 }
 
+/** Units riding on this transport. */
+export const cargo = (ctx: Ctx, u: Unit): Unit[] => (u.design.payload === "pay_transport_bay" ? ctx.state.units.filter((v) => v.aboard === u.id) : []);
+
 /** Move a unit toward (x, y) using its remaining moves. Attacks if the next step holds an enemy. */
 export function moveToward(ctx: Ctx, u: Unit, x: number, y: number): "arrived" | "moving" | "blocked" | "fought" | "dead" {
   if (u.x === x && u.y === y) return "arrived";
@@ -37,6 +40,8 @@ export function moveToward(ctx: Ctx, u: Unit, x: number, y: number): "arrived" |
     const from = tileAt(ctx.state.map, u.x, u.y)!;
     u.movesLeft -= Math.max(1, stepCost(ctx, u, from, t));
     u.x = t.x; u.y = t.y;
+    delete u.aboard;
+    for (const c of cargo(ctx, u)) { c.x = t.x; c.y = t.y; }
     onEnter(ctx, u, t);
     if (!ctx.state.units.includes(u)) return "dead";
     if (u.x === x && u.y === y) return "arrived";

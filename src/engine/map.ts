@@ -5,6 +5,8 @@ export interface MapOptions {
   width: number;
   height: number;
   landFraction?: number; // 0..1, default 0.45
+  /** Many small lands instead of a few big ones. */
+  islands?: boolean;
   latticeFraction?: number; // share of land covered by lattice, default 0.15
 }
 
@@ -42,9 +44,9 @@ function quantile(values: Float64Array, q: number): number {
 
 export function generateMap(rng: Rng, opts: MapOptions): GameMap {
   const { width: w, height: h } = opts;
-  const landFraction = opts.landFraction ?? 0.45;
+  const landFraction = opts.landFraction ?? (opts.islands ? 0.24 : 0.45);
   const latticeFraction = opts.latticeFraction ?? 0.15;
-  const height = noiseField(rng, w, h, 5, Math.max(8, w / 6));
+  const height = noiseField(rng, w, h, 5, Math.max(8, w / (opts.islands ? 8 : 6)));
   // push the poles toward sea a little so land sits in the middle latitudes
   for (let y = 0; y < h; y++) {
     const lat = Math.abs(y / (h - 1) - 0.5) * 2;
@@ -163,16 +165,20 @@ export function siteScore(map: GameMap, t: Tile): number {
   return s;
 }
 
-export function pickStarts(rng: Rng, map: GameMap, count: number, minDistance: number): Tile[] {
+export function pickStarts(rng: Rng, map: GameMap, count: number, minDistance: number, spread = false): Tile[] {
   const mass = landmassSizes(map);
   const land = map.tiles.filter((t) => !isSea(t) && t.cover !== "lattice" && t.y > 2 && t.y < map.height - 3);
   const scored = land.map((t) => ({ t, s: siteScore(map, t) + rng.next() })).sort((a, b) => b.s - a.s);
+  // On an island world nobody shares a small island, and the big ones don't take everyone.
+  const rootOf = spread ? landmassSizes(map, true) : null, total = land.length;
+  const full = (t: Tile, picks: Tile[]) => { if (!rootOf) return false; const k = rootOf.get(tileIndex(map, t)), cap = Math.max(1, Math.round((count * (mass.get(tileIndex(map, t)) ?? 0)) / total)); return picks.filter((p) => rootOf.get(tileIndex(map, p)) === k).length >= cap; };
   // Prefer landmasses with room for several settlements; relax if the map can't seat everyone.
-  for (const minMass of [80, 40, 0])
+  for (const minMass of [80, 40, 20, 0])
     for (let d = minDistance; d >= 4; d--) {
       const picks: Tile[] = [];
       for (const { t } of scored) {
         if ((mass.get(tileIndex(map, t)) ?? 0) < minMass) continue;
+        if (full(t, picks)) continue;
         if (picks.every((p) => dist(map, p.x, p.y, t.x, t.y) >= d)) picks.push(t);
         if (picks.length === count) return picks;
       }
@@ -180,8 +186,8 @@ export function pickStarts(rng: Rng, map: GameMap, count: number, minDistance: n
   throw new Error("map too small for the number of factions");
 }
 
-/** Size of the connected land area (8-way, with wrap) that each land tile belongs to, keyed by tile index. */
-function landmassSizes(map: GameMap): Map<number, number> {
+/** Size of the connected land area (8-way, with wrap) that each land tile belongs to, keyed by tile index. With `byId`, the index of its first tile instead. */
+function landmassSizes(map: GameMap, byId = false): Map<number, number> {
   const out = new Map<number, number>();
   for (const start of map.tiles) {
     const si = tileIndex(map, start);
@@ -195,7 +201,7 @@ function landmassSizes(map: GameMap): Map<number, number> {
         if (!isSea(n) && !out.has(ni)) { out.set(ni, 0); members.push(ni); }
       }
     }
-    for (const m of members) out.set(m, members.length);
+    for (const m of members) out.set(m, byId ? si : members.length);
   }
   return out;
 }

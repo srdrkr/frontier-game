@@ -110,9 +110,9 @@ export function runTurn(ctx: Ctx) {
     if (ctx.state.over) return announceIfOver(ctx);
   }
   const bid = finalBid(ctx);
-  if (bid?.what === "Keystone" && ctx.state.keystoneAt !== bid.settlement) {
+  if (bid?.what === "Keystone" && !ctx.state.waking && ctx.state.keystoneAt !== bid.settlement) {
     ctx.state.keystoneAt = bid.settlement;
-    log(ctx, "keystone", `${ctx.state.factions.find((f) => f.id === bid.faction)!.def.name} has begun the Keystone at ${ctx.state.settlements.find((s) => s.id === bid.settlement)!.name}. If it's finished, they win`, bid.faction);
+    log(ctx, "keystone", `${ctx.state.factions.find((f) => f.id === bid.faction)!.def.name} has begun the Keystone at ${ctx.state.settlements.find((s) => s.id === bid.settlement)!.name}. Once it's up, whoever holds it can win`, bid.faction);
   }
   remnantTurn(ctx);
   updateContacts(ctx);

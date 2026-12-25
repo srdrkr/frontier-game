@@ -62,6 +62,8 @@ export interface Unit {
   coOptTurns: number;
   /** AI hint: explores early instead of guarding. */
   role?: "scout";
+  /** The transport this unit is riding on. */
+  aboard?: number;
   /** Human units: let the AI run this unit. */
   auto?: boolean;
 }
@@ -180,7 +182,15 @@ export interface FactionState {
   /** What would finish the next sparks, for the AI and automated units. */
   wants?: { turn: number; ids: string[] };
   /** An incident waiting for an answer, and the settlement it happens in. */
-  incident?: { id: string; at: number };
+  incident?: { id: string; at: number; rival?: string };
+  /** Stories that come back: an incident due on a later turn. */
+  sequels?: { id: string; turn: number; at: number; rival?: string }[];
+  /** An attack being put together or under way (AI factions). */
+  campaign?: Campaign;
+  /** Turn from which the next campaign can start. */
+  nextCampaign?: number;
+  /** How hungry this faction's leader is this game, on top of its usual habits. */
+  ambition?: number;
   /** Incidents this faction has had. */
   incidents?: string[];
   /** Turn of the next incident. */
@@ -191,6 +201,21 @@ export interface FactionState {
   fxVersion?: number;
   /** Credits gained last turn, before upkeep (for tribute). */
   lastIncome?: number;
+}
+
+/** An attack on one settlement: units gather at one of ours, then go together. */
+export interface Campaign {
+  enemy: string;
+  /** Settlement being attacked, and the one the force sets out from. */
+  target: number;
+  from: number;
+  stage: "gather" | "go";
+  since: number;
+  /** Units that set out. */
+  force: number[];
+  /** How many set out. */
+  sent?: number;
+  bySea: boolean;
 }
 
 export interface MemoryEntry {
@@ -314,6 +339,8 @@ export interface GameState {
   market: MarketBid | null;
   /** The settlement whose Keystone has been announced to the world. */
   keystoneAt?: number;
+  /** The Keystone is built and waking up. Whoever holds the settlement when it opens wins. */
+  waking?: { settlement: number; holder: string; started: number; opens: number };
   warming: number;
   /** Overrides rules.game.turnLimit for this game. */
   turnLimit?: number;
@@ -363,6 +390,8 @@ export const workRadius = (map: GameMap, x: number, y: number): Tile[] => {
 
 /** Someone is about to win: a Compute Corner bid, or a Keystone going up. Everyone who won't share the win has a reason to stop it. */
 export function finalBid(ctx: Ctx): { faction: string; settlement: number; what: string } | null {
+  const w = ctx.state.waking;
+  if (w) return { faction: w.holder, settlement: w.settlement, what: "Keystone" };
   const m = ctx.state.market;
   if (m) return { faction: m.faction, settlement: m.settlement, what: "Compute Corner" };
   const s = ctx.state.settlements.find((x) => x.build.kind === "landmark" && x.build.id === "lm_keystone");
