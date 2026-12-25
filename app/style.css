@@ -232,3 +232,8 @@ button .key { font-family: var(--mono); font-size: 10px; color: var(--dim); marg
 .start .cast { position: absolute; right: 24px; top: 0; height: 392px; width: 700px; display: flex; justify-content: flex-end; pointer-events: none; }
 .start .cast .leader { width: 350px; margin-left: -30px; -webkit-mask: linear-gradient(#000 82%, transparent); mask: linear-gradient(#000 82%, transparent); }
 .start .stage { right: 420px; top: 60px; width: 540px; opacity: 0.8; }
+.sound { position: relative; display: inline-block; }
+.soundbox { position: absolute; right: 0; top: calc(100% + 6px); z-index: 6; width: 210px; display: grid; gap: 8px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55); }
+.soundbox.up { top: auto; bottom: calc(100% + 6px); }
+.soundbox input { accent-color: var(--accent); }
+.face .crest { border: 0; }

@@ -1,3 +1,4 @@
+import { play } from "./sound";
 import type { Ctx, FactionState, Settlement } from "../src/engine/state";
 import { workRadius } from "../src/engine/state";
 import { buildCost, growthBoxSize, sizeCap } from "../src/engine/settlement";
@@ -105,7 +106,7 @@ export function SettlementScreen({ ctx, me, s, bump, close }: Props) {
                   <div className="bar"><div style={{ width: `${Math.min(100, (100 * s.materialBox) / cost)}%` }} /></div>
                   <div className="num dim">{s.materialBox} / {cost} Materials{doneIn ? `, ${doneIn} turns` : ""}</div>
                   <div className="actions">
-                    <button disabled={!isFinite(price) || price > me.credits} onClick={() => { rush(ctx, s.id); bump(); }}>Rush for {isFinite(price) ? price : "-"} Credits</button>
+                    <button disabled={!isFinite(price) || price > me.credits} onClick={() => { rush(ctx, s.id); play("credits"); bump(); }}>Rush for {isFinite(price) ? price : "-"} Credits</button>
                   </div>
                 </>
               )}

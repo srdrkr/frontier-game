@@ -2,6 +2,7 @@ import type { Ctx, FactionState } from "../src/engine/state";
 import { callSession, castVote, PROPOSAL_TEXT, proposalName, proposalOptions, tally, totalVotes, votesOf } from "../src/engine/assembly";
 import { canStartComputeCorner, startComputeCorner, victoryPaths } from "../src/engine/victory";
 import { Face } from "./Leader";
+import { play } from "./sound";
 import { Hemicycle, Ring, Screen } from "./ui";
 
 const fname = (ctx: Ctx, id: string) => ctx.state.factions.find((f) => f.id === id)?.def.name ?? id;
@@ -31,7 +32,7 @@ export function AssemblyScreen({ ctx, me, bump, close, say }: { ctx: Ctx; me: Fa
                 <div className="legend">Called by {fname(ctx, s.caller)}. {PROPOSAL_TEXT[s.proposal]} {s.caller !== me.id ? "The vote is counted at the end of this turn." : "The vote is counted when you end the turn."}</div>
                 <div className="actions">
                   {(s.candidates ?? ["yes", "no"]).concat("abstain").map((v) => (
-                    <button key={v} className={s.votes[me.id] === v ? "primary small" : "small"} onClick={() => { castVote(ctx, me, v); bump(); }}>
+                    <button key={v} className={s.votes[me.id] === v ? "primary small" : "small"} onClick={() => { castVote(ctx, me, v); play("vote"); bump(); }}>
                       {voteLabel(v)}
                     </button>
                   ))}

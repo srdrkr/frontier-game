@@ -1,5 +1,6 @@
 import type { Ctx, FactionState } from "../src/engine/state";
 import { availableTechs, techCost } from "../src/engine/research";
+import { play } from "./sound";
 import { setBlind, setResearch } from "../src/engine/player";
 import { unlockInfo } from "./describe";
 import { passage } from "./text";
@@ -44,7 +45,7 @@ export function ResearchScreen({ ctx, me, labsPerTurn, bump, close }: Props) {
         <h3>Available now</h3>
         <div className="cols" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 8 }}>
           {avail.map((t) => (
-            <div key={t.id} className={`card selectable tech f-${FLAVORS.find((f) => t.flavor[f] >= 3) ?? "mixed"} ${t.id === me.researching ? "active" : ""}`} onClick={() => { setResearch(ctx, me, t.id); bump(); }}>
+            <div key={t.id} className={`card selectable tech f-${FLAVORS.find((f) => t.flavor[f] >= 3) ?? "mixed"} ${t.id === me.researching ? "active" : ""}`} onClick={() => { setResearch(ctx, me, t.id); play("order"); bump(); }}>
               <b>{t.name}</b> <span className="dim num" style={{ float: "right" }}>{techCost(ctx, me, t.id)}</span>
               <div className="legend">{flavor(t)}, tier {t.tier}</div>
               {(() => { const p = passage(ctx, t.id); return p ? <div className="legend" style={{ fontStyle: "italic", marginTop: 3 }}>"{p.text}" <span style={{ color: p.color }}>{p.by}</span></div> : null; })()}

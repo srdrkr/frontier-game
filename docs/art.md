@@ -1,4 +1,4 @@
-# Art and the 3D map (phases 7 and 8)
+# Art, portraits and sound (phases 7 and 8)
 
 The look: a painted tabletop miniature seen from an isometric angle. The ground is warm and matte, one low sun gives long shadows, and saturated color is saved for what matters in play.
 
@@ -19,6 +19,28 @@ The look: a painted tabletop miniature seen from an isometric angle. The ground 
 Every part is made of something: `paint`, `smooth` (paint without seams), `metal`, `glass`, `matte` or `leaf`. Left out, the color decides: grays are metal, leafy greens are leaf, the rest is paint. Pass `surface` to choose. Paint and metal get plate seams drawn by the shader, which fade out before they turn to noise.
 
 Metal and glass mirror a small painted sky (`skyMap` in `shaders.ts`). It is used for reflections only, so it does not tint painted colors. `ao.ts` darkens the places where things meet. Beveled edges are painted a touch lighter, and buildings with windows get a parapet and a sunken roof on their own.
+
+## Leaders
+
+Painted busts, never photo-real: a few strong features each (hair, glasses, brows, clothes), in the finish of the map's miniatures. They are modeled by hand in code, with no photos used. Each has three faces: warm, calm and cold.
+
+- `app/map3d/sculpt.ts`: clay for faces. Soft shapes that melt together, carving, painted tints and a mesher that also shades creases.
+- `app/map3d/leaders.ts`: `BUSTS` holds each leader's features. `head`, `brows`, `hair`, `clothes` turn them into shapes. Only the face is made again for a new mood.
+- `app/map3d/sculptor.ts`: a worker that sculpts in the background, one to several seconds a leader. Without workers the page does it.
+- `app/Leader.tsx`: `LeaderPortrait` (live ones blink, breathe, watch the cursor and nod when `cue` changes) and `Face` for lists. The faction crest shows until a face is ready.
+
+To add a leader, add an entry to `BUSTS` under the `portrait` id from `factions.json`.
+
+## Sound
+
+Every sound is worked out as it plays. No recordings, no files.
+
+- `app/sound/synth.ts`: the instruments (tone, noise, bell, pad, drum, horn), a limiter and a hall.
+- `app/sound/effects.ts`: one short sound per event.
+- `app/sound/music.ts`: `Composer` writes one bar at a time. Four scenes: menu, calm, tense and war. Each faction has its own key and instrument in `VOICES`, and a four-note call sign.
+- `app/sound/index.ts`: `play`, `callSign`, `setScore` and saved volume levels. Starts on the first click or key press, as browsers require.
+
+`App.tsx` picks the scene: war means a fight in the last three turns with a faction you are at war with, tense means a hostile rival or a recent fight, calm is the rest.
 
 ## Code
 
@@ -51,4 +73,4 @@ To restyle a faction's settlements, edit its kit in `cities.ts`. To add an impro
 - The map steps its own quality down (resolution, then plain models and no contact shade, then bloom, then shadows) if frames stay slow.
 - `window.__map` exposes the scene. Set `paused = true` and call `frame(dt)` to draw single frames in tests.
 - Scenery is drawn in blocks of 14 by 14 tiles, so only what is on screen costs anything.
-- Not in yet: leader portraits, combat animation beyond a flash, sound, one model per Landmark.
+- Not in yet: the four expansion leaders, combat animation beyond a flash, one model per Landmark.

@@ -28,7 +28,9 @@ import { IMPROVEMENT_TEXT, itemName, terrainName, unlockInfo, year, yieldsText }
 import { passage } from "./text";
 import { UnitPortrait } from "./Model";
 import { Face, LeaderPortrait } from "./Leader";
-import { relState } from "../src/engine/diplomacy";
+import { mood, relState } from "../src/engine/diplomacy";
+import { callSign, play, setScore, type Effect } from "./sound";
+import { SoundControl } from "./SoundControl";
 import { Icon, Screen, SCREENS, type ScreenId } from "./ui";
 
 const SAVE_KEY = "frontier-intelligence-save";
@@ -37,6 +39,11 @@ type Modal = null | { kind: "settlement"; id: number } | { kind: "research" } | 
 
 function storageGet(): string | null { try { return localStorage.getItem(SAVE_KEY); } catch { return null; } }
 function storageSet(v: string) { try { localStorage.setItem(SAVE_KEY, v); } catch { /* storage unavailable */ } }
+
+/** Sounds for what happened over a turn, most important first. */
+const HEARD: [string, Effect][] = [["capture", "combat"], ["destroyed", "combat"], ["siege", "combat"], ["landmark", "landmark"], ["pact", "treaty"], ["treaty", "treaty"], ["peace", "peace"], ["truce", "peace"], ["treachery", "alert"], ["eliminated", "lose"], ["combat", "combat"], ["starve", "alert"], ["bankrupt", "alert"], ["bloom", "alert"], ["found", "found"], ["build", "build"], ["market", "credits"]];
+const FIGHT = new Set(["combat", "capture", "destroyed", "siege", "war"]);
+const involves = (e: { faction?: string; text: string }, f: FactionState) => e.faction === f.id || e.text.includes(f.def.name);
 
 export function App() {
   const data = useMemo<GameData>(() => loadData(), []);
@@ -83,6 +90,27 @@ export function App() {
     setModalQueue((q) => [...calls.slice(1), ...(modal ? [modal] : []), ...q]); setModal(calls[0]!);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
+
+  // Music follows the situation: fighting, then trouble brewing, then peace.
+  useEffect(() => {
+    if (!ctx || !me) { setScore({ scene: "menu", faction: "anthropic" }); return; }
+    const S = ctx.state, near = S.log.slice(-250).some((e) => e.turn >= S.turn - 3 && FIGHT.has(e.kind) && involves(e, me));
+    const foes = S.factions.some((f) => f !== me && f.alive && me.contacts.includes(f.id) && (relState(ctx, me.id, f.id) === "war" || mood(ctx, f, me).step >= 6));
+    setScore({ scene: S.over ? "menu" : near && me.atWar.length ? "war" : near || foes ? "tense" : "calm", faction: me.id });
+  }, [version, ctx, me]);
+  const kind = modal?.kind;
+  const shown = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const was = shown.current; shown.current = kind;
+    if (kind === "call" && modal?.kind === "call") { if (modal.why === "war") play("war"); callSign(modal.faction, modal.why === "war", modal.why === "war" ? 1.7 : 0); }
+    else if (kind === was) return;
+    else if (kind === "discovery") play("research");
+    else if (kind === "assembly") play("vote");
+    else if (kind === "end") play(ctx?.state.over?.winner === me?.id || ctx?.state.over?.allies?.includes(me?.id ?? "") ? "victory" : "defeat");
+    else if (kind) play("open");
+    else if (was) play("close");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modal]);
 
   const say = useCallback((s: string) => { setToast(s); window.setTimeout(() => setToast((t) => (t === s ? null : t)), 4000); }, []);
 
@@ -144,6 +172,7 @@ export function App() {
   const endTurn = useCallback(() => {
     const c = ctxRef.current; if (!c || c.state.over || busy) return;
     setBusy(true);
+    play("endTurn");
     window.setTimeout(() => {
       const f = humanFaction(c)!;
       const turn = c.state.turn;
@@ -153,6 +182,8 @@ export function App() {
       const shared = new Set(["landmark", "war", "peace", "eliminated", "victory", "capture", "contact", "treaty", "pact", "submission", "treachery", "assembly", "market", "notice", "truce", "trade", "demand"]);
       const fresh = c.state.log.slice(start).filter((e) => e.faction === f.id || (shared.has(e.kind) && (!e.faction || f.contacts.includes(e.faction))));
       setEvents(fresh.map((e) => e.text).slice(-40));
+      const own = new Set(fresh.filter((e) => involves(e, f)).map((e) => e.kind));
+      HEARD.filter(([k]) => own.has(k)).slice(0, 2).forEach(([, fx], i) => play(fx, 0.45 + i * 0.9));
       setToast(null);
       setSkipped(new Set());
       storageSet(saveGame(c));
@@ -210,13 +241,13 @@ export function App() {
       else if (k === "w") setModal({ kind: "workshop" });
       else if (k === "g") setModal({ kind: "victory" });
       else if (k === "?") setModal({ kind: "help" });
-      else if (u && k === "f") { if (orderFound(c, u.id)) { bump(); nextUnit(); } else say("Can't found a settlement here."); }
-      else if (u && k === "a") { setAuto(c, u.id, true); bump(); nextUnit(u.id); }
-      else if (u && k === "h") { holdUnit(c, u.id); bump(); nextUnit(u.id); }
+      else if (u && k === "f") { if (orderFound(c, u.id)) { play("found"); bump(); nextUnit(); } else { play("error"); say("Can't found a settlement here."); } }
+      else if (u && k === "a") { setAuto(c, u.id, true); play("order"); bump(); nextUnit(u.id); }
+      else if (u && k === "h") { holdUnit(c, u.id); play("order"); bump(); nextUnit(u.id); }
       else if (u && k === " ") { e.preventDefault(); setSkipped((s) => new Set(s).add(u.id)); nextUnit(u.id); }
       else if (u && /^[1-9]$/.test(k)) {
         const o = terraformOptions(c, u.id)[Number(k) - 1];
-        if (o && terraform(c, u.id, o.id)) { bump(); nextUnit(u.id); }
+        if (o && terraform(c, u.id, o.id)) { play("work"); bump(); nextUnit(u.id); }
       }
       else if (u && (k === "Delete" || k === "Backspace")) { if (confirm(`Disband ${u.design.name}?`)) { disband(c, u.id); bump(); nextUnit(); } }
       else if (k === "b" && selTile) {
@@ -260,7 +291,9 @@ export function App() {
         const odds = st.a / (st.a + st.d);
         if (!confirm(`Attack ${def.design.name}? Your strength ${st.a.toFixed(1)} against ${st.d.toFixed(1)} (about ${Math.round(odds * 100)}% per round).`)) return;
       }
-      const r = orderMove(ctx, sel.id, t.x, t.y);
+      const fights = ctx.state.log.length, r = orderMove(ctx, sel.id, t.x, t.y);
+      const fought = ctx.state.log.slice(fights).some((e) => FIGHT.has(e.kind)), alive = ctx.state.units.some((u) => u.id === sel.id);
+      if (fought) { play("combat"); play(alive ? "win" : "lose", 1.15); } else play(r === "blocked" ? "error" : "move");
       if (r === "blocked") say("No path there.");
       bump();
       const moved = ctx.state.units.find((u) => u.id === sel.id);
@@ -275,7 +308,7 @@ export function App() {
     if (ownHere.length) {
       const i = sameTile ? ownHere.findIndex((u) => u.id === sel!.id) : -1;
       const pick = sameTile ? ownHere[(i + 1) % ownHere.length]! : ownHere.find((u) => u.movesLeft > 0 && !u.task) ?? ownHere[0]!;
-      setSelUnit(pick.id);
+      setSelUnit(pick.id); play("select");
     } else setSelUnit(null);
   };
   const onTileDouble = (t: Tile) => {
@@ -319,6 +352,7 @@ export function App() {
         ))}
         <button onClick={downloadSave} title="Download a save file. The game also autosaves in this browser every turn.">Save</button>
         <button onClick={() => { if (confirm("Leave this game? It stays autosaved in this browser.")) { ctxRef.current = null; setModal(null); bump(); } }}>Menu</button>
+        <SoundControl />
         <button onClick={() => setModal({ kind: "help" })}>?</button>
         <button className="primary" title="End turn (Enter)" disabled={busy || !!ctx.state.over} onClick={endTurn}>End turn</button>
         </span>
@@ -492,17 +526,17 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
         <>
           <h3>Orders</h3>
           {kind === "settler" && (canFoundHere(ctx, u.id)
-            ? act("F", "Found settlement", "Start a new settlement on this tile.", () => { orderFound(ctx, u.id); bump(); next(); }, true)
+            ? act("F", "Found settlement", "Start a new settlement on this tile.", () => { play(orderFound(ctx, u.id) ? "found" : "error"); bump(); next(); }, true)
             : <div className="legend">Can't found here: too close to another settlement, or not your land. Move at least 3 tiles from other settlements.</div>)}
           {tf.map((o, i) => act(String(i + 1), `${o.name} (${o.turns} turns)`,
             `${IMPROVEMENT_TEXT[o.id] ?? ""} This tile: ${yieldsText(o.before)} to ${yieldsText(o.after)}.${o.stress > 0 ? " Adds Remnant stress." : ""}`,
-            () => { if (terraform(ctx, u.id, o.id)) { bump(); next(); } else say("Can't do that here."); }))}
+            () => { if (terraform(ctx, u.id, o.id)) { play("work"); bump(); next(); } else { play("error"); say("Can't do that here."); } }))}
           {intrusion.map((s) => (
             <div key={s.id}>
               <div className="legend" style={{ marginTop: 4 }}>At {s.name} ({ctx.state.factions.find((f) => f.id === s.owner)?.def.name}):</div>
               {intrusionOptions(ctx, me, u, s).map((o) => (
                 <div key={o.id} className={`card ${o.ok ? "selectable" : "disabled"}`} style={{ padding: "3px 8px", marginTop: 3 }}
-                  onClick={() => { if (!o.ok || u.movesLeft <= 0) return; const r = performIntrusion(ctx, me, u, s.id, o.id); say(r.text); bump(); next(); }}>
+                  onClick={() => { if (!o.ok || u.movesLeft <= 0) return; const r = performIntrusion(ctx, me, u, s.id, o.id); play("alert"); say(r.text); bump(); next(); }}>
                   <b>{o.name}</b> <span className="num dim">{Math.round(o.odds * 100)}%{o.cost ? `, ${o.cost} Credits` : ""}</span>
                   <div className="legend">{o.text}{o.reason ? <span className={o.ok ? "" : "bad"}> {o.reason}</span> : null}</div>
                 </div>
@@ -511,8 +545,8 @@ function UnitPanel({ ctx, me, u, levels, bump, say, next, skip }: { ctx: Ctx; me
             </div>
           ))}
           {kind === "shapers" && tf.length === 0 && <div className="legend">Nothing to do on this tile. Move onto a tile in your territory, outside the settlement itself.</div>}
-          {act("A", u.auto ? "Stop automation" : "Automate", u.auto ? "Take this unit back under your orders." : "Let the AI run this unit every turn.", () => { setAuto(ctx, u.id, !u.auto); bump(); if (!u.auto) next(); })}
-          {act("H", "Hold", "Stay here until you give a new order.", () => { holdUnit(ctx, u.id); bump(); next(); })}
+          {act("A", u.auto ? "Stop automation" : "Automate", u.auto ? "Take this unit back under your orders." : "Let the AI run this unit every turn.", () => { setAuto(ctx, u.id, !u.auto); play("order"); bump(); if (!u.auto) next(); })}
+          {act("H", "Hold", "Stay here until you give a new order.", () => { holdUnit(ctx, u.id); play("order"); bump(); next(); })}
           {act("Space", "Skip", "Leave it for this turn.", skip)}
           {act("Del", "Disband", "Remove the unit and stop paying its upkeep.", () => { if (confirm(`Disband ${u.design.name}?`)) { disband(ctx, u.id); bump(); next(); } })}
           <div className="legend" style={{ marginTop: 4 }}>Move: click a tile. Attack: click an enemy next to you.</div>
@@ -535,6 +569,7 @@ function HelpScreen({ close }: { close: () => void }) {
     ["B", "Open the selected settlement"],
     ["R / C / D / L", "Research, charter, diplomacy, log"],
     ["V / W / G", "Assembly, workshop, victory paths"],
+    ["M", "Mute or unmute. The speaker button has separate sliders for music and effects."],
     ["Esc", "Close a screen or deselect"],
   ];
   return (

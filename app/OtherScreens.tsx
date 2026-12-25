@@ -7,6 +7,7 @@ import { score } from "../src/engine/turn";
 import { specialText, voice } from "./text";
 import { CityPortrait } from "./Model";
 import { Face, LeaderPortrait } from "./Leader";
+import { SoundControl } from "./SoundControl";
 import { Crest, Screen } from "./ui";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -81,6 +82,7 @@ export function NewGameScreen({ data, onStart, onLoad, hasSave, onContinue }: { 
         <label>Turns <input type="number" value={turnLimit} min={50} max={500} step={25} onChange={(e) => setTurnLimit(Number(e.target.value))} style={{ width: 70 }} /></label>
         <label>Seed <input type="number" value={seed} onChange={(e) => setSeed(Number(e.target.value))} style={{ width: 100 }} /></label>
         <button className="primary" onClick={() => onStart({ faction, mapSize, difficulty, seed, turnLimit })}>Start</button>
+        <SoundControl up />
         <label className="dim" style={{ cursor: "pointer" }}>or load a save file <input type="file" accept=".json,application/json" onChange={(e) => e.target.files?.[0] && onLoad(e.target.files[0])} /></label>
       </div>
     </div>

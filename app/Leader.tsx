@@ -6,6 +6,7 @@ import { leaderParts, LEADERS, type LeaderParts, type Mood } from "./map3d/leade
 import type { Delivery, Order } from "./map3d/sculptor";
 import Sculptor from "./map3d/sculptor?worker&inline";
 import { leaderShot, type Pose } from "./map3d/studio";
+import { Crest } from "./ui";
 
 export type { Mood };
 /** How a leader looks at you, from the step on the Mood scale. */
@@ -129,7 +130,7 @@ export function LeaderPortrait({ id, color, mood = "calm", live, bare, cue, turn
 }
 
 /** A faction's face in a list: its first leader, or `who`. */
-export function Face({ def, mood, size = 40, who = 0 }: { def: Pick<Faction, "color" | "leaders">; mood?: Mood; size?: number; who?: number }) {
+export function Face({ def, mood, size = 40, who = 0 }: { def: Pick<Faction, "id" | "color" | "leaders">; mood?: Mood; size?: number; who?: number }) {
   const l = def.leaders[who] ?? def.leaders[0]!;
-  return <span className="face" style={{ width: size, height: size, "--fc": def.color } as React.CSSProperties} title={l.name}><LeaderPortrait id={l.portrait} color={def.color} mood={mood} /></span>;
+  return <span className="face" style={{ width: size, height: size, "--fc": def.color } as React.CSSProperties} title={l.name}><LeaderPortrait id={l.portrait} color={def.color} mood={mood} fallback={<Crest faction={def.id} color={def.color} size={size - 3} />} /></span>;
 }

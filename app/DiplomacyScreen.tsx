@@ -9,6 +9,7 @@ import { score } from "../src/engine/turn";
 import { hasSpecial } from "../src/engine/state";
 import { greetingKey, voice, type VoiceKey } from "./text";
 import { Face, LeaderPortrait, moodFace } from "./Leader";
+import { play } from "./sound";
 import { Crest, Screen } from "./ui";
 
 const OFFER_VOICE: Partial<Record<string, VoiceKey>> = { treaty: "treaty", pact: "pact", demand: "demand", truce: "truce", submit: "demand" };
@@ -30,8 +31,8 @@ export function DiplomacyScreen({ ctx, me, open, bump, close, say }: { ctx: Ctx;
               <div key={o.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "3px 0" }}>
                 <Face def={ctx.state.factions.find((f) => f.id === o.from)!.def} mood={moodFace(mood(ctx, ctx.state.factions.find((f) => f.id === o.from)!, me).step)} size={44} />
                 <span style={{ flex: 1 }}>{o.text}{offerVoice(o.from, o.deal.kind) ? <span className="legend" style={{ fontStyle: "italic" }}> "{offerVoice(o.from, o.deal.kind)}"</span> : null}</span>
-                <button className="small primary" onClick={() => { say(answerOffer(ctx, me, o.id, true)); bump(); }}>Accept</button>
-                <button className="small" onClick={() => { say(answerOffer(ctx, me, o.id, false)); bump(); }}>Refuse</button>
+                <button className="small primary" onClick={() => { play(o.deal.kind === "truce" ? "peace" : o.deal.kind === "treaty" || o.deal.kind === "pact" ? "treaty" : "credits"); say(answerOffer(ctx, me, o.id, true)); bump(); }}>Accept</button>
+                <button className="small" onClick={() => { play("refuse"); say(answerOffer(ctx, me, o.id, false)); bump(); }}>Refuse</button>
               </div>
             ))}
             <div className="legend">Unanswered offers lapse after a turn. Refusing a demand angers them and may start a war.</div>
@@ -87,7 +88,7 @@ function FactionDetail({ ctx, me, o, bump, say }: { ctx: Ctx; me: FactionState; 
           <b>{label}</b>{hint && <span className="legend"> {hint}</span>}
           <div className="legend"><span className={v.accept ? "good" : "bad"}>{v.accept ? "They would agree." : "They would refuse."}</span> {v.reason}</div>
         </div>
-        <button className="small" onClick={() => { const r = propose(ctx, me, o, deal), text = voice(o.id, r.accepted ? "accept" : "refuse", ctx.state.turn); setReply({ text, yes: r.accepted, why: `${label}: ${r.accepted ? "agreed" : "refused"}. ${r.reason}` }); say(`${o.def.leaders[0]!.name}: "${text}" ${r.reason}`); bump(); }}>Propose</button>
+        <button className="small" onClick={() => { const r = propose(ctx, me, o, deal), text = voice(o.id, r.accepted ? "accept" : "refuse", ctx.state.turn); play(!r.accepted ? "refuse" : deal.kind === "treaty" || deal.kind === "pact" ? "treaty" : deal.kind === "truce" ? "peace" : deal.kind === "trade" ? "credits" : "order"); setReply({ text, yes: r.accepted, why: `${label}: ${r.accepted ? "agreed" : "refused"}. ${r.reason}` }); say(`${o.def.leaders[0]!.name}: "${text}" ${r.reason}`); bump(); }}>Propose</button>
       </div>
     );
   };
@@ -136,7 +137,7 @@ function FactionDetail({ ctx, me, o, bump, say }: { ctx: Ctx; me: FactionState; 
       {war.ok && (
         <div className="card" style={{ padding: "4px 8px", marginTop: 4, display: "flex", gap: 8, alignItems: "center" }}>
           <div style={{ flex: 1 }}><b>Declare war</b><div className={war.treachery ? "legend bad" : "legend"}>{war.treachery ? war.reason : "No agreement to break. Their Mood toward you drops sharply and their Pact partners join them."}</div></div>
-          <button className="small" onClick={() => { if (confirm(`Declare war on ${o.def.name}?${war.treachery ? " " + war.reason : ""}`)) { declareWar(ctx, me, o.id); bump(); } }}>Declare war</button>
+          <button className="small" onClick={() => { if (confirm(`Declare war on ${o.def.name}?${war.treachery ? " " + war.reason : ""}`)) { declareWar(ctx, me, o.id); play("war"); bump(); } }}>Declare war</button>
         </div>
       )}
 
