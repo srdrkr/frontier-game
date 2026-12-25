@@ -1,8 +1,9 @@
 import type {
   Tech, CharterChoice, Frame, Payload, Shielding, Core, Module, Facility, Orbital, Landmark,
-  Improvement, Specialist, Difficulty, Faction, RatingTable,
+  Breakthrough, BreakthroughData, ResearchPath, Improvement, Specialist, Difficulty, Faction, RatingTable,
 } from "../../spec/schema";
 import techsJson from "./techs.json";
+import breakthroughsJson from "./breakthroughs.json";
 import charterJson from "./charter.json";
 import unitsJson from "./units.json";
 import facilitiesJson from "./facilities.json";
@@ -19,6 +20,9 @@ export type Rules = typeof rulesJson;
 
 export interface GameData {
   techs: Tech[];
+  breakthroughs: BreakthroughData;
+  /** tech id -> the breakthrough it brings, and the path it belongs to */
+  breakthroughOf: Map<string, { step: Breakthrough; path: ResearchPath; index: number }>;
   charter: CharterChoice[];
   frames: Frame[];
   payloads: Payload[];
@@ -47,8 +51,11 @@ export function loadData(): GameData {
   const techs = clone<Tech[]>(techsJson);
   const units = clone<{ frames: Frame[]; payloads: Payload[]; shielding: Shielding[]; cores: Core[]; modules: Module[] }>(unitsJson);
   const factions = clone<{ core: Faction[]; expansion: Faction[] }>(factionsJson);
+  const breakthroughs = clone<BreakthroughData>(breakthroughsJson);
   const data: GameData = {
     techs,
+    breakthroughs,
+    breakthroughOf: new Map(breakthroughs.paths.flatMap((path) => path.steps.map((step, index) => [step.tech, { step, path, index }] as const))),
     charter: clone(charterJson),
     frames: units.frames,
     payloads: units.payloads,

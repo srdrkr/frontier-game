@@ -4,7 +4,7 @@ import { findPath, passable, stepCost } from "./movement";
 import { grantTech, availableTechs } from "./research";
 import { claimTerritory, foundSettlement, isEnemy, isMilitary } from "./settlement";
 import { Ctx, dist, FactionState, isSea, log, neighbors, Tile, tileAt, Unit, workRadius } from "./state";
-import { createUnit, parts, unitMoves } from "./units";
+import { createUnit, parts, unitCostMaterials, unitMoves } from "./units";
 import { effectsOf } from "./ratings";
 import { factionEffects } from "./yields";
 
@@ -26,9 +26,11 @@ export function moveToward(ctx: Ctx, u: Unit, x: number, y: number): "arrived" |
     if (enemies.length) {
       if (!isMilitary(ctx, u.design)) return "blocked";
       attackTile(ctx, u, t.x, t.y);
-      u.movesLeft = 0;
+      // Rotors can strike more than once a turn.
+      u.movesLeft = ctx.state.units.includes(u) && u.owner !== "remnant" && parts(ctx, u.design).frame.traits.includes("multiAttack") ? Math.max(0, u.movesLeft - 6) : 0;
       return ctx.state.units.includes(u) ? "fought" : "dead";
     }
+    if (deliver(ctx, u, t)) return "dead";
     const blocking = ctx.state.units.some((v) => v.x === t.x && v.y === t.y && v.owner !== u.owner && relState(ctx, u.owner, v.owner) !== "pact");
     if (blocking) return "blocked";
     if (!passable(ctx, u, t)) return "blocked";
@@ -40,6 +42,29 @@ export function moveToward(ctx: Ctx, u: Unit, x: number, y: number): "arrived" |
     if (u.x === x && u.y === y) return "arrived";
   }
   return "moving";
+}
+
+/**
+ * A convoy unloads when it reaches a settlement: at home it adds its whole cost to a Landmark or facility being built,
+ * abroad it opens a market and pays Credits and Labs by distance.
+ */
+function deliver(ctx: Ctx, u: Unit, t: Tile): boolean {
+  if (t.settlement === null || u.owner === "remnant" || parts(ctx, u.design).payload.kind !== "convoy") return false;
+  const f = ctx.state.factions.find((x) => x.id === u.owner), s = ctx.state.settlements.find((x) => x.id === t.settlement);
+  if (!f || !s || s.id === u.home) return false;
+  if (s.owner === f.id) {
+    if (s.build.kind !== "landmark" && s.build.kind !== "facility") return false;
+    const cargo = Math.round(unitCostMaterials(ctx, f, s, u.design) * 1.2);
+    s.materialBox += cargo;
+    log(ctx, "convoy", `A convoy brought ${cargo} Materials to ${s.name}`, f.id);
+  } else {
+    const home = ctx.state.settlements.find((x) => x.id === u.home) ?? ctx.state.settlements.find((x) => x.id === f.seatId);
+    const far = home ? dist(ctx.state.map, home.x, home.y, s.x, s.y) : 8, pay = Math.round(20 + far * 4 + s.size * 5);
+    f.credits += pay; f.labsBox += Math.round(pay / 2);
+    log(ctx, "convoy", `A convoy sold its cargo in ${s.name} for ${pay} Credits and ${Math.round(pay / 2)} Labs`, f.id);
+  }
+  ctx.state.units = ctx.state.units.filter((x) => x !== u);
+  return true;
 }
 
 function onEnter(ctx: Ctx, u: Unit, t: Tile) {
@@ -173,12 +198,15 @@ export function found(ctx: Ctx, f: FactionState, u: Unit): boolean {
 }
 
 export function resetMoves(ctx: Ctx, f: FactionState) {
+  const fabricator = f.landmarks.includes("lm_fabricator");
   for (const u of ctx.state.units) if (u.owner === f.id) {
     u.movesLeft = unitMoves(ctx, u);
     if (u.coOptTurns > 0) u.coOptTurns--;
     // heal: 10% in the field, full in own settlement
     const inHome = ctx.state.settlements.some((s) => s.owner === f.id && s.x === u.x && s.y === u.y);
-    u.health = Math.min(u.maxHealth, u.health + (inHome ? u.maxHealth : Math.ceil(u.maxHealth / 10)));
+    const hooks = parts(ctx, u.design).modules.flatMap((m) => m.effects), medic = hooks.some((e) => e.kind === "ruleHook" && e.hook === "fieldMedic");
+    const bay = ctx.state.units.some((v) => v !== u && v.owner === u.owner && v.x === u.x && v.y === u.y && v.design.modules.includes("mod_repair_bay"));
+    u.health = Math.min(u.maxHealth, u.health + (inHome || fabricator ? u.maxHealth : Math.ceil(u.maxHealth * (0.1 + (medic ? 0.3 : 0) + (bay ? 0.25 : 0)))));
   }
 }
 

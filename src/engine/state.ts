@@ -1,4 +1,4 @@
-import type { CharterCategory, Faction, Rating } from "../../spec/schema";
+import type { CharterCategory, Effect, Faction, Rating } from "../../spec/schema";
 import type { GameData } from "../data";
 import { Rng } from "./rng";
 
@@ -165,6 +165,18 @@ export interface FactionState {
   sanctionedUntil?: number;
   /** Designs the player retired from the workshop (not re-added automatically). */
   retiredDesigns?: string[];
+  /** What the faction made of each breakthrough: tech id -> option 0 or 1. */
+  breakthroughs?: Record<string, 0 | 1>;
+  /** Breakthroughs waiting for a human's pick. */
+  pendingBreakthroughs?: string[];
+  /** Paths with all four breakthroughs. */
+  masteries?: string[];
+  /** Power id -> the turn it can be used again. */
+  recharge?: Record<string, number>;
+  /** Short-lived effects from powers. */
+  boosts?: { name: string; effects: Effect[]; until: number }[];
+  /** Goes up whenever breakthroughs or boosts change, so cached values refresh. */
+  fxVersion?: number;
   /** Credits gained last turn, before upkeep (for tribute). */
   lastIncome?: number;
 }
@@ -278,6 +290,8 @@ export interface GameState {
   settlements: Settlement[];
   units: Unit[];
   landmarkOwners: Record<string, string>;
+  /** Breakthrough tech id -> the first faction in the world to learn it. */
+  pioneers?: Record<string, string>;
   nextId: number;
   difficulty: string;
   log: LogEntry[];

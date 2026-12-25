@@ -1,0 +1,1143 @@
+{
+ "pioneer": {
+  "creditsPerTier": 20,
+  "labsShare": 0.35
+ },
+ "paths": [
+  {
+   "id": "listeners",
+   "name": "The Listeners",
+   "color": "#b48cff",
+   "aim": "Learn the planet's language, then have it fight for you.",
+   "mastery": {
+    "name": "Voice of Tessera",
+    "effects": [
+     {
+      "kind": "yieldPerTile",
+      "yield": "nutrients",
+      "amount": 1,
+      "where": "lattice"
+     },
+     {
+      "kind": "yieldPerTile",
+      "yield": "materials",
+      "amount": 1,
+      "where": "lattice"
+     },
+     {
+      "kind": "yieldPerTile",
+      "yield": "power",
+      "amount": 1,
+      "where": "lattice"
+     },
+     {
+      "kind": "ruleHook",
+      "hook": "ratingDelta",
+      "params": {
+       "rating": "accord",
+       "amount": 1
+      }
+     }
+    ],
+    "ai": {}
+   },
+   "steps": [
+    {
+     "tech": "i_signal",
+     "name": "The Hum",
+     "line": "The noise under the ground turns out to be a conversation.",
+     "options": [
+      {
+       "name": "Swarm Song",
+       "power": {
+        "id": "swarmSong",
+        "text": "Up to three wild Remnant units near your settlements and units switch sides for good. If none are close, one hatches at your Seat.",
+        "recharge": 24
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 3,
+        "expand": 1
+       }
+      },
+      {
+       "name": "Quiet Footprint",
+       "effects": [
+        {
+         "kind": "stressTolerance",
+         "amount": 4,
+         "scope": "faction"
+        },
+        {
+         "kind": "signalCombatPercent",
+         "percent": 25,
+         "side": "both"
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "discover": 2
+       }
+      }
+     ]
+    },
+    {
+     "tech": "i_harmonics",
+     "name": "The Chorus",
+     "line": "Play the right chord and lattice grows food instead of teeth.",
+     "options": [
+      {
+       "name": "Singing Fields",
+       "effects": [
+        {
+         "kind": "yieldPerTile",
+         "yield": "nutrients",
+         "amount": 1,
+         "where": "lattice"
+        },
+        {
+         "kind": "yieldPerTile",
+         "yield": "power",
+         "amount": 1,
+         "where": "lattice"
+        }
+       ],
+       "ai": {
+        "expand": 2,
+        "build": 2
+       }
+      },
+      {
+       "name": "War Choir",
+       "effects": [
+        {
+         "kind": "signalCombatPercent",
+         "percent": 50,
+         "side": "attack"
+        },
+        {
+         "kind": "combatPercent",
+         "percent": 10,
+         "when": "attacking"
+        }
+       ],
+       "ai": {
+        "conquer": 3
+       }
+      }
+     ]
+    },
+    {
+     "tech": "i_codex",
+     "name": "First Conversation",
+     "line": "You ask it a question. For the first time, it answers.",
+     "options": [
+      {
+       "name": "The Planet Answers",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "ratingDelta",
+         "params": {
+          "rating": "accord",
+          "amount": 1
+         }
+        },
+        {
+         "kind": "ruleHook",
+         "hook": "labsPerSettlement",
+         "params": {
+          "amount": 2
+         }
+        }
+       ],
+       "ai": {
+        "discover": 3
+       }
+      },
+      {
+       "name": "Borrowed Army",
+       "power": {
+        "id": "borrowedArmy",
+        "text": "Three full-grown Remnant swarms hatch at your Seat under your command.",
+        "recharge": 28
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 3,
+        "expand": 1
+       }
+      }
+     ]
+    },
+    {
+     "tech": "i_latticeharm",
+     "name": "One World",
+     "line": "The line between your cities and the planet stops meaning much.",
+     "options": [
+      {
+       "name": "Symbiosis",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "remnantPeace",
+         "params": {}
+        },
+        {
+         "kind": "yieldPerTile",
+         "yield": "materials",
+         "amount": 1,
+         "where": "lattice"
+        },
+        {
+         "kind": "yieldPerTile",
+         "yield": "power",
+         "amount": 1,
+         "where": "lattice"
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "expand": 2,
+        "discover": 1
+       }
+      },
+      {
+       "name": "Wake the Planet",
+       "power": {
+        "id": "wakePlanet",
+        "text": "Swarms erupt beside every settlement of everyone you're at war with.",
+        "recharge": 30
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 4
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "makers",
+   "name": "The Makers",
+   "color": "#ff9440",
+   "aim": "Factories that never sleep, then factories that build factories.",
+   "mastery": {
+    "name": "Master Builders",
+    "effects": [
+     {
+      "kind": "buildCostPercent",
+      "percent": -40,
+      "category": "landmark"
+     },
+     {
+      "kind": "yieldPercent",
+      "target": "materials",
+      "percent": 20,
+      "scope": "faction"
+     }
+    ],
+    "ai": {}
+   },
+   "steps": [
+    {
+     "tech": "m_composites",
+     "name": "Night Shift",
+     "line": "Somebody left the presses running. Nobody wants to turn them off.",
+     "options": [
+      {
+       "name": "Overclock",
+       "power": {
+        "id": "overclock",
+        "text": "Every settlement makes double Materials for four turns.",
+        "recharge": 22
+       },
+       "effects": [],
+       "ai": {
+        "build": 3,
+        "expand": 2
+       }
+      },
+      {
+       "name": "Standard Parts",
+       "effects": [
+        {
+         "kind": "buildCostPercent",
+         "percent": -20,
+         "category": "unit"
+        }
+       ],
+       "ai": {
+        "conquer": 3,
+        "expand": 1
+       }
+      }
+     ]
+    },
+    {
+     "tech": "m_robotics",
+     "name": "Dark Factories",
+     "line": "No lights, no breaks, no one to complain about the coffee.",
+     "options": [
+      {
+       "name": "Robot Crews",
+       "effects": [
+        {
+         "kind": "yieldPercent",
+         "target": "materials",
+         "percent": 25,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "build": 3,
+        "conquer": 1
+       }
+      },
+      {
+       "name": "Tireless Shapers",
+       "effects": [
+        {
+         "kind": "terraformSpeedPercent",
+         "percent": 100
+        },
+        {
+         "kind": "buildCostPercent",
+         "percent": -15,
+         "category": "facility"
+        }
+       ],
+       "ai": {
+        "expand": 3
+       }
+      }
+     ]
+    },
+    {
+     "tech": "m_nanofab",
+     "name": "The Printer",
+     "line": "Describe the thing. Hold the thing.",
+     "options": [
+      {
+       "name": "Print It",
+       "power": {
+        "id": "printAll",
+        "text": "Every settlement finishes what it's building, right now. Landmarks and orbitals don't count.",
+        "recharge": 26
+       },
+       "effects": [],
+       "ai": {
+        "build": 3,
+        "conquer": 2
+       }
+      },
+      {
+       "name": "Zero Waste",
+       "effects": [
+        {
+         "kind": "buildCostPercent",
+         "percent": -25,
+         "category": "facility"
+        },
+        {
+         "kind": "buildCostPercent",
+         "percent": -25,
+         "category": "unit"
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "expand": 2
+       }
+      }
+     ]
+    },
+    {
+     "tech": "r_selfrun",
+     "name": "The City That Runs Itself",
+     "line": "You go on holiday. Output rises.",
+     "options": [
+      {
+       "name": "Exponential Shop Floor",
+       "effects": [
+        {
+         "kind": "yieldPercent",
+         "target": "materials",
+         "percent": 50,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "conquer": 2
+       }
+      },
+      {
+       "name": "No One at the Desk",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "halveUpkeep",
+         "params": {}
+        },
+        {
+         "kind": "yieldPercent",
+         "target": "credits",
+         "percent": 35,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "build": 3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "thinkers",
+   "name": "The Thinkers",
+   "color": "#4fd6ef",
+   "aim": "Research that speeds up research. You know where this goes.",
+   "mastery": {
+    "name": "First Mind",
+    "effects": [
+     {
+      "kind": "ruleHook",
+      "hook": "techCostPercent",
+      "params": {
+       "percent": -20
+      }
+     }
+    ],
+    "ai": {}
+   },
+   "steps": [
+    {
+     "tech": "r_data",
+     "name": "Shared Notebooks",
+     "line": "Every lab can read every other lab's mistakes.",
+     "options": [
+      {
+       "name": "All-Nighter",
+       "power": {
+        "id": "allNighter",
+        "text": "The labs stay up. The tech you're working on jumps ahead by 60%.",
+        "recharge": 20
+       },
+       "effects": [],
+       "ai": {
+        "discover": 3
+       }
+      },
+      {
+       "name": "Lab Benches",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "labsPerSettlement",
+         "params": {
+          "amount": 1
+         }
+        }
+       ],
+       "ai": {
+        "discover": 1,
+        "expand": 3
+       }
+      }
+     ]
+    },
+    {
+     "tech": "r_networks",
+     "name": "The Open Wire",
+     "line": "Every rival's breakthrough leaks. The trick is reading it first.",
+     "options": [
+      {
+       "name": "Peer Review",
+       "effects": [
+        {
+         "kind": "yieldPercent",
+         "target": "labs",
+         "percent": 20,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "discover": 3
+       }
+      },
+      {
+       "name": "Borrow Their Notes",
+       "power": {
+        "id": "borrowNotes",
+        "text": "Learn one tech that a faction you've met knows and you don't. Breakthroughs first.",
+        "recharge": 28
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 2,
+        "expand": 1,
+        "build": 1
+       }
+      }
+     ]
+    },
+    {
+     "tech": "r_unified",
+     "name": "A Theory of Everything",
+     "line": "It fits on a T-shirt. The footnotes fill a moon.",
+     "options": [
+      {
+       "name": "Two Loose Threads",
+       "effects": [
+        {
+         "kind": "freeTechs",
+         "count": 2
+        }
+       ],
+       "ai": {
+        "discover": 2,
+        "conquer": 1
+       }
+      },
+      {
+       "name": "Deep Program",
+       "effects": [
+        {
+         "kind": "yieldPercent",
+         "target": "labs",
+         "percent": 35,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "discover": 3,
+        "build": 1
+       }
+      }
+     ]
+    },
+    {
+     "tech": "r_quantum",
+     "name": "The Oracle",
+     "line": "Ask it anything. Try not to ask what happens next.",
+     "options": [
+      {
+       "name": "Ask the Oracle",
+       "power": {
+        "id": "oracle",
+        "text": "Finish the tech you're working on, whatever it is, right now.",
+        "recharge": 18
+       },
+       "effects": [],
+       "ai": {
+        "discover": 4
+       }
+      },
+      {
+       "name": "Everything Computes",
+       "effects": [
+        {
+         "kind": "yieldPercent",
+         "target": "labs",
+         "percent": 30,
+         "scope": "faction"
+        },
+        {
+         "kind": "yieldPercent",
+         "target": "credits",
+         "percent": 30,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "build": 3
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wayfinders",
+   "name": "The Wayfinders",
+   "color": "#7db4ff",
+   "aim": "Go further, see further, and drop things on people from orbit.",
+   "mastery": {
+    "name": "Keepers of the Sky",
+    "effects": [
+     {
+      "kind": "movementBonus",
+      "domain": "land",
+      "amount": 1
+     },
+     {
+      "kind": "movementBonus",
+      "domain": "sea",
+      "amount": 1
+     },
+     {
+      "kind": "movementBonus",
+      "domain": "air",
+      "amount": 1
+     },
+     {
+      "kind": "yieldPercent",
+      "target": "credits",
+      "percent": 25,
+      "scope": "faction"
+     }
+    ],
+    "ai": {}
+   },
+   "steps": [
+    {
+     "tech": "f_naval",
+     "name": "Long Roads",
+     "line": "The map has edges. Your people keep taking that personally.",
+     "options": [
+      {
+       "name": "Fast Columns",
+       "effects": [
+        {
+         "kind": "movementBonus",
+         "domain": "land",
+         "amount": 1
+        },
+        {
+         "kind": "movementBonus",
+         "domain": "sea",
+         "amount": 1
+        }
+       ],
+       "ai": {
+        "conquer": 3,
+        "expand": 2
+       }
+      },
+      {
+       "name": "Survey Teams",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "revealMap",
+         "params": {}
+        },
+        {
+         "kind": "yieldPerSettlement",
+         "yield": "power",
+         "amount": 1
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "discover": 2
+       }
+      }
+     ]
+    },
+    {
+     "tech": "f_air",
+     "name": "First Flight",
+     "line": "Forty seconds in the air. Everyone who saw it says it was an hour.",
+     "options": [
+      {
+       "name": "Supply Drop",
+       "power": {
+        "id": "supplyDrop",
+        "text": "Your best attack unit lands in each of your three largest settlements, free of cost and upkeep.",
+        "recharge": 24
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 3,
+        "expand": 1
+       }
+      },
+      {
+       "name": "Mail Routes",
+       "effects": [
+        {
+         "kind": "yieldPercent",
+         "target": "credits",
+         "percent": 25,
+         "scope": "faction"
+        },
+        {
+         "kind": "movementBonus",
+         "domain": "air",
+         "amount": 1
+        }
+       ],
+       "ai": {
+        "build": 3,
+        "discover": 1
+       }
+      }
+     ]
+    },
+    {
+     "tech": "r_orbital",
+     "name": "The High Ground",
+     "line": "From up here, every wall is a drawing of a wall.",
+     "options": [
+      {
+       "name": "Skyfall",
+       "power": {
+        "id": "skyfall",
+        "text": "Tungsten rods hit every enemy and Remnant unit within three tiles of your settlements and units. Each loses more than half its health.",
+        "recharge": 18
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 3,
+        "build": 1
+       }
+      },
+      {
+       "name": "Eyes Above",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "seeAll",
+         "params": {}
+        },
+        {
+         "kind": "yieldPercent",
+         "target": "labs",
+         "percent": 15,
+         "scope": "faction"
+        },
+        {
+         "kind": "combatPercent",
+         "percent": 20,
+         "when": "defending"
+        }
+       ],
+       "ai": {
+        "discover": 3,
+        "build": 1
+       }
+      }
+     ]
+    },
+    {
+     "tech": "m_orbitals",
+     "name": "A Second Sky",
+     "line": "Night is now a scheduling decision.",
+     "options": [
+      {
+       "name": "Launch Day",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "orbitalGift",
+         "params": {
+          "count": 3
+         }
+        }
+       ],
+       "ai": {
+        "build": 3,
+        "expand": 2
+       }
+      },
+      {
+       "name": "Skyhooks",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "orbitalHalfCost",
+         "params": {}
+        },
+        {
+         "kind": "yieldPercent",
+         "target": "materials",
+         "percent": 25,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "conquer": 1
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wardens",
+   "name": "The Wardens",
+   "color": "#ff5f6d",
+   "aim": "Nobody takes your cities. Then you take theirs.",
+   "mastery": {
+    "name": "Shield of Tessera",
+    "effects": [
+     {
+      "kind": "combatPercent",
+      "percent": 40,
+      "when": "attacking"
+     },
+     {
+      "kind": "combatPercent",
+      "percent": 40,
+      "when": "defending"
+     }
+    ],
+    "ai": {}
+   },
+   "steps": [
+    {
+     "tech": "f_fortify",
+     "name": "Home Ground",
+     "line": "Pour the wall thick enough and it becomes a landmark.",
+     "options": [
+      {
+       "name": "Call the Militia",
+       "power": {
+        "id": "militia",
+        "text": "A fresh defender turns out in every settlement, free of cost and upkeep.",
+        "recharge": 26
+       },
+       "effects": [],
+       "ai": {
+        "expand": 2,
+        "build": 2
+       }
+      },
+      {
+       "name": "Killing Fields",
+       "effects": [
+        {
+         "kind": "combatPercent",
+         "percent": 50,
+         "when": "defendingSettlement"
+        }
+       ],
+       "ai": {
+        "conquer": 2,
+        "discover": 1
+       }
+      }
+     ]
+    },
+    {
+     "tech": "f_shields",
+     "name": "The Dome",
+     "line": "The first shell burst against nothing at all. The crowd went silent, then very loud.",
+     "options": [
+      {
+       "name": "Raise the Dome",
+       "power": {
+        "id": "raiseDome",
+        "text": "Defenders in your settlements fight at triple strength for five turns.",
+        "recharge": 20
+       },
+       "effects": [],
+       "ai": {
+        "build": 3,
+        "discover": 3,
+        "expand": 2
+       }
+      },
+      {
+       "name": "Hunter Packs",
+       "effects": [
+        {
+         "kind": "combatPercent",
+         "percent": 25,
+         "when": "attacking"
+        },
+        {
+         "kind": "experienceDelta",
+         "levels": 2,
+         "domain": "all"
+        }
+       ],
+       "ai": {
+        "conquer": 4
+       }
+      }
+     ]
+    },
+    {
+     "tech": "f_shard",
+     "name": "Glass Storm",
+     "line": "It rains upward first. That's how you know to run.",
+     "options": [
+      {
+       "name": "Blitz",
+       "power": {
+        "id": "blitz",
+        "text": "All your combat units heal, move again, and hit 50% harder this turn.",
+        "recharge": 14
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 4
+       }
+      },
+      {
+       "name": "Reactive Lines",
+       "effects": [
+        {
+         "kind": "combatPercent",
+         "percent": 40,
+         "when": "defending"
+        },
+        {
+         "kind": "signalCombatPercent",
+         "percent": 40,
+         "side": "defense"
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "discover": 2
+       }
+      }
+     ]
+    },
+    {
+     "tech": "f_hive",
+     "name": "One Will",
+     "line": "Ten thousand soldiers, one thought, no radio chatter.",
+     "options": [
+      {
+       "name": "Raise the Legion",
+       "power": {
+        "id": "legion",
+        "text": "Your best attack unit forms up in every settlement you own, veteran and free of upkeep.",
+        "recharge": 30
+       },
+       "effects": [],
+       "ai": {
+        "conquer": 4
+       }
+      },
+      {
+       "name": "Unbroken",
+       "effects": [
+        {
+         "kind": "ruleHook",
+         "hook": "noUnrest",
+         "params": {}
+        },
+        {
+         "kind": "experienceDelta",
+         "levels": 2,
+         "domain": "all"
+        },
+        {
+         "kind": "ruleHook",
+         "hook": "ratingDelta",
+         "params": {
+          "rating": "security",
+          "amount": 2
+         }
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "expand": 2
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "growers",
+   "name": "The Growers",
+   "color": "#6fe07c",
+   "aim": "More food, more people, more of everything people do.",
+   "mastery": {
+    "name": "Gardeners of Worlds",
+    "effects": [
+     {
+      "kind": "yieldPerSettlement",
+      "yield": "nutrients",
+      "amount": 3
+     },
+     {
+      "kind": "yieldPerSettlement",
+      "yield": "materials",
+      "amount": 3
+     },
+     {
+      "kind": "yieldPerSettlement",
+      "yield": "power",
+      "amount": 3
+     }
+    ],
+    "ai": {}
+   },
+   "steps": [
+    {
+     "tech": "i_climate",
+     "name": "Rain on Schedule",
+     "line": "It rains on Tuesday because you asked it to.",
+     "options": [
+      {
+       "name": "Green Hands",
+       "effects": [
+        {
+         "kind": "yieldPerSettlement",
+         "yield": "nutrients",
+         "amount": 2
+        }
+       ],
+       "ai": {
+        "expand": 3
+       }
+      },
+      {
+       "name": "Quick Shapers",
+       "effects": [
+        {
+         "kind": "terraformSpeedPercent",
+         "percent": 50
+        },
+        {
+         "kind": "stressTolerance",
+         "amount": 3,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "build": 3
+       }
+      }
+     ]
+    },
+    {
+     "tech": "i_genetics",
+     "name": "Harvest",
+     "line": "The wheat came up in nine days. Then it came up again.",
+     "options": [
+      {
+       "name": "Harvest Festival",
+       "power": {
+        "id": "harvest",
+        "text": "Every settlement gains a citizen at once.",
+        "recharge": 22
+       },
+       "effects": [],
+       "ai": {
+        "expand": 3,
+        "build": 1
+       }
+      },
+      {
+       "name": "Hardy Strains",
+       "effects": [
+        {
+         "kind": "growthPercent",
+         "percent": 20
+        },
+        {
+         "kind": "sizeCapDelta",
+         "amount": 2
+        }
+       ],
+       "ai": {
+        "discover": 2,
+        "build": 2
+       }
+      }
+     ]
+    },
+    {
+     "tech": "i_augment",
+     "name": "Better Bodies",
+     "line": "The waiting list for new knees now includes people with perfectly good knees.",
+     "options": [
+      {
+       "name": "Long Healthspans",
+       "effects": [
+        {
+         "kind": "restlessDelta",
+         "amount": -1,
+         "scope": "faction"
+        },
+        {
+         "kind": "inspiredDelta",
+         "amount": 1,
+         "scope": "faction"
+        }
+       ],
+       "ai": {
+        "discover": 2,
+        "expand": 2
+       }
+      },
+      {
+       "name": "Heavy Lifters",
+       "effects": [
+        {
+         "kind": "yieldPerSettlement",
+         "yield": "materials",
+         "amount": 3
+        },
+        {
+         "kind": "experienceDelta",
+         "levels": 1,
+         "domain": "all"
+        }
+       ],
+       "ai": {
+        "build": 3,
+        "conquer": 2
+       }
+      }
+     ]
+    },
+    {
+     "tech": "i_cloning",
+     "name": "Plenty",
+     "line": "Nobody on Tessera has been hungry for eleven years.",
+     "options": [
+      {
+       "name": "Population Boom",
+       "effects": [
+        {
+         "kind": "populationBoom"
+        }
+       ],
+       "ai": {
+        "expand": 4
+       }
+      },
+      {
+       "name": "Groves of Plenty",
+       "effects": [
+        {
+         "kind": "yieldPerSettlement",
+         "yield": "nutrients",
+         "amount": 4
+        },
+        {
+         "kind": "yieldPerSettlement",
+         "yield": "power",
+         "amount": 4
+        },
+        {
+         "kind": "sizeCapDelta",
+         "amount": 3
+        }
+       ],
+       "ai": {
+        "build": 2,
+        "discover": 2
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

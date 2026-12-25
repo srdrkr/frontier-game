@@ -5,6 +5,7 @@ import { announceIfOver, checkVictory } from "./victory";
 import { resetMoves } from "./actions";
 import { aiTurn } from "./ai";
 import { level, refreshRatings } from "./ratings";
+import { aiPowers, expireBoosts } from "./powers";
 import { remnantTurn } from "./remnant";
 import { addLabs, spreadTech } from "./research";
 import { processSettlement } from "./settlement";
@@ -91,10 +92,12 @@ export function runTurn(ctx: Ctx) {
     if (!f.alive) continue;
     if (!f.human) {
       // Human factions do this at the start of their own turn (see player.ts).
+      expireBoosts(ctx, f);
       refreshRatings(ctx, f);
       resetMoves(ctx, f);
       if (f.charterSwitchTurns > 0) f.charterSwitchTurns--;
       aiDiplomacy(ctx, f);
+      aiPowers(ctx, f);
       aiTurn(ctx, f);
       aiAssembly(ctx, f);
     }

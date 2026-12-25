@@ -1,5 +1,5 @@
 import { effectsOf, level, ratingEffects } from "./ratings";
-import { Ctx, FactionState, hasSpecial, log, specialParam, Tile, tileAt, Unit } from "./state";
+import { Ctx, dist, FactionState, hasSpecial, isSea, log, neighbors, specialParam, Tile, tileAt, Unit } from "./state";
 import { domainOf } from "./movement";
 import { parts } from "./units";
 import { factionEffects, settlementEffects } from "./yields";
@@ -79,11 +79,22 @@ export function strengths(ctx: Ctx, att: Unit, def: Unit, tile: Tile): { a: numb
       if (pa.frame.traits.includes("mobile") && tile.rockiness === 0 && tile.cover === "none") ap += M.mobileOpenGround;
     }
     if (pd.payload.kind !== "combat" && pa.payload.kind === "combat") dp += M.noncombatDefending;
-    for (const m of pa.modules) for (const e of effectsOf(m.effects, "combatPercent")) if (e.when === "attacking") ap += e.percent;
+    const versus = (dom: string) => (dom === "land" ? "vsLand" : dom === "sea" ? "vsSea" : "vsAir");
+    for (const m of pa.modules) for (const e of effectsOf(m.effects, "combatPercent")) if (e.when === "attacking" || e.when === versus(pd.frame.domain)) ap += e.percent;
+    for (const m of pd.modules) for (const e of m.effects) {
+      if (e.kind === "combatPercent" && (e.when === "defending" || e.when === versus(pa.frame.domain))) dp += e.percent;
+      if (e.kind === "ruleHook" && e.hook === "vsMobileDefense" && pa.frame.traits.includes("mobile")) dp += Number(e.params?.percent ?? 0);
+    }
     if (fa && hasSpecial(fa, "hardcore")) ap += specialParam(fa, "hardcore", "attackBonus", 25);
     a *= 1 + ap / 100;
     d *= 1 + dp / 100;
   }
+  // Faction-wide bonuses count in both kinds of fight.
+  const wide = (f: FactionState | null, when: string[]) => (f ? 1 + effectsOf(factionEffects(ctx, f), "combatPercent").filter((e) => when.includes(e.when)).reduce((x, e) => x + e.percent, 0) / 100 : 1);
+  const home = !!fd && ctx.state.settlements.some((s) => s.x === tile.x && s.y === tile.y && s.owner === fd.id);
+  a *= wide(fa, ["attacking"]);
+  d *= wide(fd, home ? ["defending", "defendingSettlement"] : ["defending"]);
+  if (home) d *= 1 + Math.min(5, fd!.orbitals.orb_defense_platform ?? 0) * 0.1;
   a *= expMult(ctx, att, fa, false);
   d *= expMult(ctx, def, fd, true);
   return { a: Math.max(0.01, a), d: Math.max(0.01, d), signal, maxDamage: 1 };
@@ -118,10 +129,40 @@ export function bestDefender(ctx: Ctx, att: Unit, defenders: Unit[]): Unit | nul
   })[0]!;
 }
 
+const hookOf = (ctx: Ctx, u: Unit, hook: string): number => {
+  if (u.owner === "remnant") return 0;
+  for (const m of parts(ctx, u.design).modules) for (const e of m.effects) if (e.kind === "ruleHook" && e.hook === hook) return Number(e.params?.percent ?? 1);
+  return 0;
+};
+
+/** A warhead spends itself: everything on the tile dies and everything next to it is badly hurt. The world remembers. */
+function detonate(ctx: Ctx, att: Unit, tile: Tile): boolean {
+  const f = owner(ctx, att), near = (u: Unit) => u !== att && dist(ctx.state.map, u.x, u.y, tile.x, tile.y) <= 1, wild = att.design.payload === "pay_lattice_warhead";
+  for (const u of ctx.state.units) if (near(u) && u.owner !== att.owner) u.health -= u.x === tile.x && u.y === tile.y ? u.health : Math.ceil(u.maxHealth * 0.6);
+  const lost = ctx.state.units.filter((u) => u.health <= 0).length;
+  ctx.state.units = ctx.state.units.filter((u) => u !== att && u.health > 0);
+  const s = ctx.state.settlements.find((x) => x.x === tile.x && x.y === tile.y);
+  if (s) s.size = Math.max(1, Math.ceil(s.size / 2));
+  for (const t of neighbors(ctx.state.map, tile.x, tile.y)) if (!isSea(t) && t.settlement === null) {
+    if (wild) t.cover = "lattice";
+    else t.improvements = t.improvements.filter((i) => i === "imp_road" && ctx.state.rng.chance(0.5));
+  }
+  if (f && s) {
+    f.standing = Math.min(7, f.standing + 2);
+    for (const o of ctx.state.factions) if (o !== f && o.contacts.includes(f.id)) o.memory.push({ turn: ctx.state.turn, about: f.id, text: `Struck ${s.name} from orbit`, delta: o.id === s.owner ? -3 : -1.5, until: ctx.state.turn + 60 });
+  }
+  log(ctx, "combat", `${f?.def.name ?? "Someone"} ${wild ? "seeded" : "struck"} ${s ? s.name : "a position"} with a warhead${lost ? ` (${lost} units lost)` : ""}`, att.owner);
+  return true;
+}
+
 /** Attack a tile. Handles stack death, settlement capture and co-opting Remnant units. */
 export function attackTile(ctx: Ctx, att: Unit, x: number, y: number): boolean {
   const tile = tileAt(ctx.state.map, x, y)!;
   const defenders = ctx.state.units.filter((u) => u.x === x && u.y === y && u.owner !== att.owner);
+  if (att.owner !== "remnant" && parts(ctx, att.design).payload.kind === "warhead") return detonate(ctx, att, tile);
+  // Artillery wears down the whole stack before the duel.
+  const shells = hookOf(ctx, att, "artillery");
+  if (shells) for (const u of defenders) u.health = Math.max(1, Math.round(u.health - u.maxHealth * shells / 100));
   const def = bestDefender(ctx, att, defenders);
   if (!def) return false;
   const res = resolveCombat(ctx, att, def);
@@ -142,14 +183,19 @@ export function attackTile(ctx: Ctx, att: Unit, x: number, y: number): boolean {
         fa.credits += Math.round((def.maxHealth / 10) * 10 * ctx.data.rules.remnant.bountyPerHealth);
       }
     }
+    // Non-lethal rounds: the losers sometimes sign up.
+    if (!coOpted && fa && def.owner !== "remnant" && ctx.state.rng.chance(hookOf(ctx, att, "nonLethal") / 100)) {
+      def.owner = fa.id; def.health = Math.max(1, Math.round(def.maxHealth / 3)); def.home = null; def.task = null; coOpted = true;
+    }
     const fortified = ctx.state.settlements.some((s) => s.x === x && s.y === y) || tile.improvements.includes("imp_bunker");
     const dead = new Set<Unit>(coOpted ? [] : [def]);
     if (!fortified && !coOpted) for (const u of defenders) dead.add(u);
     ctx.state.units = ctx.state.units.filter((u) => !dead.has(u));
-    log(ctx, "combat", `${name(att)} beat ${name(def)}${coOpted ? " and co-opted it" : ""}${dead.size > 1 ? ` (${dead.size} units lost)` : ""}`, att.owner === "remnant" ? undefined : att.owner);
+    log(ctx, "combat", `${name(att)} beat ${name(def)}${coOpted ? " and won it over" : ""}${dead.size > 1 ? ` (${dead.size} units lost)` : ""}`, att.owner === "remnant" ? undefined : att.owner);
   } else {
     ctx.state.units = ctx.state.units.filter((u) => u !== att);
     log(ctx, "combat", `${name(def)} held against ${name(att)}`, def.owner === "remnant" ? undefined : def.owner);
   }
+  if (att.owner !== "remnant" && parts(ctx, att.design).frame.traits.includes("oneUse")) ctx.state.units = ctx.state.units.filter((u) => u !== att);
   return res.attackerWon;
 }

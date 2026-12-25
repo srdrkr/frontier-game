@@ -1,7 +1,7 @@
 import type { Frame, Payload, Shielding, Core, Module } from "../../spec/schema";
 import { effectsOf, ratingEffects } from "./ratings";
 import { Ctx, Design, FactionState, hasSpecial, specialParam, Settlement, Unit } from "./state";
-import { knows, settlementEffects } from "./yields";
+import { factionEffects, knows, settlementEffects } from "./yields";
 
 export const available = (ctx: Ctx, f: FactionState, id: string) => {
   const req = ctx.data.requires.get(id);
@@ -52,6 +52,12 @@ export function industryMult(ctx: Ctx, f: FactionState): number {
   return 1 + pct / 100;
 }
 
+/** Discounts on one kind of build, from breakthroughs. */
+export function categoryMult(ctx: Ctx, f: FactionState, kind: string): number {
+  const pct = effectsOf(factionEffects(ctx, f), "buildCostPercent").filter((e) => !e.category || e.category === kind).reduce((s, e) => s + e.percent, 0);
+  return Math.max(0.4, 1 + pct / 100);
+}
+
 export function unitCostMaterials(ctx: Ctx, f: FactionState, s: Settlement, d: Design): number {
   const p = parts(ctx, d);
   let rows = designRows(ctx, d);
@@ -72,7 +78,7 @@ export function unitCostMaterials(ctx: Ctx, f: FactionState, s: Settlement, d: D
     if (!safe) rows *= 1 + specialParam(f, "scalingPolicy", "forceUnitCostPenalty", 0.1);
   }
   if (hasSpecial(f, "leanBuild")) rows *= specialParam(f, "leanBuild", "costMult", 0.8);
-  return Math.round(rows * ctx.data.rules.settlement.rowMaterials * industryMult(ctx, f));
+  return Math.round(rows * ctx.data.rules.settlement.rowMaterials * industryMult(ctx, f) * categoryMult(ctx, f, "unit"));
 }
 
 export function makeDesign(ctx: Ctx, frame: string, payload: string, shielding: string, core: string, modules: string[] = []): Design {
@@ -113,5 +119,7 @@ export function createUnit(ctx: Ctx, owner: string, d: Design, x: number, y: num
 
 export const unitMoves = (ctx: Ctx, u: Unit): number => {
   if (u.owner === "remnant") return 0; // handled by remnant module
-  return parts(ctx, u.design).frame.moves * ctx.data.rules.movement.thirds;
+  const p = parts(ctx, u.design), f = ctx.state.factions.find((x) => x.id === u.owner);
+  const extra = effectsOf([...(f ? factionEffects(ctx, f) : []), ...p.modules.flatMap((m) => m.effects)], "movementBonus").filter((e) => e.domain === p.frame.domain).reduce((s, e) => s + e.amount, 0);
+  return (p.frame.moves + (p.frame.moves > 0 ? extra : 0)) * ctx.data.rules.movement.thirds;
 };

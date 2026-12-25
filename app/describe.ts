@@ -15,7 +15,7 @@ const hookText: Record<string, string> = {
   noRestless: "No Restless citizens here",
   seawall: "Protects against rising seas",
   orbitalYield: "Adds a yield to every settlement, up to its size",
-  dataNodesCalm: "Data nodes also calm one Restless citizen",
+  dataNodesCalm: "Data Nodes also calm one Restless citizen",
   newSettlementSize: "New settlements start larger",
   ratingDelta: "Changes a rating",
   halveUpkeep: "Halves facility upkeep",
@@ -41,11 +41,26 @@ const hookText: Record<string, string> = {
   airstrip: "Air units can land and refuel",
   sensor: "Sees further, defense bonus nearby",
   keystoneArray: "Part of the Keystone",
-  gate: "Units move between your Gates in one step",
-  backbone: "+1 Labs per trade link and per Data Node",
-  fabricator: "Units fully repair in settlements; upgrades cost half",
+  gate: "Units jump between your Gates in one step",
+  labsPerSettlement: "Labs in every settlement",
+  remnantPeace: "The Remnant never attacks you, and nothing blooms near your settlements",
+  techCostPercent: "Cheaper techs",
+  revealMap: "Reveals the whole map",
+  seeAll: "You see every unit in the world",
+  orbitalGift: "Free orbitals",
+  airDrop: "Jumps between any two of your settlements in one step",
+  blink: "Every tile costs like a road",
+  fieldMedic: "Heals 40% a turn in the field",
+  repairStack: "Units on the same tile heal 25% more each turn",
+  nonLethal: "One in four beaten units joins you",
+  artillery: "Wears down every defender by 25% before the fight",
+  vsMobileDefense: "+50% defense against Crawlers and Hovers",
+  sightRange: "Sees 2 tiles further",
+  noUpkeep: "Costs no upkeep",
+  backbone: "+3 Labs from every Data Node",
+  fabricator: "Your units fully repair every turn, wherever they are",
   keystonePrelude: "Starts the Convergence. The Remnant becomes three times as active",
-  stopStrikes: "Intercepts strike drones",
+  stopStrikes: "+10% defense in every settlement, up to five platforms",
   landmarkLocal: "Only in the settlement that builds it",
   intrusionTeamLevels: "Intrusion teams from here are 2 levels stronger",
   localIntrusionCost: "Rival intrusion here costs double",
@@ -54,7 +69,7 @@ const hookText: Record<string, string> = {
   orbitalHalfCost: "Orbitals cost half",
 };
 
-const WHEN: Record<string, string> = { vsLand: "against land attacks", vsSea: "against sea attacks", vsAir: "against air attacks" };
+const WHEN: Record<string, string> = { defendingSettlement: "in your settlements", vsLand: "against land attacks", vsSea: "against sea attacks", vsAir: "against air attacks" };
 
 export function describeEffect(data: GameData, e: Effect): string {
   switch (e.kind) {
@@ -90,13 +105,16 @@ export function describeEffect(data: GameData, e: Effect): string {
     case "terraformSpeedPercent": return `${sign(e.percent)}% terraform speed`;
     case "movementBonus": return `${sign(e.amount)} moves (${e.domain})`;
     case "latticeMoveCost": return "Moves through lattice freely";
-    case "combatPercent": return `${sign(e.percent)}% defense ${WHEN[e.when] ?? `(${e.when})`}`;
+    case "combatPercent": return e.when === "attacking" ? `${sign(e.percent)}% attack` : `${sign(e.percent)}% defense${WHEN[e.when] ? " " + WHEN[e.when] : ""}`;
     case "ruleHook": {
       if (e.hook === "tileYield" || e.hook === "tileYieldFixed")
         return Object.entries(e.params ?? {}).filter(([, v]) => v).map(([k, v]) => `${e.hook === "tileYieldFixed" ? "" : "+"}${v} ${cap(k)}`).join(", ") + (e.hook === "tileYieldFixed" ? " (fixed)" : "");
       if (e.hook === "needs") return "";
       if (e.hook === "ratingDelta") return `${sign(Number(e.params?.amount ?? 0))} ${cap(String(e.params?.rating ?? "rating"))}`;
       if (e.hook === "orbitalYield") return `+1 ${cap(String(e.params?.yield ?? "yield"))} in every settlement, up to its size`;
+      if (e.hook === "labsPerSettlement") return `${sign(Number(e.params?.amount ?? 0))} Labs in every settlement`;
+      if (e.hook === "techCostPercent") return `Every tech costs ${Math.abs(Number(e.params?.percent ?? 0))}% less`;
+      if (e.hook === "orbitalGift") return `${e.params?.count} Sky Farms, Solar Mirrors and Asteroid Rigs in orbit today`;
       return hookText[e.hook] ?? cap(e.hook.replace(/([A-Z])/g, " $1").toLowerCase());
     }
   }
@@ -137,10 +155,10 @@ export function unlockInfo(data: GameData, id: string): { name: string; kind: st
     rule_yield_cap_power: ["Power ceiling lifted", "Tiles can produce more than 2 Power"],
     rule_sea_settlement: ["Sea settlements", "Settlers can found settlements on the sea"],
     rule_second_module: ["Second module", "Unit designs can carry two modules"],
-    rule_assembly: ["The Assembly", "Lets you call the Assembly (arrives in phase 5)"],
+    rule_assembly: ["The Assembly", "Every faction you know sits in the Assembly. Votes follow population"],
   };
   if (RULES[id]) return { name: RULES[id]![0], kind: "Rule", text: RULES[id]![1] };
-  if (id.startsWith("prop_")) return { name: cap(id.slice(5).replace(/_/g, " ")), kind: "Assembly vote", text: "A proposal you can put to the Assembly (phase 5)" };
+  if (id.startsWith("prop_")) return { name: cap(id.slice(5).replace(/_/g, " ")), kind: "Assembly vote", text: "A proposal you can put to the Assembly" };
   return { name: cap(id.replace(/^rule_/, "").replace(/_/g, " ")), kind: "Rule", text: "" };
 }
 

@@ -126,6 +126,16 @@ export interface Tech {
   text?: Record<Id, string>; // faction id -> discovery passage
 }
 
+/** An ability a faction can use now and then. The engine knows it by id. */
+export interface PowerDef { id: Id; text: string; /** Turns before it can be used again. */ recharge: number; }
+/** One of the two ways to use a breakthrough. */
+export interface BreakthroughOption { name: string; effects: Effect[]; power?: PowerDef; ai: Partial<Record<AiGoal, number>>; }
+/** A tech worth racing for: learning it lets the faction pick one of two lasting gains. */
+export interface Breakthrough { tech: Id; name: string; line: string; options: [BreakthroughOption, BreakthroughOption]; }
+/** Four breakthroughs in a row. Completing all four earns the mastery as well. */
+export interface ResearchPath { id: Id; name: string; color: string; aim: string; steps: Breakthrough[]; mastery: BreakthroughOption; }
+export interface BreakthroughData { pioneer: { creditsPerTier: number; labsShare: number }; paths: ResearchPath[]; }
+
 export interface ResearchRules {
   costLinear: number;      // 12
   costQuadratic: number;   // 0.8

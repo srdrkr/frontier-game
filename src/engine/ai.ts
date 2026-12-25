@@ -97,6 +97,7 @@ export function updateDesigns(ctx: Ctx, f: FactionState) {
     attacker: add(makeDesign(ctx, fast.id, weapon.id, armor.cost > 3 ? midArmor(ctx, f) : armor.id, core.id)),
     settler: f.designs.find((d) => d.payload === "pay_settler_module")!,
     shapers: add(makeDesign(ctx, "frame_walker", "pay_shapers_kit", "sh_none", "core_fission", shapersMod)),
+    convoy: f.human && available(ctx, f, "pay_convoy_hold") ? add(makeDesign(ctx, fast.id, "pay_convoy_hold", "sh_none", core.id)) : null,
     intrusion: available(ctx, f, "pay_intrusion_kit") ? add(makeDesign(ctx, fast.id, "pay_intrusion_kit", "sh_none", core.id)) : null,
   };
 }

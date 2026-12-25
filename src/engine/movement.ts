@@ -2,6 +2,18 @@ import { effectsOf } from "./ratings";
 import { Ctx, dist, GameMap, isSea, neighbors, Tile, tileAt, Unit } from "./state";
 import { factionEffects } from "./yields";
 
+const carries = (ctx: Ctx, u: Unit, hook: string) => u.design.modules.some((m) => ctx.data.modules.find((x) => x.id === m)?.effects.some((e) => e.kind === "ruleHook" && e.hook === hook));
+
+/** Settlements this unit can jump to from where it stands: Gate to Gate, or anywhere of ours with a drop rig. */
+function jumps(ctx: Ctx, u: Unit, from: Tile): Tile[] {
+  if (from.settlement === null || u.owner === "remnant") return [];
+  const here = ctx.state.settlements.find((s) => s.id === from.settlement);
+  if (here?.owner !== u.owner) return [];
+  const rig = carries(ctx, u, "airDrop"), gate = here.facilities.includes("fac_gate");
+  if (!rig && !gate) return [];
+  return ctx.state.settlements.filter((s) => s !== here && s.owner === u.owner && (rig || s.facilities.includes("fac_gate"))).map((s) => tileAt(ctx.state.map, s.x, s.y)!);
+}
+
 export function domainOf(ctx: Ctx, u: Unit): "land" | "sea" | "air" {
   const rem = ctx.data.rules.remnant.units.find((r) => r.id === u.design.frame);
   if (rem) return rem.domain as "land" | "sea" | "air";
@@ -24,7 +36,8 @@ export function stepCost(ctx: Ctx, u: Unit, a: Tile, b: Tile): number {
   const road = a.improvements.includes("imp_road") && b.improvements.includes("imp_road");
   const rail = a.improvements.includes("imp_rail") && b.improvements.includes("imp_rail") && a.owner === u.owner && b.owner === u.owner;
   if (rail) return 0;
-  if (road) return M.road;
+  if (dist(ctx.state.map, a.x, a.y, b.x, b.y) > 1) return th; // a jump between settlements
+  if (road || carries(ctx, u, "blink")) return M.road;
   let c = b.rockiness === 2 ? M.rugged : M.flat;
   if (b.cover === "grove") c = Math.max(c, M.grove);
   if (b.cover === "lattice") {
@@ -64,7 +77,7 @@ export function findPath(ctx: Ctx, u: Unit, tx: number, ty: number, maxNodes = 4
     const ck = key(cur);
     if (closed.has(ck)) continue;
     closed.add(ck);
-    for (const nb of neighbors(map, cur.x, cur.y)) {
+    for (const nb of [...neighbors(map, cur.x, cur.y), ...jumps(ctx, u, cur)]) {
       if (!passable(ctx, u, nb) && nb !== goal) continue;
       const cost = (g.get(ck) ?? 0) + Math.max(1, stepCost(ctx, u, cur, nb));
       const nk = key(nb);

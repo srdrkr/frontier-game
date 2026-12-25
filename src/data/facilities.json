@@ -565,8 +565,14 @@
   "upkeep": 0,
   "effects": [
    {
-    "hook": "seawall",
-    "kind": "ruleHook"
+    "yield": "nutrients",
+    "amount": 2,
+    "kind": "yieldPerSettlement"
+   },
+   {
+    "yield": "power",
+    "amount": 1,
+    "kind": "yieldPerSettlement"
    }
   ]
  },
@@ -577,8 +583,19 @@
   "upkeep": 2,
   "effects": [
    {
-    "hook": "stopStrikes",
-    "kind": "ruleHook"
+    "percent": 200,
+    "when": "vsAir",
+    "kind": "combatPercent"
+   },
+   {
+    "percent": 25,
+    "when": "vsLand",
+    "kind": "combatPercent"
+   },
+   {
+    "percent": 25,
+    "when": "vsSea",
+    "kind": "combatPercent"
    }
   ]
  },

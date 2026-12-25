@@ -1,5 +1,6 @@
 import { attackTile } from "./combat";
 import { findPath, passable } from "./movement";
+import { factionEffects } from "./yields";
 import { Ctx, Design, dist, isSea, log, neighbors, Settlement, tileAt, Unit, workRadius } from "./state";
 
 export function remnantDesign(ctx: Ctx, kind: string): Design {
@@ -47,11 +48,15 @@ function bloom(ctx: Ctx, s: Settlement) {
 }
 
 export function remnantTurn(ctx: Ctx) {
-  const { map, rng, settlements } = ctx.state;
+  const { map, rng } = ctx.state;
   const R = ctx.data.rules.remnant;
+  // Factions at peace with the Remnant are left alone.
+  const spared = new Set(ctx.state.factions.filter((f) => factionEffects(ctx, f).some((e) => e.kind === "ruleHook" && e.hook === "remnantPeace")).map((f) => f.id));
+  const settlements = ctx.state.settlements.filter((s) => !spared.has(s.owner));
   const mult = activityMult(ctx);
 
   // 1. Blooms from ecological stress.
+  for (const s of ctx.state.settlements) if (spared.has(s.owner)) s.stress = 0;
   for (const s of settlements) {
     const chance = s.stress * R.bloomChancePerStress * mult;
     if (s.stress > 0 && rng.chance(Math.min(0.9, chance))) {
@@ -83,7 +88,7 @@ export function remnantTurn(ctx: Ctx) {
     if (!ctx.state.units.includes(u)) continue;
     const def = R.units.find((d) => d.id === u.design.frame)!;
     if (def.moves === 0) {
-      const adj = neighbors(map, u.x, u.y).find((t) => ctx.state.units.some((v) => v.x === t.x && v.y === t.y && v.owner !== "remnant"));
+      const adj = neighbors(map, u.x, u.y).find((t) => ctx.state.units.some((v) => v.x === t.x && v.y === t.y && v.owner !== "remnant" && !spared.has(v.owner)));
       if (adj && rng.chance(0.5)) attackTile(ctx, u, adj.x, adj.y);
       continue;
     }
@@ -100,6 +105,7 @@ export function remnantTurn(ctx: Ctx) {
     for (const t of path) {
       if (budget <= 0) break;
       const occupied = ctx.state.units.some((v) => v.x === t.x && v.y === t.y && v.owner !== "remnant");
+      if (occupied && ctx.state.units.some((v) => v.x === t.x && v.y === t.y && spared.has(v.owner))) break;
       if (occupied) { attackTile(ctx, u, t.x, t.y); break; }
       if (t.settlement !== null) {
         // undefended settlement: the swarm besieges it
